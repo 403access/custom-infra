@@ -10,7 +10,7 @@ und klaren Ports – lokal auf DEV und remote auf PROD.
   *Commit: `feat(stack): add minimal gitea, coolify and uptime kuma stack`*
 - [x] **2.2 Sentry** – self-hosted Sentry über den offiziellen Wrapper-Stack inkl. Bootstrap und
   gepinnter Version.
-  *Commit: `feat(sentry): add self-hosted sentry stack wrapper`*- [ ] **2.3 Ein-Befehl-Setup DEV** – `deploy/setup.sh --env dev` prüft, startet und konfiguriert DEV.
+  *Commit: `feat(sentry): add self-hosted sentry stack wrapper`*- [x] **2.3 Ein-Befehl-Setup DEV** – `deploy/setup.sh --env dev` prüft, startet und konfiguriert DEV.
   *Commit: `feat(deploy): add one-command dev setup`*
 - [ ] **2.4 PROD-Deployment von DEV** – Bundle-Sync per SSH, Remote-Start, Guard gegen direkten
   PROD-Aufruf, Abbruch- und Fehlerbehandlung.
