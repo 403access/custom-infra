@@ -24,4 +24,12 @@ sudo bash deploy/ops/issue-certs.sh dev
 
 certbot then adds TLS and the HTTP→HTTPS redirect to the same server blocks.
 
+**HTTP works immediately after DNS; HTTPS needs the certbot step above.** For the exact names in
+the configuration (`coolify.`, `gitea.`, `uptime.` under `PUBLIC_DOMAIN`) no `setup.sh`, `apply` or
+container restart is needed. The 443 default rejects unknown SNI until the certificates exist.
+`issue-certs.sh` checks all three names, so add all three A records (or run certbot individually).
+If you choose different names, update `PUBLIC_DOMAIN`, the `server_name` entries here and re-apply
+the integrations. Internal paths (Gitea webhook `http://coolify:8080`, monitoring on `127.0.0.1`)
+do not depend on DNS. Full details: [`docs-site/docs/operations/dns-tls.md`](../../docs-site/docs/operations/dns-tls.md).
+
 If Coolify’s own proxy is installed later, stop and disable nginx first; both cannot own 80/443.

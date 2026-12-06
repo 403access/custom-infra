@@ -11,7 +11,7 @@ title: Installation
 |---|---|
 | Server | Ubuntu/Debian, systemd, feste IP, `sudo` |
 | DEV → PROD | SSH-Key des Deploy-Users, passwortloses `sudo` für die Setup-Schritte |
-| DNS | `gitea.`, `coolify.`, `uptime.`, `sentry.` zeigen auf die jeweilige Umgebung |
+| DNS | `gitea.`, `coolify.`, `uptime.` (und optional `sentry.`) zeigen auf die jeweilige Umgebung; Details: [DNS und TLS](operations/dns-tls) |
 | Firewall | nur 80/443 öffentlich; Admin-Ports per VPN/Tunnel |
 | Docker-Adresspool | frei wählbarer Bereich, der keine LAN/VPN-Route überlappt |
 | Mail (optional) | Relay, das die Server-IP akzeptiert |

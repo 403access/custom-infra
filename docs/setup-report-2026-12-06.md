@@ -178,6 +178,23 @@ sudo bash /opt/platform/deploy/ops/issue-certs.sh dev
 The script checks that each name resolves to `62.83.133.82` before calling certbot, installs the
 certificates into the existing nginx server blocks and enables the HTTP→HTTPS redirect.
 
+### What happens when the DNS records are added
+
+- **HTTP works immediately.** The nginx vhosts are already installed; no `setup.sh`, `apply` or
+  container restart is needed.
+- **HTTPS needs `issue-certs.sh`.** The 443 default rejects unknown SNI until the certificates
+  exist. The script checks all three names first, so all three A records must exist (or run certbot
+  for a subset).
+- **No configuration change is required for the exact names above.** `GITEA_ROOT_URL`, the Gitea
+  OAuth redirect, the nginx `server_name` values and Coolify’s request-host handling already use
+  these names.
+- **Different names** require changing `PUBLIC_DOMAIN`, the nginx `server_name` entries and
+  re-applying/restarting the integrations.
+- Internal paths (Gitea→Coolify webhook on `http://coolify:8080`, monitoring on `127.0.0.1`) remain
+  independent of public DNS. The portal on the root domain is independent of these subdomains.
+- Full operator notes:
+  [`docs-site/docs/operations/dns-tls.md`](../docs-site/docs/operations/dns-tls.md).
+
 ## 8. Security posture
 
 External port scan after the change (from the developer machine):

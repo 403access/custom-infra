@@ -1,0 +1,114 @@
+---
+sidebar_position: 5
+title: DNS und TLS
+---
+
+# DNS und TLS
+
+Diese Seite beschreibt, was beim Hinzufügen der DNS-Einträge passiert, was sofort funktioniert und
+was danach noch zu tun ist.
+
+## Zwei getrennte Namensräume
+
+| Zweck | Name | Weg |
+|---|---|---|
+| Fischer Portal | `servicetest.richard-fischer.de` | nginx → Coolify-App `127.0.0.1:8088` |
+| Coolify | `coolify.servicetest.richard-fischer.de` | nginx → `127.0.0.1:8000` |
+| Gitea | `gitea.servicetest.richard-fischer.de` | nginx → `127.0.0.1:3000` |
+| Uptime Kuma | `uptime.servicetest.richard-fischer.de` | nginx → `127.0.0.1:3001` |
+
+Das Portal liegt auf der **Root-Domain**, hat bereits ein Zertifikat und ist unabhängig von den drei
+Plattform-Subdomains. Die Subdomains gehören zur Plattform (Coolify/Gitea/Kuma).
+
+## Vor dem DNS-Eintrag
+
+- Das Portal ist über `https://servicetest.richard-fischer.de` erreichbar.
+- Die Plattform-Subdomains sind per Browser noch nicht erreichbar. Intern funktionieren die
+  Integrationen trotzdem:
+  - Gitea → Coolify-Webhook: `http://coolify:8080/webhooks/source/gitea/events` (Docker-Netz)
+  - Monitoring und Health-Checks: `http://127.0.0.1:3000`, `:8000`, `:3001`
+- Zum Testen ohne DNS kann man den Host-Header setzen:
+  `curl -H 'Host: coolify.servicetest.richard-fischer.de' http://62.83.133.82/`
+
+## DNS hinzufügen
+
+Diese A-Records müssen auf den Server zeigen:
+
+```text
+coolify.servicetest.richard-fischer.de   A   62.83.133.82
+gitea.servicetest.richard-fischer.de     A   62.83.133.82
+uptime.servicetest.richard-fischer.de    A   62.83.133.82
+```
+
+Die bestehende Wildcard `*.richard-fischer.de` zeigt auf `202.61.233.63`, nicht auf diesen Server.
+Explizite A-Records überschreiben sie. `issue-certs.sh` prüft vor dem Zertifikatslauf, dass jeder
+Name wirklich auf `SERVER_IP` zeigt, und bricht sonst ab.
+
+## Nach DNS: HTTP funktioniert sofort
+
+Die nginx-Vhosts sind bereits installiert. Sobald die A-Records aufgelöst werden, antworten die
+Namen über **HTTP** ohne weitere Änderung:
+
+```bash
+curl -I http://coolify.servicetest.richard-fischer.de/
+curl -I http://gitea.servicetest.richard-fischer.de/
+curl -I http://uptime.servicetest.richard-fischer.de/
+```
+
+Es ist **kein** erneutes `setup.sh`, `apply` oder Neustart von Coolify/Gitea/Kuma nötig.
+
+## HTTPS: ein zusätzlicher Befehl
+
+Der 443-Default-Server lehnt unbekannte SNI ab (`ssl_reject_handshake on`), und für die drei Namen
+gibt es noch keine Zertifikate. Deshalb nach dem DNS-Eintrag:
+
+```bash
+ssh fadmin@62.83.133.82
+sudo bash /opt/platform/deploy/ops/issue-certs.sh dev
+```
+
+Das Skript:
+
+1. prüft, dass alle drei Namen auf `62.83.133.82` zeigen,
+2. ruft certbot für alle drei Namen auf,
+3. ergänzt die 443-Server-Blöcke und den HTTP→HTTPS-Redirect in nginx.
+
+Da das Skript alle drei Namen prüft, müssen alle drei A-Records existieren. Wer nur einen Namen
+veröffentlichen will, ruft certbot einzeln auf oder passt die Namensliste im Skript an.
+
+Nach dem Lauf sind HTTPS und der Redirect aktiv. Ein Neustart von Coolify, Gitea oder Kuma ist nicht
+erforderlich.
+
+## Muss die Konfiguration geändert werden?
+
+**Bei den exakten Namen oben: nein.** Die Werte sind bereits gesetzt:
+
+- `GITEA_ROOT_URL=https://gitea.servicetest.richard-fischer.de`
+- Gitea-OAuth-Redirect: `https://coolify.servicetest.richard-fischer.de/webhooks/source/gitea/redirect`
+- nginx `server_name` für alle drei Namen
+- Coolify nutzt den Request-Host und `X-Forwarded-Proto` (nginx setzt beides)
+
+Nur **andere** Namen erfordern Änderungen:
+
+1. `PUBLIC_DOMAIN` in `/opt/platform/config/environments/dev.env` anpassen,
+2. `server_name` in `/etc/nginx/sites-available/platform` anpassen,
+3. Integrationen erneut anwenden und Coolify/Gitea neu starten,
+4. DNS für die neuen Namen setzen und Zertifikate ausstellen.
+
+## Prüfen
+
+```bash
+dig +short coolify.servicetest.richard-fischer.de
+curl -I http://coolify.servicetest.richard-fischer.de/
+curl -I https://coolify.servicetest.richard-fischer.de/
+sudo certbot certificates
+```
+
+## Hinweise
+
+- Die internen Wege (Webhook über `http://coolify:8080`, Monitoring über `127.0.0.1`) bleiben
+  unabhängig vom öffentlichen DNS gültig.
+- Das Portal auf der Root-Domain ist von den Plattform-Subdomains unabhängig.
+- Wenn später Coolifys eigener Proxy installiert wird, müssen nginx oder der Proxy sich 80/443
+  teilen; beide gleichzeitig geht nicht.
+- Öffentlich bleiben nur 80/443; die Admin-Ports 3000/3001/8000/6001/6002 und 3306 sind gefiltert.

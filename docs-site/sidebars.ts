@@ -26,6 +26,7 @@ const sidebars: SidebarsConfig = {
       label: "Betrieb",
       items: [
         "operations/backup",
+        "operations/dns-tls",
         "operations/upgrade",
         "operations/security",
         "operations/verification",
