@@ -108,9 +108,12 @@ coolify-db       postgres:15-alpine
 coolify-redis    redis:7-alpine
 gitea            gitea/gitea:1.24
 uptime-kuma      louislam/uptime-kuma:2
-app-khn9...      fischer-portal-app:latest     (Coolify service: Fischer Portal)
-db-khn9...       mariadb:11.4                  (Coolify service: Fischer Portal)
+app-uny...       fischer-portal-app:latest     (Coolify Git app: Fischer Portal (Git))
+db-uny...        mariadb:11.4                  (Coolify Git app: Fischer Portal (Git))
 ```
+
+The earlier Coolify **compose service** (`app-khn9...` / `db-khn9...`) is stopped and kept as a
+rollback path; the running portal is the Git-backed application described in section 9.
 
 ### Verification (idempotent re-run)
 
@@ -244,14 +247,20 @@ returned **502** and Coolify had **0 applications**. The portal has now been mig
 
 ### What runs now
 
-- **Coolify service `Fischer Portal`** – UUID `khn9xjfzwbivbafi3itys3d9`, project `Platform`,
-  environment `production`. Coolify reports `running:healthy`.
-- `app-khn9xjfzwbivbafi3itys3d9` – image `fischer-portal-app:latest`: nginx, PHP 8.4‑FPM, the Node
-  invoice service and both Java validators (Mustang 2.26.0, KoSIT 1.6.3) in one container.
-- `db-khn9xjfzwbivbafi3itys3d9` – MariaDB 11.4. The pre-change dump was imported by the entrypoint:
-  **78 tables**, including users, documents, invoices and the personal-area tables.
-- Bind mounts: `/var/lib/bestellportal` (documents/images/invoices/sessions/status) and
-  `/srv/fischer-portal-stack/runtime/config.php`.
+- **Gitea repository `platform-admin/fischer-portal`** – private, branch `main`, contains the
+  migrated release snapshot (v1.31.0), the Node invoice service, the Java validators and the
+  Dockerfile/compose files. The Git repository is ~64 MB (includes the 73 MB validator library).
+- **Coolify application `Fischer Portal (Git)`** – UUID `unybh02lltjm3wfy6eig3bh0`, project
+  `Platform`, environment `production`, source `Gitea (platform)`, repository ID `2`, branch `main`,
+  build pack `dockercompose`, auto-deploy enabled. Coolify reports `running:healthy`.
+- `app-uny...` – image `fischer-portal-app:latest`: nginx, PHP 8.4‑FPM, the Node invoice service and
+  both Java validators (Mustang 2.26.0, KoSIT 1.6.3) in one container, with a container health
+  check on `/`.
+- `db-uny...` – MariaDB 11.4. The pre-change dump was imported by the entrypoint: **78 tables**,
+  including users, documents, invoices and the personal-area tables.
+- Bind mounts: `/var/lib/bestellportal` (documents/images/invoices/sessions/status) and the MariaDB
+  data at `/srv/fischer-portal-stack/db`. The app config is rendered at startup from environment
+  variables; no database password is stored in Git.
 - Edge vhost: `/etc/nginx/sites-available/portal` proxies `servicetest.richard-fischer.de` to
   `127.0.0.1:8088`. The old `testportal` symlink is disabled.
 - Public verification: `https://servicetest.richard-fischer.de/` → **200**, login page and assets
@@ -259,29 +268,66 @@ returned **502** and Coolify had **0 applications**. The portal has now been mig
 - The host MariaDB, PHP‑FPM and `fischer-*` units are stopped/disabled. Their data under
   `/var/lib/mysql` and `/srv/bestellportal` is still present.
 
+### Verified Git flow
+
+1. A commit is pushed to `main` in `platform-admin/fischer-portal`.
+2. Coolify’s Gitea webhook queues a deployment for the matching application (source/repository/branch).
+3. Coolify clones the repo, builds the all-in-one image, starts app + MariaDB, and verifies the
+   container health.
+4. Verification runs performed:
+   - commit `f8c7782` (“flow test: verify push-to-deploy”) → deployment `qdwvhoqjdgdq9dje3oflyg5z`
+     finished; the new container contained `current/FLOW-TEST.md`; public site 200.
+   - commit `8b5378c` (“portal: add container health check”) → deployment finished; app and DB
+     containers both `healthy`; Coolify app status `running:healthy`; public site 200.
+   - commit `0d8cd56` (“portal: use bash entrypoint”) → deployment finished; app and DB `healthy`;
+     public site 200.
+
 ### Service configuration
 
 | Item | Value |
 |---|---|
-| Build context | `/srv/fischer-portal-stack/app` |
+| Source repository | `platform-admin/fischer-portal` (Gitea, private) |
+| Coolify Gitea source | `Gitea (platform)` (id 1) |
+| Coolify application | `Fischer Portal (Git)` / `unybh02lltjm3wfy6eig3bh0` |
+| Build pack / compose | `dockercompose` / `docker-compose.yml` in the repo |
+| Branch | `main` |
 | Image | `fischer-portal-app:latest` |
-| Compose (Coolify) | `/srv/fischer-portal-stack/docker-compose.coolify.yml` |
-| Runtime config | `/srv/fischer-portal-stack/runtime/config.php` (0600) |
-| Database data | `/srv/fischer-portal-stack/db` |
-| DB seed dump | `/srv/fischer-portal-stack/db-init/bestellportal.sql.gz` |
-| Coolify service state | `/srv/fischer-portal-stack/coolify-service.json` (0600) |
+| Data | `/var/lib/bestellportal`, `/srv/fischer-portal-stack/db` |
+| App state | `/srv/fischer-portal-stack/coolify-application.json` (0600) |
+| Old compose service state | `/srv/fischer-portal-stack/coolify-service.json` (0600, rollback) |
 
-The Coolify API was enabled and a `production` environment created so the service could be created
-through `POST /api/v1/services`. The compose file contains the database passwords; it is covered by
-the portal and platform backups.
+The app image renders `/srv/bestellportal/config.php` at startup from `DB_HOST`, `DB_NAME`,
+`DB_USER`, `DB_PASSWORD` and `TESTSYSTEM`. The Coolify application has
+`MARIADB_PASSWORD`/`MARIADB_ROOT_PASSWORD` environment variables; the compose file references them.
+The database password is not in Git.
 
-After changing the portal source, rebuild the image and restart the service:
+The Coolify API is enabled and the `production` environment exists. Because the API has no
+private-Gitea application route, the application was created through Coolify’s model layer
+(mirroring its Gitea UI component) and its environment variables were then added through the API.
+This is why the app is linked by `source_id`, `source_type`, `repository_project_id` and
+`git_branch` rather than only by a repository URL.
 
-```bash
-cd /srv/fischer-portal-stack
-docker compose -f bundle/docker-compose.yml --env-file .env build app
-# then restart "Fischer Portal" in Coolify (or POST /api/v1/services/<uuid>/restart)
-```
+Two Coolify/Gitea integration details were required:
+
+- The Gitea source is provisioned with a **personal access token**, so `refresh_token` is stored as a
+  marker and `expires_at` is set far in the future. This satisfies Coolify’s `isConnected()` check
+  without calling the OAuth refresh endpoint. The provisioner in `src/clients/coolify.ts` now does
+  this, so future `apply` runs are correct.
+- Coolify’s post-clone Git validation runs on the host, where the Docker-only name `gitea` did not
+  resolve. The host now has `127.0.0.1 gitea` in `/etc/hosts`; `deploy/steps/00-preflight.sh` adds
+  it automatically. Docker networks continue to use Docker DNS.
+
+To deploy a new version, commit and push to `main`; Coolify builds/deploys automatically. A manual
+redeploy is available from the Coolify UI or the service/application API.
+
+### Pull requests / previews
+
+The Gitea hook sends `pull_request` events and Coolify supports preview deployments, but previews are
+**disabled** for `Fischer Portal (Git)`. This application is stateful: it has a fixed host port
+(`127.0.0.1:8088`), a shared MariaDB volume and shared document directories. A preview deployment of
+the same compose would collide with the running instance. PR previews need a separate stateless
+preview app (its own port/domain, seeded DB and proxy/routing) — that is a separate design, not an
+automatic consequence of this migration.
 
 ### Rollback to the old host deployment
 
@@ -294,6 +340,11 @@ sudo rm -f /etc/nginx/sites-enabled/portal
 sudo ln -sfn /etc/nginx/sites-available/testportal /etc/nginx/sites-enabled/testportal
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+The previous Git-independent Coolify compose service (`khn9xjfzwbivbafi3itys3d9`) is stopped as a
+second rollback path. Its containers are `app-khn9...`/`db-khn9...`; stop the Git app containers first
+(`app-uny...`/`db-uny...`) and start the old ones. Both paths share the same database volume, so only
+one may run at a time.
 
 Caveat: data created after the migration lives in the container database. Export it first if it must
 be preserved. The pre-change backup remains at `/root/fischer-pre-infra-20261206-224925`.
@@ -309,8 +360,10 @@ sudo tar -xzf /root/fischer-pre-infra-20261206-224925/host-config.tar.gz -C /
 
 - `portal-backup.timer` runs daily at 02:45 and writes to `/var/backups/portal/<timestamp>/`:
   `db.sql.gz`, `files.tar.gz`, `service.tar.gz`, `SHA256SUMS`.
-- The first run was verified: database dump (25 KB), files (84 MB), service config (1.3 KB),
-  all checksums OK.
+- The backup now reads the application state from `coolify-application.json` and finds the MariaDB
+  container by the application’s compose labels. It also archives
+  `/data/coolify/applications/<uuid>` when present.
+- Latest verified run: database dump (25 KB), files (84 MB), service state (1.6 KB), all checksums OK.
 - `platform-backup.timer` at 02:30 covers the Coolify/`/data` platform itself.
 - `BACKUP_REMOTE` is still empty: both backups are **on the server only** until an offsite target is
   configured.
@@ -319,9 +372,12 @@ sudo tar -xzf /root/fischer-pre-infra-20261206-224925/host-config.tar.gz -C /
 
 1. Add the three platform-subdomain A records, then run `deploy/ops/issue-certs.sh dev`.
 2. Log into the portal with a real user, check documents/invoices and run an invoice-generation test.
-3. Log into Coolify, confirm the `Fischer Portal` service shows `running:healthy`, enable 2FA and
-   review the generated secrets.
+3. Log into Coolify, confirm `Fischer Portal (Git)` shows `running:healthy`, enable 2FA and review the
+   generated secrets. Push a small commit to `main` to confirm the webhook/build path again.
 4. Configure an offsite backup target (`BACKUP_REMOTE`) and test a restore of both backups.
-5. Decide whether Uptime Kuma should be public; otherwise remove its nginx server block and DNS record.
-6. For production: repeat the procedure only after explicit approval, with a fresh backup first and
+5. Decide whether PR previews are needed; if yes, build a separate stateless preview app with its own
+   port/domain, seeded database and routing. The current stateful compose app intentionally has
+   previews disabled.
+6. Decide whether Uptime Kuma should be public; otherwise remove its nginx server block and DNS record.
+7. For production: repeat the procedure only after explicit approval, with a fresh backup first and
    the same verification gate. Production was not touched in this run.

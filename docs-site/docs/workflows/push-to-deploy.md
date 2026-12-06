@@ -12,6 +12,39 @@ bringt die neue Version in den Betrieb. Uptime Kuma und Sentry beobachten das Er
 
 Ein `git push` auf einen Branch, der in Coolify als Deploy-Branch konfiguriert ist.
 
+## Aktuelle Umsetzung (Testsystem)
+
+| Was | Wert |
+|---|---|
+| Repository | Gitea `platform-admin/fischer-portal` (privat), Branch `main` |
+| Anwendung | Coolify `Fischer Portal (Git)` (`unybh02lltjm3wfy6eig3bh0`) |
+| Build-Pack | `dockercompose` (Repo-Compose mit App + MariaDB) |
+| Auto-Deploy | aktiv; Gitea-Webhook `http://coolify:8080/webhooks/source/gitea/events` |
+| Vorschauen | **deaktiviert** (zustandsbehaftete App, siehe unten) |
+
+Verifiziert: ein Commit auf `main` wurde vom Gitea-Webhook an Coolify gemeldet, die Anwendung neu
+gebaut, der Container enthielt die neue Datei, und die öffentliche Seite antwortete mit `200`. Der
+Container-Healthcheck zeigt `running:healthy`.
+
+Zwei Betriebsdetails der Integration:
+
+- Die Gitea-Source nutzt ein Personal Access Token. Coolify verlangt für `isConnected()` zusätzlich
+  ein `refresh_token` und ein zukünftiges `expires_at`; der Provisioner setzt beides als Marker. Der
+  OAuth-Refresh wird dadurch nicht aufgerufen.
+- Die Host-Validierung nach dem Klonen läuft auf dem Host, wo der Docker-Name `gitea` nicht auflöst.
+  `00-preflight.sh` trägt deshalb `127.0.0.1 gitea` in `/etc/hosts` ein.
+
+## Pull Requests
+
+Gitea sendet auch `pull_request`-Events an Coolify. Coolify kann daraus eine Vorschau bauen, wenn die
+Anwendung `is_preview_deployments_enabled` hat und der PR gegen den konfigurierten Branch zielt.
+
+Für `Fischer Portal (Git)` sind Vorschauen bewusst **aus**. Die App ist zustandsbehaftet: fester
+Host-Port `127.0.0.1:8088`, gemeinsame MariaDB-Daten und gemeinsame Dokumentenverzeichnisse. Eine
+Preview-Instanz desselben Compose-Stacks würde mit der laufenden Instanz kollidieren. Für echte
+PR-Vorschauen braucht es eine separate, zustandslose Preview-Anwendung mit eigenem Port/Domain,
+eigener Seed-Datenbank und passendem Routing/Proxy.
+
 ## Ablauf
 
 ```mermaid

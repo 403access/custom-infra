@@ -34,6 +34,8 @@ COPY nginx.conf /etc/nginx/conf.d/portal.conf
 RUN rm -f /etc/nginx/sites-enabled/default
 COPY php-fpm.conf /usr/local/etc/php-fpm.d/zz-portal.conf
 COPY supervisord.conf /etc/supervisor/portal.conf
+COPY portal-entrypoint.sh /usr/local/bin/portal-entrypoint.sh
+RUN chmod 755 /usr/local/bin/portal-entrypoint.sh
 
 RUN mkdir -p /var/lib/bestellportal/dokumente /var/lib/bestellportal/bilder \
       /var/lib/bestellportal/rechnungen /var/lib/bestellportal/sessions \
@@ -43,4 +45,4 @@ RUN mkdir -p /var/lib/bestellportal/dokumente /var/lib/bestellportal/bilder \
     && chown -R www-data:www-data /var/log/nginx
 
 EXPOSE 80
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/portal.conf"]
+CMD ["/usr/local/bin/portal-entrypoint.sh"]

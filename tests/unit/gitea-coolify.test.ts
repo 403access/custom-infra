@@ -138,6 +138,8 @@ describe("Coolify source provisioner", () => {
     expect(php).toContain("encryptString");
     expect(php).toContain("gitea_apps");
     expect(php).toContain("is_system_wide");
+    expect(php).toContain("refresh_token");
+    expect(php).toContain("expires_at");
     // The values themselves are base64-encoded, never embedded as plain strings.
     expect(php).not.toContain("client-secret");
     expect(php).not.toContain("webhook-secret");

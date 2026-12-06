@@ -17,6 +17,13 @@ fi
 . /etc/os-release
 [[ "${ID:-}" =~ ^(ubuntu|debian)$ ]] || yellow "tested on Ubuntu/Debian, found ${PRETTY_NAME:-unknown}"
 
+# Coolify's host-side Git validation resolves the internal Gitea source name. The container
+# networks resolve "gitea" through Docker DNS, but the host needs an alias for post-clone checks.
+if ! grep -qE '^127\.0\.0\.1[[:space:]]+.*gitea([[:space:]]|$)' /etc/hosts; then
+  printf '127.0.0.1 gitea\n' >>/etc/hosts
+  green "added gitea -> 127.0.0.1 to /etc/hosts"
+fi
+
 missing=()
 for tool in curl jq openssl tar gzip sha256sum; do
   command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")

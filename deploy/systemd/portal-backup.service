@@ -1,5 +1,5 @@
 [Unit]
-Description=Fischer Portal backup (Coolify service)
+Description=Fischer Portal backup (Coolify application)
 Requires=docker.service
 After=docker.service network-online.target
 Wants=network-online.target

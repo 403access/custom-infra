@@ -289,6 +289,12 @@ if ($schema::hasColumn('gitea_apps', 'team_id')) { $data['team_id'] = 0; }
 foreach (['access_token', 'token', 'personal_access_token'] as $column) {
   if ($schema::hasColumn('gitea_apps', $column)) { $data[$column] = $crypt::encryptString($cfg['accessToken']); }
 }
+// The provisioner uses a Gitea personal access token, not an OAuth refresh flow. Coolify's
+// GiteaApp::isConnected() requires both access_token and refresh_token, and refreshGiteaToken()
+// refreshes unless expires_at is in the future. Store a marker refresh token and a far-future
+// expiry so the source is treated as connected without calling the OAuth refresh endpoint.
+if ($schema::hasColumn('gitea_apps', 'refresh_token')) { $data['refresh_token'] = $crypt::encryptString($cfg['accessToken']); }
+if ($schema::hasColumn('gitea_apps', 'expires_at')) { $data['expires_at'] = time() + 315360000; }
 if ($schema::hasColumn('gitea_apps', 'is_connected')) { $data['is_connected'] = true; }
 if ($row) {
   $db::table('gitea_apps')->where('id', $row->id)->update($data);

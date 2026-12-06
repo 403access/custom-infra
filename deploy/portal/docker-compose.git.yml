@@ -1,0 +1,62 @@
+# Git-backed Fischer Portal stack.
+# The compose project is deployed by Coolify from the Gitea repository.
+# Secrets come from Coolify environment variables (MARIADB_PASSWORD, MARIADB_ROOT_PASSWORD).
+services:
+  app:
+    build: .
+    image: fischer-portal-app:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8088:80"
+    environment:
+      TZ: Europe/Berlin
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: bestellportal
+      DB_USER: bestellportal
+      DB_PASSWORD: ${MARIADB_PASSWORD}
+      TESTSYSTEM: "true"
+    volumes:
+      - /var/lib/bestellportal:/var/lib/bestellportal
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: bestellportal
+      MARIADB_USER: bestellportal
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      TZ: Europe/Berlin
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=128M
+    volumes:
+      - /srv/fischer-portal-stack/db:/var/lib/mysql
+      # On a fresh host, place the seed dump here; an existing database ignores it.
+      - /srv/fischer-portal-stack/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

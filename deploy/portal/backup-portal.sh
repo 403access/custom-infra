@@ -15,9 +15,13 @@ KEEP="${1:-${PORTAL_BACKUP_KEEP:-7}}"
 [[ $EUID -eq 0 ]] || { echo "run with sudo" >&2; exit 1; }
 command -v docker >/dev/null || { echo "docker missing" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq missing" >&2; exit 1; }
-[[ -f "$STACK/coolify-service.json" ]] || { echo "service state missing: $STACK/coolify-service.json" >&2; exit 1; }
 
-SERVICE="$(jq -r .uuid "$STACK/coolify-service.json")"
+# Prefer the Git-backed application state; fall back to the old compose service during migration.
+STATE_FILE="$STACK/coolify-application.json"
+[[ -f "$STATE_FILE" ]] || STATE_FILE="$STACK/coolify-service.json"
+[[ -f "$STATE_FILE" ]] || { echo "service state missing: $STATE_FILE" >&2; exit 1; }
+
+SERVICE="$(jq -r .uuid "$STATE_FILE")"
 [[ -n "$SERVICE" && "$SERVICE" != "null" ]] || { echo "service UUID missing" >&2; exit 1; }
 
 DB="$(docker ps -q \
@@ -47,6 +51,9 @@ tar -C / -czf "$DEST/files.tar.gz" \
 if [[ -f "/data/coolify/services/$SERVICE/docker-compose.yml" ]]; then
   echo "== service compose =="
   tar -C / -czf "$DEST/service.tar.gz" "data/coolify/services/$SERVICE"
+elif [[ -d "/data/coolify/applications/$SERVICE" ]]; then
+  echo "== application data =="
+  tar -C / -czf "$DEST/service.tar.gz" "data/coolify/applications/$SERVICE"
 fi
 
 echo "== checksums =="
