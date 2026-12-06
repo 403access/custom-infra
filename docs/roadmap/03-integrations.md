@@ -8,7 +8,7 @@ Ausführen erzeugt keine Duplikate.
 - [x] **3.1 Clients & Desired State** – HTTP-/Command-Adapter für Gitea, Coolify, Uptime Kuma und
   Sentry; Plan-/Apply-Modell.
   *Commit: `feat(integrations): add clients and desired-state model`*
-- [ ] **3.2 Gitea ↔ Coolify** – OAuth-App, Coolify-Gitea-Source und Webhook mit dem richtigen Secret.
+- [x] **3.2 Gitea ↔ Coolify** – OAuth-App, Coolify-Gitea-Source und Webhook mit dem richtigen Secret.
   *Commit: `feat(integrations): connect gitea and coolify`*
 - [ ] **3.3 Uptime Kuma** – Admin, Benachrichtigung und Monitors für Gitea, Coolify, Sentry und die
   öffentlichen Endpunkte.

@@ -1,58 +1,92 @@
 #!/usr/bin/env bun
 /**
- * Integration entry point. The full desired-state engine is added in the integration phase.
- * Until then this validates the environment and prints an explicit no-op summary so the
- * one-command setup remains runnable during incremental development.
+ * Applies the desired state to the running platform.
+ *
+ *   bun run src/cli/apply.ts --env dev --dry-run
+ *   bun run src/cli/apply.ts --env dev --yes
+ *
+ * Secrets are read from the environment file and never printed. The apply is idempotent.
  */
 import { loadEnvironment } from "../config/load.ts";
-import { deriveEndpoints } from "../config/urls.ts";
-import { safeJson } from "../lib/redact.ts";
+import { buildPlan } from "../desired/plan.ts";
+import { buildDesiredState } from "../desired/state.ts";
+import { applyPlan } from "../apply/engine.ts";
+import { GiteaClient } from "../clients/gitea.ts";
+import { CoolifyClient, CoolifySourceProvisioner } from "../clients/coolify.ts";
+import { BunCommandRunner } from "../platform/command.ts";
+import { safeJson, secretValues } from "../lib/redact.ts";
 import type { EnvironmentName } from "../config/types.ts";
+import { join } from "node:path";
 
-function parseArgs(argv: string[]): { env: EnvironmentName; yes: boolean; dryRun: boolean } {
-  let env: EnvironmentName = "dev";
-  let yes = false;
-  let dryRun = false;
+interface Args {
+  env: EnvironmentName;
+  yes: boolean;
+  dryRun: boolean;
+  json: boolean;
+}
+
+function parseArgs(argv: string[]): Args {
+  const args: Args = { env: "dev", yes: false, dryRun: false, json: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--env") {
       const value = argv[++index];
       if (value !== "dev" && value !== "prod") throw new Error("--env needs dev or prod");
-      env = value;
+      args.env = value;
     } else if (arg === "--yes" || arg === "-y") {
-      yes = true;
+      args.yes = true;
     } else if (arg === "--dry-run") {
-      dryRun = true;
+      args.dryRun = true;
+    } else if (arg === "--json") {
+      args.json = true;
     } else {
       throw new Error(`unknown argument '${arg}'`);
     }
   }
-  return { env, yes, dryRun };
+  return args;
 }
 
 const args = parseArgs(process.argv.slice(2));
 const config = loadEnvironment(args.env);
-const endpoints = deriveEndpoints(config);
+const desired = buildDesiredState(config);
+const plan = buildPlan(config, desired);
+const secrets = secretValues(config as unknown as Record<string, unknown>);
 
-console.log(
-  safeJson(
-    {
-      mode: args.dryRun ? "dry-run" : "apply",
-      environment: config.environment,
-      note: "foundation phase: infrastructure only, integrations are applied by the next phase",
-      endpoints,
-    },
-    [
-      config.gitea.adminPassword,
-      config.coolify.rootPassword,
-      config.coolify.apiToken,
-      config.kuma.adminPassword,
-      config.sentry.adminPassword,
-      config.sentry.apiToken,
-    ],
-  ),
-);
-if (!args.yes && !args.dryRun) {
-  console.error("refusing to apply without --yes");
+if (args.dryRun) {
+  console.log(safeJson({ mode: "dry-run", plan }, secrets));
+  process.exit(0);
+}
+if (!args.yes) {
+  console.error("refusing to apply without --yes (use --dry-run to inspect the plan)");
   process.exit(1);
+}
+
+const runner = new BunCommandRunner();
+const stateDir = join(config.dataDir, ".platform");
+const provisioner = new CoolifySourceProvisioner(runner, stateDir);
+const token = config.coolify.apiToken || (await provisioner.apiToken());
+
+const gitea = new GiteaClient({
+  baseUrl: `http://127.0.0.1:${config.gitea.httpPort}`,
+  username: config.gitea.adminUser,
+  password: config.gitea.adminPassword,
+});
+const coolify = new CoolifyClient(
+  { baseUrl: `http://127.0.0.1:${config.coolify.port}`, token },
+  provisioner,
+);
+
+const result = await applyPlan(plan, {
+  desired,
+  gitea,
+  coolify,
+  stateDir,
+  generateWebhookSecret: () => provisioner.webhookSecret(),
+});
+
+if (args.json) {
+  console.log(safeJson(result, secrets));
+} else {
+  console.log(`Applied ${result.applied.length} action(s).`);
+  for (const warning of result.warnings) console.warn(`WARN ${warning}`);
 }
