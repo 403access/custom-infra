@@ -1,0 +1,20 @@
+<?php
+// Fischer Portal configuration for the containerized stack.
+// The real file lives outside the image at /srv/fischer-portal-stack/runtime/config.php
+// and is mounted read-only into the app container. Never commit the real file.
+return [
+    'db_dsn'  => 'mysql:host=db;port=3306;dbname=bestellportal;charset=utf8mb4',
+    'db_user' => 'bestellportal',
+    'db_pass' => 'CHANGE_ME',
+    'sender'  => 'Fischer-Gruppe',
+    'session_idle' => 8 * 3600,
+    'max_fail_ip'   => 20,
+    'max_fail_user' => 8,
+    'dok_dir'       => '/var/lib/bestellportal/dokumente',
+    'bild_dir'      => '/var/lib/bestellportal/bilder',
+    'rechnung_dir'  => '/var/lib/bestellportal/rechnungen',
+    'status_dir'    => '/var/lib/bestellportal/status',
+    'rechnung_dienst' => 'http://127.0.0.1:8090',
+    'cookie_secure' => true,
+    'testsystem' => true,
+];

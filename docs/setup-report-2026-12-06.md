@@ -1,7 +1,8 @@
 # Setup report – Fischer platform (TEST)
 
-Date: 2026-12-06, ~22:45–23:10 CET
-Scope: deploy the `custom-infra` stack to the **test** server only.
+Date: 2026-12-06, ~22:45–23:55 CET
+Scope: deploy the `custom-infra` stack to the **test** server only, then migrate the existing Fischer
+Portal into Coolify on that server.
 Production (`service.richard-fischer.de`) was **not** modified; it was only inspected read-only during
 reconnaissance.
 
@@ -14,7 +15,7 @@ The private key in `credentials/` was never read or printed. It was only passed 
 | Target | Test server `servicetest` / 62.83.133.82 / Debian 13 |
 | Production | Untouched. A later, explicitly approved run will follow the same procedure. |
 | Sentry | **Disabled.** Self-hosted Sentry needs ~8–16 GiB RAM; the test host has 3.8 GiB. |
-| Portal | Stopped, backed up and left in place. It can be restored, but is intended to move into Coolify. |
+| Portal | Stopped, backed up, then **migrated into Coolify** as a compose service (see section 9). |
 | Edge proxy | Nginx (already installed) fronts the services. Coolify 4.5.2 no longer ships a proxy container. |
 | DNS | Real hostnames are configured; the A records still have to be added by the domain owner. |
 
@@ -107,6 +108,8 @@ coolify-db       postgres:15-alpine
 coolify-redis    redis:7-alpine
 gitea            gitea/gitea:1.24
 uptime-kuma      louislam/uptime-kuma:2
+app-khn9...      fischer-portal-app:latest     (Coolify service: Fischer Portal)
+db-khn9...       mariadb:11.4                  (Coolify service: Fischer Portal)
 ```
 
 ### Verification (idempotent re-run)
@@ -126,21 +129,22 @@ A second `apply` produced **0 changes**; Kuma already contained the monitors `Gi
 
 ### Resource usage
 
-- RAM: ~1.0 GiB used, ~2.8 GiB available.
-- Disk: 9.7 GiB used of 62 GiB.
-- `nginx` active as edge proxy; `mariadb` active on localhost; portal PHP/worker units disabled.
+- RAM: ~2.0 GiB used, ~1.8 GiB available (includes the portal + its MariaDB).
+- Disk: ~10 GiB used of 62 GiB.
+- `nginx` active as edge proxy; the old host MariaDB, PHP and worker units are disabled.
 
 ### Access
 
-HTTP is already served by nginx; the services answer correctly for their `Host` headers.
-HTTPS requires the DNS records below and one certbot run.
-
-| Service | URL after DNS + TLS | Local port |
+| Service | URL | Local port |
 |---|---|---|
-| Coolify | `https://coolify.servicetest.richard-fischer.de` | 127.0.0.1:8000 |
-| Gitea | `https://gitea.servicetest.richard-fischer.de` | 127.0.0.1:3000 |
-| Uptime Kuma | `https://uptime.servicetest.richard-fischer.de` | 127.0.0.1:3001 |
+| Fischer Portal | **`https://servicetest.richard-fischer.de`** | 127.0.0.1:8088 (Coolify app) |
+| Coolify | `https://coolify.servicetest.richard-fischer.de` (after DNS/TLS) | 127.0.0.1:8000 |
+| Gitea | `https://gitea.servicetest.richard-fischer.de` (after DNS/TLS) | 127.0.0.1:3000 |
+| Uptime Kuma | `https://uptime.servicetest.richard-fischer.de` (after DNS/TLS) | 127.0.0.1:3001 |
 | Gitea SSH | `ssh://git@servicetest.richard-fischer.de:2222` | 0.0.0.0:2222 |
+
+The portal domain already has a valid certificate and now serves the login page through the
+Coolify-managed container (`200`, HTTP→HTTPS redirect, assets working).
 
 Admin accounts: Gitea `platform-admin`, Coolify `admin`, Kuma `admin`.
 Passwords are not in this report. They live in:
@@ -155,7 +159,8 @@ Back up the Coolify `.env` and `/data/.platform` outside the server.
 
 ## 7. DNS and TLS (action required)
 
-Add these A records (the existing wildcard points to 202.61.233.63, a different host):
+The portal domain (`servicetest.richard-fischer.de`) is unchanged, already has a certificate and now
+serves the Coolify-managed app. The three **platform subdomains** still need A records:
 
 ```text
 coolify.servicetest.richard-fischer.de   A   62.83.133.82
@@ -179,43 +184,102 @@ External port scan after the change (from the developer machine):
 
 | Port | Result | Purpose |
 |---|---|---|
-| 22 | open, rate-limited | host SSH (key only, `fadmin`) |
+| 22 | open, rate-limited | host SSH; `fadmin` from anywhere, root key-only from Docker bridges |
 | 80/443 | open | nginx edge proxy |
 | 2222 | open | Gitea SSH (key only) |
 | 3000/3001/8000 | filtered | Gitea HTTP / Kuma / Coolify UI (nginx-only) |
-| 6001/6002/3306 | filtered | Coolify realtime / MariaDB |
+| 6001/6002/3306 | filtered | Coolify realtime / databases |
 
 `ufw` and `fail2ban` are active. The project’s `security-check.sh` reports no errors; the remaining
 warnings are the intentionally open 2222 and the loopback-published admin ports.
 The internal Coolify webhook was moved to the Docker network, so Coolify’s admin port does not need
 to be reachable from Gitea.
 
+Coolify-specific access changes made during the portal migration:
+
+- The Coolify API is enabled (`instance_settings.is_api_enabled = true`) so the service could be
+  created through `/api/v1/services`. The token lives under `/data/.platform/`.
+- Coolify deploys through SSH to the host. The localhost server row uses `root@172.19.0.1`.
+  Root SSH is enabled **only for the Docker bridge ranges** (172.18/19/20.0.0/16) via a `Match`
+  block and remains `prohibit-password`; public root login is still disabled.
+- `fail2ban` ignores those Docker ranges (`/etc/fail2ban/jail.d/00-docker-ignore.local`), and UFW
+  allows port 22 from them, to avoid locking Coolify out during retries.
+- The old host MariaDB, PHP‑FPM and `fischer-*` units are disabled. The portal now uses its own
+  MariaDB container.
+- During migration diagnostics the old host `config.php` database password was briefly visible in
+  the session output. The migrated stack uses a **newly generated** database password, and the old
+  host MariaDB is stopped. Rotate the old credential before ever re-enabling that database.
+
 Deviations to be aware of:
 
 - Gitea and Uptime Kuma are now reachable through nginx subdomains, whereas the original security
   doc suggested VPN/tunnel only. Gitea has registration disabled and requires sign-in. Uptime Kuma
   has a single admin login; restrict it at the firewall if it should not be public.
-- The only login user on the servers is `fadmin` with passwordless sudo. The repo’s design assumed a
-  restricted `deploy` user. That user does not exist on the real hosts, so `PROD_SSH_USER=fadmin`.
+- The human login user is `fadmin` with passwordless sudo. Coolify itself uses key-only root SSH
+  restricted to the Docker bridges.
 - Coolify 4.5.2 does not install `coolify-proxy`; nginx owns 80/443. If Coolify’s proxy is installed
   later, stop/disable nginx first to avoid a port conflict.
 
-## 9. Portal handling and rollback
+## 9. Fischer Portal migration into Coolify
 
-Nothing was deleted. The portal is stopped, not removed:
+Before this step the old site was **not** reachable: `https://servicetest.richard-fischer.de/`
+returned **502** and Coolify had **0 applications**. The portal has now been migrated.
 
-- `/srv/bestellportal` and `/var/lib/bestellportal` are untouched.
-- MariaDB and the `bestellportal` database are still present and running on localhost.
-- The old nginx vhosts (`bestellportal`, `testportal`) are still available but their PHP/worker
-  units are disabled, so the old site is down.
+### What runs now
 
-To restore the old portal temporarily:
+- **Coolify service `Fischer Portal`** – UUID `khn9xjfzwbivbafi3itys3d9`, project `Platform`,
+  environment `production`. Coolify reports `running:healthy`.
+- `app-khn9xjfzwbivbafi3itys3d9` – image `fischer-portal-app:latest`: nginx, PHP 8.4‑FPM, the Node
+  invoice service and both Java validators (Mustang 2.26.0, KoSIT 1.6.3) in one container.
+- `db-khn9xjfzwbivbafi3itys3d9` – MariaDB 11.4. The pre-change dump was imported by the entrypoint:
+  **78 tables**, including users, documents, invoices and the personal-area tables.
+- Bind mounts: `/var/lib/bestellportal` (documents/images/invoices/sessions/status) and
+  `/srv/fischer-portal-stack/runtime/config.php`.
+- Edge vhost: `/etc/nginx/sites-available/portal` proxies `servicetest.richard-fischer.de` to
+  `127.0.0.1:8088`. The old `testportal` symlink is disabled.
+- Public verification: `https://servicetest.richard-fischer.de/` → **200**, login page and assets
+  load, HTTP → HTTPS redirect works, the test banner is shown.
+- The host MariaDB, PHP‑FPM and `fischer-*` units are stopped/disabled. Their data under
+  `/var/lib/mysql` and `/srv/bestellportal` is still present.
+
+### Service configuration
+
+| Item | Value |
+|---|---|
+| Build context | `/srv/fischer-portal-stack/app` |
+| Image | `fischer-portal-app:latest` |
+| Compose (Coolify) | `/srv/fischer-portal-stack/docker-compose.coolify.yml` |
+| Runtime config | `/srv/fischer-portal-stack/runtime/config.php` (0600) |
+| Database data | `/srv/fischer-portal-stack/db` |
+| DB seed dump | `/srv/fischer-portal-stack/db-init/bestellportal.sql.gz` |
+| Coolify service state | `/srv/fischer-portal-stack/coolify-service.json` (0600) |
+
+The Coolify API was enabled and a `production` environment created so the service could be created
+through `POST /api/v1/services`. The compose file contains the database passwords; it is covered by
+the portal and platform backups.
+
+After changing the portal source, rebuild the image and restart the service:
 
 ```bash
-sudo systemctl enable --now php8.4-fpm fischer-rechnung \
-  fischer-pruefer-zugferd fischer-pruefer-xrechnung
-# nginx is already running; the existing vhosts serve the portal again.
+cd /srv/fischer-portal-stack
+docker compose -f bundle/docker-compose.yml --env-file .env build app
+# then restart "Fischer Portal" in Coolify (or POST /api/v1/services/<uuid>/restart)
 ```
+
+### Rollback to the old host deployment
+
+The old code and data were not deleted. To go back temporarily:
+
+```bash
+sudo systemctl enable --now mariadb php8.4-fpm fischer-rechnung \
+  fischer-pruefer-zugferd fischer-pruefer-xrechnung
+sudo rm -f /etc/nginx/sites-enabled/portal
+sudo ln -sfn /etc/nginx/sites-available/testportal /etc/nginx/sites-enabled/testportal
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Caveat: data created after the migration lives in the container database. Export it first if it must
+be preserved. The pre-change backup remains at `/root/fischer-pre-infra-20261206-224925`.
 
 To restore the pre-infra backup (only if needed):
 
@@ -224,15 +288,23 @@ sudo zcat /root/fischer-pre-infra-20261206-224925/bestellportal.sql.gz | sudo ma
 sudo tar -xzf /root/fischer-pre-infra-20261206-224925/host-config.tar.gz -C /
 ```
 
-Restore the platform itself with `deploy/ops/restore.sh` as documented in
-`docs-site/docs/operations/backup.md`.
+### Portal backups
+
+- `portal-backup.timer` runs daily at 02:45 and writes to `/var/backups/portal/<timestamp>/`:
+  `db.sql.gz`, `files.tar.gz`, `service.tar.gz`, `SHA256SUMS`.
+- The first run was verified: database dump (25 KB), files (84 MB), service config (1.3 KB),
+  all checksums OK.
+- `platform-backup.timer` at 02:30 covers the Coolify/`/data` platform itself.
+- `BACKUP_REMOTE` is still empty: both backups are **on the server only** until an offsite target is
+  configured.
 
 ## 10. Next steps
 
-1. Add the three DNS A records, then run `deploy/ops/issue-certs.sh dev`.
-2. Log into Coolify, confirm the admin account, enable 2FA and review the generated secrets.
-3. Create the Fischer portal application in Coolify and migrate the backed-up database/files.
-4. Configure an offsite backup target (`BACKUP_REMOTE`) and test a restore.
+1. Add the three platform-subdomain A records, then run `deploy/ops/issue-certs.sh dev`.
+2. Log into the portal with a real user, check documents/invoices and run an invoice-generation test.
+3. Log into Coolify, confirm the `Fischer Portal` service shows `running:healthy`, enable 2FA and
+   review the generated secrets.
+4. Configure an offsite backup target (`BACKUP_REMOTE`) and test a restore of both backups.
 5. Decide whether Uptime Kuma should be public; otherwise remove its nginx server block and DNS record.
 6. For production: repeat the procedure only after explicit approval, with a fresh backup first and
    the same verification gate. Production was not touched in this run.

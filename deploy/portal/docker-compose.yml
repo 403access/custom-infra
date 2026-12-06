@@ -1,0 +1,50 @@
+# Fischer Portal migration stack (template).
+# The real file on the server is generated with strong MariaDB passwords.
+# Build contexts are absolute because the sources live on the target host.
+services:
+  app:
+    build: /srv/fischer-portal-stack/app
+    image: fischer-portal-app:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8088:80"
+    volumes:
+      - /var/lib/bestellportal:/var/lib/bestellportal
+      - /srv/fischer-portal-stack/runtime/config.php:/srv/bestellportal/config.php:ro
+    environment:
+      TZ: Europe/Berlin
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: bestellportal
+      MARIADB_USER: bestellportal
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      TZ: Europe/Berlin
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=128M
+    volumes:
+      - /srv/fischer-portal-stack/db:/var/lib/mysql
+      - /srv/fischer-portal-stack/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

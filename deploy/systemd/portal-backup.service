@@ -1,0 +1,12 @@
+[Unit]
+Description=Fischer Portal backup (Coolify service)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/local/sbin/fischer-portal-backup
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
