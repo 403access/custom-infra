@@ -42,6 +42,8 @@ const VARIABLES = [
   "SENTRY_API_TOKEN",
   "SENTRY_ORGANIZATION",
   "SENTRY_PROJECT",
+  "SENTRY_TEAM",
+  "SENTRY_HOME",
   "SENTRY_DSN",
   "SMTP_HOST",
   "SMTP_PORT",
@@ -108,11 +110,13 @@ export function toStackConfig(
     sentry: {
       image: str(env, "SENTRY_IMAGE", "getsentry/sentry:24.12.0"),
       port: int(env, "SENTRY_PORT", 9000),
+      home: str(env, "SENTRY_HOME", "/opt/sentry-self-hosted"),
       adminEmail: str(env, "SENTRY_ADMIN_EMAIL"),
       adminPassword: str(env, "SENTRY_ADMIN_PASSWORD"),
       apiToken: str(env, "SENTRY_API_TOKEN"),
       organization: str(env, "SENTRY_ORGANIZATION", "platform"),
       project: str(env, "SENTRY_PROJECT", "applications"),
+      team: str(env, "SENTRY_TEAM", "platform"),
       dsn: str(env, "SENTRY_DSN"),
     },
     mail: {

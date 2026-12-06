@@ -13,7 +13,7 @@ Ausführen erzeugt keine Duplikate.
 - [x] **3.3 Uptime Kuma** – Admin, Benachrichtigung und Monitors für Gitea, Coolify, Sentry und die
   öffentlichen Endpunkte.
   *Commit: `feat(integrations): configure uptime kuma monitors`*
-- [ ] **3.4 Sentry & idempotenter Apply** – Organisation, Projekt, DSN und Alarmregel; Apply-Plan mit
+- [x] **3.4 Sentry & idempotenter Apply** – Organisation, Projekt, DSN und Alarmregel; Apply-Plan mit
   Dry-Run und Redaction.
   *Commit: `feat(integrations): provision sentry and apply desired state`*
 

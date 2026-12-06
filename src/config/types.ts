@@ -66,11 +66,13 @@ export interface StackConfig {
   sentry: {
     image: string;
     port: number;
+    home: string;
     adminEmail: string;
     adminPassword: string;
     apiToken: string;
     organization: string;
     project: string;
+    team: string;
     /** Public DSN is written back by the provisioning run; empty before first apply. */
     dsn: string;
   };

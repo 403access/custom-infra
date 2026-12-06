@@ -14,6 +14,7 @@ import { applyPlan } from "../apply/engine.ts";
 import { GiteaClient } from "../clients/gitea.ts";
 import { CoolifyClient, CoolifySourceProvisioner } from "../clients/coolify.ts";
 import { KumaClient } from "../clients/kuma.ts";
+import { SentryClient, SentryTokenBootstrap } from "../clients/sentry.ts";
 import { BunCommandRunner } from "../platform/command.ts";
 import { safeJson, secretValues } from "../lib/redact.ts";
 import type { EnvironmentName } from "../config/types.ts";
@@ -82,6 +83,18 @@ const kuma = new KumaClient(
   join(repoRoot, "deploy/compose/uptime-kuma/kuma-setup.js"),
   config.kuma.adminPassword,
 );
+const sentryToken =
+  config.sentry.apiToken ||
+  (await new SentryTokenBootstrap(
+    runner,
+    config.sentry.home,
+    stateDir,
+    config.sentry.adminEmail,
+  ).token());
+const sentry = new SentryClient({
+  baseUrl: `http://127.0.0.1:${config.sentry.port}`,
+  token: sentryToken,
+});
 
 const result = await applyPlan(plan, {
   desired,
@@ -90,6 +103,7 @@ const result = await applyPlan(plan, {
   stateDir,
   generateWebhookSecret: () => provisioner.webhookSecret(),
   kuma,
+  sentry,
 });
 
 if (args.json) {

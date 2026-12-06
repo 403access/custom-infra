@@ -66,6 +66,7 @@ export type PlanAction =
       id: string;
       organization: string;
       name: string;
+      team: string;
     }
   | {
       kind: "sentry.alert.ensure";
@@ -73,6 +74,7 @@ export type PlanAction =
       id: string;
       organization: string;
       project: string;
+      team: string;
       name: string;
       threshold: number;
     };
@@ -152,6 +154,7 @@ export function buildPlan(config: StackConfig, desired: DesiredState = buildDesi
       id: `sentry/project/${desired.sentry.organization}/${desired.sentry.project}`,
       organization: desired.sentry.organization,
       name: desired.sentry.project,
+      team: desired.sentry.team,
     },
     {
       kind: "sentry.alert.ensure",
@@ -159,6 +162,7 @@ export function buildPlan(config: StackConfig, desired: DesiredState = buildDesi
       id: `sentry/alert/${desired.sentry.organization}/${desired.sentry.project}`,
       organization: desired.sentry.organization,
       project: desired.sentry.project,
+      team: desired.sentry.team,
       name: desired.sentry.alertRule.name,
       threshold: desired.sentry.alertRule.threshold,
     },

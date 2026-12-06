@@ -58,6 +58,7 @@ export interface DesiredState {
   sentry: {
     organization: string;
     project: string;
+    team: string;
     alertRule: { name: string; action: "email"; threshold: number };
   };
 }
@@ -171,6 +172,7 @@ export function buildDesiredState(config: StackConfig): DesiredState {
     sentry: {
       organization: config.sentry.organization,
       project: config.sentry.project,
+      team: config.sentry.team,
       alertRule: { name: "New issue -> email", action: "email", threshold: 1 },
     },
   };
