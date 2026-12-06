@@ -36,6 +36,24 @@ describe("operations scripts", () => {
     expect(script).toContain("--remote");
     expect(script).toContain("PROD cannot provision itself");
   });
+
+  test("upgrade backs up and records the previous pinned image", () => {
+    const script = read("deploy/ops/upgrade.sh");
+    for (const variable of ["GITEA_IMAGE", "COOLIFY_IMAGE", "KUMA_IMAGE", "SENTRY_IMAGE"]) {
+      expect(script).toContain(variable);
+    }
+    expect(script).toContain("backup.sh");
+    expect(script).toContain("previous-image");
+    expect(script).toContain("setup.sh");
+    expect(script).toContain("--env \"$ENV_NAME\"");
+  });
+
+  test("rollback restores the recorded image and re-applies the environment", () => {
+    const script = read("deploy/ops/rollback.sh");
+    expect(script).toContain("previous-image");
+    expect(script).toContain("backup.sh");
+    expect(script).toContain("rollback finished");
+  });
 });
 
 describe("shell hygiene", () => {
