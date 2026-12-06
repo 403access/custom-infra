@@ -12,7 +12,7 @@ dokumentierten Architekturentscheidungen.
 - [x] **1.3 Konfigurationsmodell & Umgebungstrennung** – typisierte Config, `.example.env` für DEV/PROD,
   Validierung, Endpoint-Ableitung, Secret-Redaction und Unit-Tests.
   *Commit: `feat(config): add typed environment configuration`*
-- [ ] **1.4 Architektur & ADRs** – Komponentenübersicht, Vertrauensgrenzen, DEV→PROD-Deploymentpfad,
+- [x] **1.4 Architektur & ADRs** – Komponentenübersicht, Vertrauensgrenzen, DEV→PROD-Deploymentpfad,
   Entscheidungen zu Sentry, Kuma außerhalb Coolify und idempotentem Apply.
   *Commit: `docs: record architecture and decisions`*
 
