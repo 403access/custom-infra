@@ -1,3 +1,68 @@
 {
-  "workflows": []
+  "workflows": [
+    {
+      "id": "push-to-deploy",
+      "title": "Push bis Deploy",
+      "file": "docs-site/docs/workflows/push-to-deploy.md",
+      "diagram": 0,
+      "description": "Ein Commit in Gitea löst über einen signierten Webhook einen Coolify-Build aus und bringt die neue Version in den Betrieb.",
+      "test": "tests/workflows/push-to-deploy.test.ts"
+    },
+    {
+      "id": "dev-to-prod",
+      "title": "DEV nach PROD",
+      "file": "docs-site/docs/workflows/dev-to-prod.md",
+      "diagram": 0,
+      "description": "Der DEV-Server ist die einzige Quelle für Produktionsänderungen und überträgt das Bundle per SSH auf den getrennten PROD-Server.",
+      "test": "tests/workflows/dev-to-prod.test.ts"
+    },
+    {
+      "id": "monitoring-alerting",
+      "title": "Monitoring & Alarmierung",
+      "file": "docs-site/docs/workflows/monitoring-alerting.md",
+      "diagram": 0,
+      "description": "Uptime Kuma prüft Gitea, Coolify und Sentry unabhängig von Coolify und alarmiert nach zwei fehlgeschlagenen Versuchen per Mail.",
+      "test": "tests/workflows/monitoring-alerting.test.ts"
+    },
+    {
+      "id": "sentry-error-triage",
+      "title": "Sentry Error Triage",
+      "file": "docs-site/docs/workflows/sentry-error-triage.md",
+      "diagram": 0,
+      "description": "Anwendungsfehler landen über den DSN in Sentry, werden einem Issue zugeordnet und nach dem Fix als gelöst verifiziert.",
+      "test": "tests/workflows/sentry-error-triage.test.ts"
+    },
+    {
+      "id": "backup-restore",
+      "title": "Backup & Restore",
+      "file": "docs-site/docs/workflows/backup-restore.md",
+      "diagram": 0,
+      "description": "Konsistente Sicherung von Datenbank, Datenverzeichnissen und Sentry-Volumes mit Checksummen, Offsite-Kopie und verifiziertem Restore.",
+      "test": "tests/workflows/backup-restore.test.ts"
+    },
+    {
+      "id": "onboarding-access",
+      "title": "Onboarding & Zugriff",
+      "file": "docs-site/docs/workflows/onboarding-access.md",
+      "diagram": 0,
+      "description": "Neue Entwickler erhalten nach dem Least-Privilege-Prinzip Zugriff auf Gitea, Coolify und Sentry und können direkt klonen.",
+      "test": "tests/workflows/onboarding-access.test.ts"
+    },
+    {
+      "id": "incident-response",
+      "title": "Incident Response",
+      "file": "docs-site/docs/workflows/incident-response.md",
+      "diagram": 0,
+      "description": "Vom Alarm über Triage und Mitigation bis zum Postmortem mit klarer Reihenfolge und Verifikation nach jedem Eingriff.",
+      "test": "tests/workflows/incident-response.test.ts"
+    },
+    {
+      "id": "secret-rotation",
+      "title": "Secret-Rotation",
+      "file": "docs-site/docs/workflows/secret-rotation.md",
+      "diagram": 0,
+      "description": "Neue Credentials werden zuerst aktiviert, per Apply verteilt und verifiziert; erst danach wird das alte Secret widerrufen.",
+      "test": "tests/workflows/secret-rotation.test.ts"
+    }
+  ]
 }

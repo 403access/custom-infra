@@ -9,7 +9,7 @@ mit getesteten Mermaid-Diagrammen.
   *Commit: `docs(site): scaffold docusaurus with mermaid`*
 - [x] **5.2 Kerndokumentation** – Überblick, Architektur, Installation, Konfiguration, Testing.
   *Commit: `docs(site): add core platform documentation`*
-- [ ] **5.3 Workflow-Visualisierungen** – acht gängige Workflows als Diagramm + Erklärung + Test.
+- [x] **5.3 Workflow-Visualisierungen** – acht gängige Workflows als Diagramm + Erklärung + Test.
   *Commit: `docs(site): add tested workflow visualisations`*
 - [ ] **5.4 Runbooks & Troubleshooting** – Betrieb, Incident Response, Backup/Restore, FAQ.
   *Commit: `docs(site): add runbooks and troubleshooting`*
