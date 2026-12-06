@@ -18,6 +18,8 @@ jobs:
         with:
           bun-version: latest
       - run: bun install
+      - run: bun install
+        working-directory: docs-site
       - run: bun run typecheck
       - run: bun test
       - run: bun run validate:config --example --env all
