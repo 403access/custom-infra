@@ -51,8 +51,15 @@ cd docs-site && bun install && bun run start   # Docusaurus documentation
 
 ## Documentation
 
-The full documentation lives in [`docs-site/`](docs-site/) and is built with Docusaurus. The roadmap and
-architecture decisions are versioned alongside the code:
+The full documentation lives in [`docs-site/`](docs-site/) and is built with Docusaurus. It is
+deployed to GitHub Pages by [`.github/workflows/docs.yml`](.github/workflows/docs.yml):
+
+**https://403access.github.io/custom-infra/**
+
+Enable it once in the repository: **Settings → Pages → Build and deployment → Source:
+GitHub Actions**.
+
+The roadmap and architecture decisions are versioned alongside the code:
 
 - [`docs/roadmap.md`](docs/roadmap.md) – high-level roadmap
 - [`docs/roadmap/`](docs/roadmap/) – one sub-roadmap per high-level task
