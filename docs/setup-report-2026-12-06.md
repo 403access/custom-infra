@@ -316,6 +316,9 @@ Two Coolify/Gitea integration details were required:
 - Coolify’s post-clone Git validation runs on the host, where the Docker-only name `gitea` did not
   resolve. The host now has `127.0.0.1 gitea` in `/etc/hosts`; `deploy/steps/00-preflight.sh` adds
   it automatically. Docker networks continue to use Docker DNS.
+- All host-level changes (host alias, root SSH from Docker bridges, fail2ban/UFW rules, API
+  enablement, disabled host services and backup state) are consolidated in
+  [`docs-site/docs/operations/host-changes.md`](../docs-site/docs/operations/host-changes.md).
 
 To deploy a new version, commit and push to `main`; Coolify builds/deploys automatically. A manual
 redeploy is available from the Coolify UI or the service/application API.

@@ -40,9 +40,30 @@ gitea.servicetest.richard-fischer.de     A   62.83.133.82
 uptime.servicetest.richard-fischer.de    A   62.83.133.82
 ```
 
+Alternativ deckt eine Wildcard alle aktuellen und zukünftigen Subdomains ab:
+
+```text
+*.servicetest.richard-fischer.de         A   62.83.133.82
+```
+
+### Wer verwaltet die Zone?
+
+Die Nameserver sind `root-dns.netcup.net`, `second-dns.netcup.net` und `third-dns.netcup.net`.
+`servicetest.richard-fischer.de` ist **keine eigene delegierte Zone** (keine NS-Records), sondern
+ein A-Record in der Zone `richard-fischer.de`. Subdomains werden daher in der Netcup-Zone
+`richard-fischer.de` angelegt — nicht in einer separaten `servicetest`-Zone.
+
 Die bestehende Wildcard `*.richard-fischer.de` zeigt auf `202.61.233.63`, nicht auf diesen Server.
-Explizite A-Records überschreiben sie. `issue-certs.sh` prüft vor dem Zertifikatslauf, dass jeder
-Name wirklich auf `SERVER_IP` zeigt, und bricht sonst ab.
+Sie deckt Subdomains unter `servicetest` **nicht** ab, weil `servicetest.richard-fischer.de` als
+Name existiert und die Wildcard nicht über einen vorhandenen Knoten hinaus greift. Deshalb sind
+explizite Records oder eine Wildcard `*.servicetest…` nötig. Explizite Records haben Vorrang vor
+einer Wildcard.
+
+Wenn eine eigene Zone gewünscht ist, müsste man `servicetest.richard-fischer.de` mit NS-Records an
+einen anderen Provider delegieren. Für diese Plattform ist das nicht nötig.
+
+`issue-certs.sh` prüft vor dem Zertifikatslauf, dass jeder Name wirklich auf `SERVER_IP` zeigt, und
+bricht sonst ab. Eine Wildcard `*.servicetest…` erfüllt diese Prüfung für die drei Namen.
 
 ## Nach DNS: HTTP funktioniert sofort
 

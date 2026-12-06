@@ -48,6 +48,9 @@ and a bash-shebang change); Coolify reported `running:healthy` and the public si
 - Coolify's post-clone host validation needs the Docker-only name `gitea` resolvable on the host.
   `deploy/steps/00-preflight.sh` adds `127.0.0.1 gitea` to `/etc/hosts`.
 
+All host-level changes are consolidated in
+[`docs-site/docs/operations/host-changes.md`](../../docs-site/docs/operations/host-changes.md).
+
 ## Pull requests
 
 Gitea sends `pull_request` events, but preview deployments are **disabled** for this stateful app

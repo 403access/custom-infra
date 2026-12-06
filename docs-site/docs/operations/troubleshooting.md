@@ -32,7 +32,9 @@ title: Troubleshooting
 | UI 502 | Container startet | `docker logs coolify`, Health abwarten |
 | `Invalid Root User` | Passwort zu schwach | starkes Passwort, Container neu erzeugen |
 | Source fehlt | `gitea_apps` nicht geschrieben | Tinker-Log prüfen, Apply |
-| Build `Could not resolve host: gitea` | Netzwerk fehlt | `docker network connect coolify gitea` |
+| Build `Could not resolve host: gitea` | Host-Validierung nach dem Klonen; `gitea` löst auf dem Host nicht auf | `127.0.0.1 gitea` in `/etc/hosts`; `00-preflight.sh` ergänzt es, siehe [Host-Änderungen](host-changes) |
+| `Permission denied (publickey)` für `root@172.19.0.1` | root-SSH aus Docker-Bridges oder fail2ban | [Host-Änderungen](host-changes) prüfen; Docker-Bereiche in fail2ban/UFW erlauben |
+| Gitea-Source `isConnected()` false | `refresh_token`/`expires_at` fehlen beim Personal Access Token | Provisioner/Apply prüfen, siehe [Host-Änderungen](host-changes) |
 
 ## Uptime Kuma
 

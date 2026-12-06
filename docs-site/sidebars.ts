@@ -29,6 +29,7 @@ const sidebars: SidebarsConfig = {
         "operations/dns-tls",
         "operations/upgrade",
         "operations/security",
+        "operations/host-changes",
         "operations/verification",
         "operations/troubleshooting",
       ],

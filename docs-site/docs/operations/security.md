@@ -9,7 +9,7 @@ title: Security
 
 | Port | Dienst | Exposition |
 |---|---|---|
-| 80/443 | Coolify-Proxy / Anwendungen | öffentlich |
+| 80/443 | nginx-Edge-Proxy (Coolify-Proxy ist in 4.5.2 nicht installiert) | öffentlich |
 | 8000 | Coolify UI/API | VPN oder SSH-Tunnel |
 | 3000 | Gitea HTTP | intern / WAF |
 | 2222 | Gitea SSH | nur für Entwickler |
@@ -44,6 +44,17 @@ visudo -f /etc/sudoers.d/platform-deploy
 ```
 
 Der Deploy-User darf nur das Setup-Skript mit `sudo` ausführen, nicht beliebige Befehle.
+
+### Testumgebung: Coolify-SSH
+
+Auf dem Testsystem gibt es keinen separaten `deploy`-User. Coolify provisioniert den localhost per
+SSH als `root`, aber **nur aus den Docker-Bridges** (`Match Address 172.18/19/20.0.0/16`,
+`PermitRootLogin prohibit-password`). Öffentliches root-Login bleibt deaktiviert; der menschliche
+Login ist `fadmin`. fail2ban ignoriert die Docker-Bereiche, UFW erlaubt Port 22 von dort. Details,
+Prüfbefehle und der Rückbau stehen in [Host- und Integrationsänderungen](host-changes).
+
+Für PROD ist weiterhin der eingeschränkte Deploy-User das Ziel; die Testumgebung ist bewusst
+pragmatischer.
 
 ## Updates
 
