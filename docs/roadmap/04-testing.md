@@ -14,7 +14,7 @@ alltägliche Tests Docker oder ein Netzwerk benötigen.
 - [x] **4.3 E2E-Harness** – opt-in Docker-Compose-Stack, Healthchecks und durchgängiger
   Push→Webhook→Deploy→Monitor→Sentry-Pfad.
   *Commit: `test(e2e): add opt-in docker e2e harness`*
-- [ ] **4.4 Workflow- & Doku-Tests + CI** – Mermaid-Validierung, Manifest-Abgleich, Snapshots und
+- [x] **4.4 Workflow- & Doku-Tests + CI** – Mermaid-Validierung, Manifest-Abgleich, Snapshots und
   GitHub-Actions-Workflow.
   *Commit: `test(docs): validate workflow diagrams and add ci`*
 
