@@ -1,20 +1,21 @@
-# ADR 0004 – Self-hosted Sentry als kompakter Compose-Stack
+# ADR 0004 – Self-hosted Sentry als offizieller Wrapper-Stack
 
 ## Status
 Akzeptiert.
 
 ## Kontext
-Sentry SaaS ist aus Datenschutz- und Netzwerkgründen nicht gewünscht. Das offizielle
-`getsentry/self-hosted`-Setup ist sehr umfangreich (viele Container, Kafka, ClickHouse, …) und
-widerspricht dem Ziel eines minimalen Stacks.
+Sentry SaaS ist aus Datenschutz- und Netzwerkgründen nicht gewünscht. Ein echtes Sentry benötigt
+für die Event-Ingestion Kafka, ClickHouse, Relay und Snuba. Ein „minimaler“ Eigenbau nur mit
+Postgres und Redis wäre kein funktionsfähiges Sentry.
 
 ## Entscheidung
-Es wird ein kompakter Sentry-Stack mit Postgres, Redis, Web, Worker und Cron betrieben. Die
-Konfiguration orientiert sich an den offiziellen Images und wird über Umgebungsvariablen
-gesteuert. Für sehr hohe Last kann später auf das offizielle Self-Hosted-Setup migriert werden.
+Der offizielle `getsentry/self-hosted`-Stack wird als **ein** Plattform-Bestandteil behandelt und
+über einen Wrapper installiert. Version und Datenverzeichnisse werden gepinnt. Die interne
+Komplexität bleibt hinter einem einzigen Setup-Schritt verborgen; die Plattform selbst besteht
+weiterhin nur aus Gitea, Coolify, Uptime Kuma und Sentry.
 
 ## Konsequenzen
-- Deutlich weniger Ressourcen und Komplexität.
-- Kein Kafka/ClickHouse; für kleine Teams ausreichend.
-- Updates werden über gepinnte Image-Tags gesteuert.
-- Sentry ist Teil des regulären Backups (`/data/sentry`).
+- Sentry ist funktional vollständig (Events, Issues, Releases, Alerts).
+- Deutlich mehr Container als die übrigen Dienste; das ist die einzige Ausnahme vom Minimalprinzip.
+- Updates erfolgen bewusst über einen gepinnten Git-Tag und `install.sh`.
+- Die Sentry-Daten liegen in benannten Docker-Volumes und werden vom Backup-Werkzeug gesichert.
