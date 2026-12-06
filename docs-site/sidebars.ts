@@ -27,6 +27,7 @@ const sidebars: SidebarsConfig = {
       items: [
         "operations/backup",
         "operations/dns-tls",
+        "operations/dns-wildcard",
         "operations/upgrade",
         "operations/security",
         "operations/host-changes",

@@ -1,0 +1,131 @@
+---
+sidebar_position: 7
+title: Wildcard-DNS für servicetest (Netcup)
+---
+
+# Wildcard-DNS für servicetest (Netcup)
+
+Diese Seite beschreibt die **eine Wildcard-Variante** für alle Subdomains unter
+`servicetest.richard-fischer.de`:
+
+```text
+*.servicetest.richard-fischer.de   A   62.83.133.82
+```
+
+Sie ersetzt die drei expliziten Records für `coolify.`, `gitea.` und `uptime.` und deckt auch
+zukünftige Subdomains ab. Explizite Records haben weiterhin Vorrang.
+
+## Voraussetzung: Zugriff auf die Netcup-Zone
+
+Die Zone `richard-fischer.de` liegt bei Netcup:
+
+```text
+root-dns.netcup.net
+second-dns.netcup.net
+third-dns.netcup.net
+```
+
+`servicetest.richard-fischer.de` ist **keine eigene delegierte Zone**, sondern ein A-Record in der
+Parent-Zone. Die Wildcard muss daher in der Netcup-Zone `richard-fischer.de` angelegt werden.
+
+Im Repository liegen **keine Netcup-Zugangsdaten**. Die Änderung erfolgt über das Netcup-CCP oder
+über die Netcup-API, wenn ein API-Key/Customer-Number/API-Password bereitgestellt wird.
+
+## Schritt für Schritt (Netcup-CCP)
+
+1. Bei Netcup anmelden und **Domains → richard-fischer.de → DNS** öffnen.
+2. Einen neuen Record anlegen:
+
+   | Feld | Wert |
+   |---|---|
+   | Host | `*.servicetest` (ggf. als `*.servicetest.richard-fischer.de` angezeigt) |
+   | Typ | `A` |
+   | Ziel | `62.83.133.82` |
+   | TTL | `300` (oder `3600`) |
+   | Priorität | leer / nicht zutreffend |
+
+3. Speichern.
+4. Diese bestehenden Records **nicht** ändern oder löschen:
+
+   ```text
+   servicetest.richard-fischer.de   A   62.83.133.82
+   *.richard-fischer.de             A   202.61.233.63
+   ```
+
+   Die neue Wildcard betrifft nur den `servicetest`-Teilbaum; die Parent-Wildcard bleibt für andere
+   Namen zuständig. Die beiden Records kollidieren nicht.
+
+Wenn die Netcup-Oberfläche die Wildcard ablehnt, stattdessen die drei expliziten A-Records anlegen
+(siehe [DNS und TLS](dns-tls)).
+
+## DNS prüfen
+
+Autoritativ bei Netcup (umgeht den lokalen Cache):
+
+```bash
+dig @root-dns.netcup.net +short gitea.servicetest.richard-fischer.de A
+dig @root-dns.netcup.net +short coolify.servicetest.richard-fischer.de A
+dig @root-dns.netcup.net +short uptime.servicetest.richard-fischer.de A
+dig @root-dns.netcup.net +short beliebig.servicetest.richard-fischer.de A
+```
+
+Erwartet: überall `62.83.133.82`.
+
+Danach rekursiv prüfen:
+
+```bash
+dig +short gitea.servicetest.richard-fischer.de A
+getent hosts gitea.servicetest.richard-fischer.de
+```
+
+Wenn die autoritative Abfrage stimmt, die rekursive aber noch nicht, TTL/Cache abwarten.
+
+## HTTP und HTTPS
+
+- **HTTP** funktioniert sofort nach der DNS-Auflösung; die nginx-Vhosts sind bereits installiert.
+- **HTTPS** benötigt weiterhin Zertifikate. Nach der DNS-Prüfung:
+
+```bash
+ssh fadmin@62.83.133.82
+sudo bash /opt/platform/deploy/ops/issue-certs.sh dev
+```
+
+Das Skript prüft, dass `coolify.`, `gitea.` und `uptime.` auf `62.83.133.82` zeigen, ruft certbot
+für diese drei Namen auf und ergänzt die 443-Server-Blöcke plus HTTP→HTTPS-Redirect.
+
+Wichtig: Eine Wildcard im **DNS** bedeutet nicht automatisch ein Wildcard-**TLS**-Zertifikat.
+`issue-certs.sh` stellt Zertifikate für die drei aktuellen Namen aus. Zukünftige Subdomains
+funktionieren per HTTP, brauchen aber eigene Zertifikate. Ein Wildcard-Zertifikat wäre ein separater
+DNS-01-Setup mit Netcup-API.
+
+## Prüfen
+
+```bash
+curl -I http://coolify.servicetest.richard-fischer.de/
+curl -I https://coolify.servicetest.richard-fischer.de/
+curl -I https://gitea.servicetest.richard-fischer.de/
+curl -I https://uptime.servicetest.richard-fischer.de/
+sudo certbot certificates
+```
+
+## Rückbau
+
+Wildcard-Record entfernen. Falls für einzelne Namen weiterhin Erreichbarkeit nötig ist, vorher die
+drei expliziten A-Records anlegen. Das Portal auf der Root-Domain ist von dieser Änderung nicht
+betroffen.
+
+## Fehlerbilder
+
+| Symptom | Ursache | Lösung |
+|---|---|---|
+| `*.servicetest` wird abgelehnt | Provider-Oberfläche erlaubt Wildcard nicht | drei explizite A-Records |
+| `gitea.servicetest…` löst nicht auf | Record fehlt, falscher Hostname oder TTL/Cache | autoritative Abfrage, Record prüfen |
+| `issue-certs.sh` bricht ab | Name zeigt nicht auf `SERVER_IP` | DNS korrigieren, dann erneut |
+| HTTPS 502 | App/Container startet noch | Container-Health abwarten, dann erneut |
+| Zukünftige Subdomain ohne TLS | Wildcard-DNS ≠ Wildcard-TLS | Namen zu certbot hinzufügen oder DNS-01-Wildcard |
+
+## Verwandte Seiten
+
+- [DNS und TLS](dns-tls) – explizite Records, HTTP/HTTPS-Verhalten, Certbot
+- [Host- und Integrationsänderungen](host-changes) – `/etc/hosts`, SSH, Coolify/Gitea
+- [Roadmap – offene Punkte](../roadmap) – TODO-Liste für Test und PROD

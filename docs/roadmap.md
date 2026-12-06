@@ -13,6 +13,17 @@ abgeschlossen. Die Detail-Roadmaps liegen unter [`docs/roadmap/`](roadmap/).
 | 4 | Teststrategie | Unit-, Contract-, E2E- und Workflow-Tests | [04-testing.md](roadmap/04-testing.md) | [x] |
 | 5 | Dokumentation & Visualisierungen | Docusaurus-Doku inkl. getesteter Workflow-Diagramme | [05-documentation.md](roadmap/05-documentation.md) | [x] |
 | 6 | Betrieb & Härtung | Backup, Upgrade, Rollback, Security und Verifikation | [06-operations.md](roadmap/06-operations.md) | [x] |
+| 7 | Offene Punkte nach der Test-Migration | DNS/TLS, Portal-Tests, PR-Vorschauen, Offsite-Backup, PROD-Rollout | [07-open-items.md](roadmap/07-open-items.md) | [~] |
+
+## Offene Punkte (Test → PROD)
+
+Die detaillierte Checkliste steht in [07-open-items.md](roadmap/07-open-items.md). Kurzfassung:
+
+1. Wildcard-DNS in Netcup anlegen (oder drei A-Records) und danach `issue-certs.sh dev` ausführen.
+2. Portal-Login und echte Rechnungserzeugung mit realen Daten testen.
+3. Offsite-Backup (`BACKUP_REMOTE`) konfigurieren und Restore testen.
+4. PR-Vorschauen entscheiden bzw. eine separate, zustandslose Preview-App planen.
+5. PROD nach Freigabe mit frischem Backup und derselben Verifikation migrieren.
 
 ## Leitplanken
 

@@ -15,9 +15,25 @@ Die Roadmap ist versioniert im Repository:
   - `docs/roadmap/04-testing.md`
   - `docs/roadmap/05-documentation.md`
   - `docs/roadmap/06-operations.md`
+  - `docs/roadmap/07-open-items.md`
 
 Jede Sub-Level-Task wurde mit genau einem Commit abgeschlossen. Die Checklisten sind die
 maßgebliche Quelle für den Fortschritt.
+
+## Offene Punkte (Test → PROD)
+
+Die ausführliche Checkliste liegt in `docs/roadmap/07-open-items.md`. Kurzfassung:
+
+1. Wildcard-DNS `*.servicetest.richard-fischer.de` in Netcup anlegen (oder drei A-Records) —
+   Anleitung: [Wildcard-DNS für servicetest](operations/dns-wildcard) — danach `issue-certs.sh dev`.
+2. Portal-Login und echte Rechnungserzeugung mit realen Daten testen.
+3. Offsite-Backup (`BACKUP_REMOTE`) konfigurieren und Restore testen.
+4. PR-Vorschauen entscheiden bzw. eine separate, zustandslose Preview-App planen.
+5. PROD nach Freigabe mit frischem Backup und derselben Verifikation migrieren.
+
+Siehe auch [DNS und TLS](operations/dns-tls),
+[Host- und Integrationsänderungen](operations/host-changes). Der Setup-Report liegt im Repository
+unter `docs/setup-report-2026-12-06.md`.
 
 ## Leitplanken
 

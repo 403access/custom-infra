@@ -46,6 +46,9 @@ Alternativ deckt eine Wildcard alle aktuellen und zukünftigen Subdomains ab:
 *.servicetest.richard-fischer.de         A   62.83.133.82
 ```
 
+Die vollständige Schritt-für-Schritt-Anleitung für Netcup steht in
+[Wildcard-DNS für servicetest](dns-wildcard).
+
 ### Wer verwaltet die Zone?
 
 Die Nameserver sind `root-dns.netcup.net`, `second-dns.netcup.net` und `third-dns.netcup.net`.
