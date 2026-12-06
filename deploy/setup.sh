@@ -44,6 +44,16 @@ done
 [[ "$MODE" =~ ^(dev|prod|all)$ ]] || die "--env is required: dev, prod or all"
 [[ $EUID -eq 0 ]] || die "run with sudo: sudo bash deploy/setup.sh --env ${MODE}"
 
+# The TypeScript guard is the authoritative, unit-tested safety rule. If Bun is not installed yet,
+# the equivalent bash checks below still protect the host.
+guard_bun="$(command -v bun 2>/dev/null || true)"
+[[ -n "$guard_bun" ]] || { [[ -x "${HOME}/.bun/bin/bun" ]] && guard_bun="${HOME}/.bun/bin/bun"; }
+if [[ -n "$guard_bun" ]]; then
+  guard_args=(--mode "$MODE" --root "$ROOT_DIR")
+  (( REMOTE )) && guard_args+=(--remote)
+  "$guard_bun" run "${ROOT_DIR}/src/cli/setup-guard.ts" "${guard_args[@]}" || exit 1
+fi
+
 has_dev_config() { [[ -f "${ROOT_DIR}/config/environments/dev.env" ]]; }
 has_prod_config() { [[ -f "${ROOT_DIR}/config/environments/prod.env" ]]; }
 
