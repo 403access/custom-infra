@@ -9,7 +9,7 @@ dokumentierten Architekturentscheidungen.
   Test-Runner, EditorConfig. *Commit: `chore: initialise repository with bun/typescript toolchain`*
 - [x] **1.2 Roadmaps** – High-Level-Roadmap plus je eine Sub-Roadmap mit Akzeptanzkriterien.
   *Commit: `docs: add high-level and per-task roadmaps`*
-- [ ] **1.3 Konfigurationsmodell & Umgebungstrennung** – typisierte Config, `.example.env` für DEV/PROD,
+- [x] **1.3 Konfigurationsmodell & Umgebungstrennung** – typisierte Config, `.example.env` für DEV/PROD,
   Validierung, Endpoint-Ableitung, Secret-Redaction und Unit-Tests.
   *Commit: `feat(config): add typed environment configuration`*
 - [ ] **1.4 Architektur & ADRs** – Komponentenübersicht, Vertrauensgrenzen, DEV→PROD-Deploymentpfad,
