@@ -1,6 +1,7 @@
 import { HttpClient } from "../lib/http.ts";
 import { runOrThrow } from "../platform/command.ts";
-import type { CommandRunner } from "../platform/command.ts";import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import type { CommandRunner } from "../platform/command.ts";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 
@@ -284,7 +285,9 @@ $data = [
 ];
 if ($schema::hasColumn('gitea_apps', 'is_system_wide')) { $data['is_system_wide'] = true; }
 if ($schema::hasColumn('gitea_apps', 'team_id')) { $data['team_id'] = 0; }
-if ($schema::hasColumn('gitea_apps', 'access_token')) { $data['access_token'] = $crypt::encryptString($cfg['accessToken']); }
+foreach (['access_token', 'token', 'personal_access_token'] as $column) {
+  if ($schema::hasColumn('gitea_apps', $column)) { $data[$column] = $crypt::encryptString($cfg['accessToken']); }
+}
 if ($schema::hasColumn('gitea_apps', 'is_connected')) { $data['is_connected'] = true; }
 if ($row) {
   $db::table('gitea_apps')->where('id', $row->id)->update($data);

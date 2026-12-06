@@ -196,7 +196,7 @@ token = ApiToken.objects.create(
 )
 print('TOKEN\\t' + token.token)
 `.trim();
-    const output = await runOrThrow(this.runner, "docker", [
+    const compose = [
       "compose",
       "--env-file",
       `${this.home}/.env`,
@@ -205,11 +205,23 @@ print('TOKEN\\t' + token.token)
       "exec",
       "-T",
       "web",
-      "sentry",
-      "shell",
-      "-c",
-      python,
-    ]);
+    ];
+    let output: string;
+    try {
+      output = await runOrThrow(this.runner, "docker", [
+        ...compose,
+        "sentry",
+        "shell",
+        "-c",
+        python,
+      ]);
+    } catch {
+      // Some Sentry releases do not expose `sentry shell -c`; Django itself always can run it.
+      const bootstrap =
+        "import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'sentry.conf.server'); django.setup();\n" +
+        python;
+      output = await runOrThrow(this.runner, "docker", [...compose, "python", "-c", bootstrap]);
+    }
     const line = output
       .split(/\r?\n/)
       .map((entry) => entry.trim())
