@@ -64,9 +64,10 @@ const args = parseArgs(process.argv.slice(2));
 const config = loadEnvironment(args.env);
 const endpoints = deriveEndpoints(config);
 const desired = buildDesiredState(config);
+const verifyOptions = { sentry: config.sentry.enabled };
 const checks: CheckResult[] = [];
 
-for (const descriptor of healthChecks(endpoints)) {
+for (const descriptor of healthChecks(endpoints, verifyOptions)) {
   checks.push(await httpCheck(descriptor));
 }
 
@@ -79,7 +80,7 @@ async function gitea(path: string): Promise<Response> {
   });
 }
 
-const cross = requiredCrossChecks(desired);
+const cross = requiredCrossChecks(desired, verifyOptions);
 const oauthDescriptor = cross.find((check) => check.name === "gitea-oauth-app")!;
 try {
   const response = await gitea("/user/applications/oauth2");
@@ -125,33 +126,35 @@ checks.push(
       }),
 );
 
-const sentryDescriptor = cross.find((check) => check.name === "sentry-project")!;
-if (config.sentry.apiToken) {
-  try {
-    const response = await fetch(
-      `http://127.0.0.1:${config.sentry.port}/api/0/projects/${desired.sentry.organization}/${desired.sentry.project}/`,
-      {
-        headers: { Authorization: `Bearer ${config.sentry.apiToken}` },
-        signal: AbortSignal.timeout(10_000),
-      },
-    );
+const sentryDescriptor = cross.find((check) => check.name === "sentry-project");
+if (sentryDescriptor) {
+  if (config.sentry.apiToken) {
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:${config.sentry.port}/api/0/projects/${desired.sentry.organization}/${desired.sentry.project}/`,
+        {
+          headers: { Authorization: `Bearer ${config.sentry.apiToken}` },
+          signal: AbortSignal.timeout(10_000),
+        },
+      );
+      checks.push(
+        healthResult(sentryDescriptor, {
+          ok: response.ok,
+          status: response.status,
+          ...(response.ok ? {} : { detail: `HTTP ${response.status}` }),
+        }),
+      );
+    } catch (error) {
+      checks.push(healthResult(sentryDescriptor, { ok: false, detail: (error as Error).message }));
+    }
+  } else {
     checks.push(
       healthResult(sentryDescriptor, {
-        ok: response.ok,
-        status: response.status,
-        ...(response.ok ? {} : { detail: `HTTP ${response.status}` }),
+        ok: false,
+        detail: "SENTRY_API_TOKEN empty – apply creates it on the server",
       }),
     );
-  } catch (error) {
-    checks.push(healthResult(sentryDescriptor, { ok: false, detail: (error as Error).message }));
   }
-} else {
-  checks.push(
-    healthResult(sentryDescriptor, {
-      ok: false,
-      detail: "SENTRY_API_TOKEN empty – apply creates it on the server",
-    }),
-  );
 }
 
 const report = summarize(args.env, checks);

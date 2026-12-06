@@ -75,8 +75,9 @@ ensure_bun() {
   local bun
   bun="$(bun_bin)"
   if [[ -z "$bun" ]]; then
-    step "Installing Bun"
-    run_cmd bash -c 'curl -fsSL https://bun.sh/install | bash'
+    # Progress must go to stderr: this function's stdout is captured as the bun path.
+    step "Installing Bun" >&2
+    run_cmd bash -c 'curl -fsSL https://bun.sh/install | bash' >&2
     export PATH="${HOME}/.bun/bin:${PATH}"
     bun="$(bun_bin)"
   fi

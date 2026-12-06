@@ -29,10 +29,15 @@ if (( ${#missing[@]} > 0 )); then
 fi
 
 if ! command -v docker >/dev/null 2>&1; then
-  yellow "Docker missing – installed by the Coolify installer in step 20"
-else
-  docker compose version >/dev/null 2>&1 || die "docker compose plugin missing (install docker-compose-plugin)"
+  yellow "Docker missing – installing Docker Engine + Compose plugin"
+  curl -fsSL https://get.docker.com | sh
+  systemctl enable --now docker >/dev/null 2>&1 || true
 fi
+command -v docker >/dev/null 2>&1 || die "Docker installation failed – install Docker Engine manually"
+for _ in $(seq 1 30); do docker info >/dev/null 2>&1 && break; sleep 1; done
+docker info >/dev/null 2>&1 || die "Docker daemon is not reachable"
+docker compose version >/dev/null 2>&1 || die "docker compose plugin missing (install docker-compose-plugin)"
+green "docker present"
 
 # The platform must not collide with the host's own subnets.
 if command -v docker >/dev/null 2>&1; then

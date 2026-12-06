@@ -9,6 +9,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 ENV_NAME="${PLATFORM_ENV:-${1:-dev}}"
 load_environment "$ENV_NAME"
 require_root
+if [[ "${SENTRY_ENABLED:-true}" != "true" ]]; then
+  green "Sentry disabled (SENTRY_ENABLED=false) – skipping"
+  exit 0
+fi
 require_tools git curl openssl
 step "Sentry (${ENVIRONMENT})"
 

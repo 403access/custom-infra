@@ -141,32 +141,34 @@ export function buildPlan(config: StackConfig, desired: DesiredState = buildDesi
     notification: desired.kuma.notification,
   });
 
-  actions.push(
-    {
-      kind: "sentry.organization.ensure",
-      system: "sentry",
-      id: `sentry/org/${desired.sentry.organization}`,
-      name: desired.sentry.organization,
-    },
-    {
-      kind: "sentry.project.ensure",
-      system: "sentry",
-      id: `sentry/project/${desired.sentry.organization}/${desired.sentry.project}`,
-      organization: desired.sentry.organization,
-      name: desired.sentry.project,
-      team: desired.sentry.team,
-    },
-    {
-      kind: "sentry.alert.ensure",
-      system: "sentry",
-      id: `sentry/alert/${desired.sentry.organization}/${desired.sentry.project}`,
-      organization: desired.sentry.organization,
-      project: desired.sentry.project,
-      team: desired.sentry.team,
-      name: desired.sentry.alertRule.name,
-      threshold: desired.sentry.alertRule.threshold,
-    },
-  );
+  if (config.sentry.enabled) {
+    actions.push(
+      {
+        kind: "sentry.organization.ensure",
+        system: "sentry",
+        id: `sentry/org/${desired.sentry.organization}`,
+        name: desired.sentry.organization,
+      },
+      {
+        kind: "sentry.project.ensure",
+        system: "sentry",
+        id: `sentry/project/${desired.sentry.organization}/${desired.sentry.project}`,
+        organization: desired.sentry.organization,
+        name: desired.sentry.project,
+        team: desired.sentry.team,
+      },
+      {
+        kind: "sentry.alert.ensure",
+        system: "sentry",
+        id: `sentry/alert/${desired.sentry.organization}/${desired.sentry.project}`,
+        organization: desired.sentry.organization,
+        project: desired.sentry.project,
+        team: desired.sentry.team,
+        name: desired.sentry.alertRule.name,
+        threshold: desired.sentry.alertRule.threshold,
+      },
+    );
+  }
 
   const summary: Record<string, number> = {};
   for (const action of actions) {

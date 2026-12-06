@@ -64,6 +64,8 @@ export interface StackConfig {
   };
 
   sentry: {
+    /** When false, Sentry is neither deployed nor verified. */
+    enabled: boolean;
     image: string;
     port: number;
     home: string;

@@ -53,6 +53,7 @@ interface OAuthListEntry {
 
 interface HookEntry {
   id: number;
+  name?: string;
   config: { url?: string };
 }
 
@@ -159,7 +160,9 @@ export class GiteaClient implements GiteaClientLike {
   }): Promise<GiteaHook> {
     const base = input.scope === "user" ? "/user" : `/orgs/${encodeURIComponent(input.scope)}`;
     const list = await this.http.get<HookEntry[]>(`${base}/hooks?limit=50`);
-    const existing = list.body.find((hook) => hook.config.url === input.url);
+    const existing =
+      list.body.find((hook) => hook.name === input.name) ??
+      list.body.find((hook) => hook.config.url === input.url);
     const body = {
       type: "gitea",
       name: input.name,

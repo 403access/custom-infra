@@ -135,8 +135,9 @@ export class CoolifySourceProvisioner {
     const php = `
 $user = \\App\\Models\\User::find(0);
 if (! $user) { echo "ERR\\troot user missing\\n"; return; }
-$token = $user->createToken('platform-setup')->plainTextToken;
-echo "TOKEN\\t{$token}\\n";
+$teamId = $user->current_team_id ?? ($user->teams()->value('teams.id') ?? 0);
+$token = $user->createToken('platform-setup', ['*'], null, (int) $teamId);
+echo "TOKEN\\t{$token->plainTextToken}\\n";
 `.trim();
     const encoded = Buffer.from(php, "utf8").toString("base64");
     const output = await runOrThrow(this.runner, "docker", [

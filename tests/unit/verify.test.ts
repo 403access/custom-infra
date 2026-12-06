@@ -26,6 +26,20 @@ describe("verification model", () => {
     expect(checks.every((check) => check.severity === "error")).toBe(true);
   });
 
+  test("health checks skip Sentry when it is disabled", () => {
+    const checks = healthChecks(endpoints, { sentry: false });
+    expect(checks.map((check) => check.system)).toEqual(["gitea", "coolify", "kuma"]);
+  });
+
+  test("cross checks skip the Sentry project when it is disabled", () => {
+    const checks = requiredCrossChecks(desired, { sentry: false });
+    expect(checks.map((check) => check.name)).toEqual([
+      "gitea-oauth-app",
+      "gitea-webhook",
+      "coolify-source-state",
+    ]);
+  });
+
   test("cross checks reference the desired webhook and Sentry project", () => {
     const checks = requiredCrossChecks(desired);
     expect(checks.map((check) => check.name)).toEqual([

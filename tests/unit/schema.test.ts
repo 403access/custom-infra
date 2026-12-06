@@ -73,4 +73,21 @@ describe("schema validation", () => {
       errors({ ...base, ENVIRONMENT: "prod", DEPLOY_ORIGIN: "prod" }),
     ).toContain("DEPLOY_ORIGIN");
   });
+
+  test("disabled Sentry no longer requires its email or password", () => {
+    const config = toStackConfig(
+      {
+        ...base,
+        SENTRY_ENABLED: "false",
+        SENTRY_ADMIN_EMAIL: "",
+        SENTRY_ADMIN_PASSWORD: "",
+      },
+      "test.env",
+    );
+    const found = validateConfig(config, { allowPlaceholders: false }).map(
+      (error) => error.variable,
+    );
+    expect(found).not.toContain("SENTRY_ADMIN_EMAIL");
+    expect(found).not.toContain("SENTRY_ADMIN_PASSWORD");
+  });
 });

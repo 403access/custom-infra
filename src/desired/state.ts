@@ -93,21 +93,25 @@ export function buildDesiredState(config: StackConfig): DesiredState {
       interval,
       retryInterval: interval,
     },
-    {
-      name: "Sentry",
-      type: "http",
-      url: `${endpoints.sentryInternal}/_health/`,
-      interval,
-      retryInterval: interval,
-    },
-    {
-      name: "Sentry login",
-      type: "http",
-      url: `${endpoints.sentryInternal}/auth/login/`,
-      interval,
-      retryInterval: interval,
-    },
   ];
+  if (config.sentry.enabled) {
+    monitors.push(
+      {
+        name: "Sentry",
+        type: "http",
+        url: `${endpoints.sentryInternal}/_health/`,
+        interval,
+        retryInterval: interval,
+      },
+      {
+        name: "Sentry login",
+        type: "http",
+        url: `${endpoints.sentryInternal}/auth/login/`,
+        interval,
+        retryInterval: interval,
+      },
+    );
+  }
 
   const notification: KumaNotificationDesired | null =
     config.mail.host && config.mail.from && config.mail.alertTo.length > 0

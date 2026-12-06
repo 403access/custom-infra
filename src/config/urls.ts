@@ -59,8 +59,9 @@ export function deriveEndpoints(config: StackConfig): Endpoints {
     sentryInternal,
     sentryHealth: `${sentryInternal}/_health/`,
     giteaOAuthRedirect: `${coolifyPublic}/webhooks/source/gitea/redirect`,
-    // Container-to-container path used during a build; always reachable on the shared network.
-    giteaWebhook: `http://${config.serverIp}:${config.coolify.port}/webhooks/source/gitea/events`,
+    // Container-to-container path used for webhooks. Gitea and Coolify share the `coolify`
+    // network, so this works without exposing Coolify's admin port to the internet.
+    giteaWebhook: "http://coolify:8080/webhooks/source/gitea/events",
     coolifySourceApi: `http://gitea:3000/api/v1`,
     giteaContainerUrl: "http://gitea:3000",
     coolifyContainerUrl: "http://coolify:8080",

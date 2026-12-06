@@ -62,6 +62,7 @@ load_environment() {
   KUMA_ADMIN_USER="${KUMA_ADMIN_USER:-admin}"
   KUMA_INTERVAL="${KUMA_INTERVAL:-60}"
   SENTRY_IMAGE="${SENTRY_IMAGE:-getsentry/sentry:24.12.0}"
+  SENTRY_ENABLED="${SENTRY_ENABLED:-true}"
   SENTRY_PORT="${SENTRY_PORT:-9000}"
   SENTRY_HOME="${SENTRY_HOME:-/opt/sentry-self-hosted}"
   SENTRY_ORGANIZATION="${SENTRY_ORGANIZATION:-platform}"
@@ -115,8 +116,9 @@ ensure_bun() {
   local bun
   bun="$(bun_bin)"
   if [[ -z "$bun" ]]; then
-    step "Installing Bun"
-    curl -fsSL https://bun.sh/install | bash
+    # Progress must go to stderr: callers capture this function's stdout as the bun path.
+    step "Installing Bun" >&2
+    curl -fsSL https://bun.sh/install | bash >&2
     export PATH="${HOME}/.bun/bin:${PATH}"
     bun="$(bun_bin)"
   fi

@@ -18,7 +18,7 @@ describe("desired state", () => {
     const state = buildDesiredState(example("dev"));
     expect(state.environment).toBe("dev");
     expect(state.coolify.giteaHtmlUrl).toBe("http://gitea:3000");
-    expect(state.coolify.webhookUrl).toBe("http://10.20.0.11:8000/webhooks/source/gitea/events");
+    expect(state.coolify.webhookUrl).toBe("http://coolify:8080/webhooks/source/gitea/events");
     expect(state.gitea.oauthApp.redirectUri).toBe(
       "https://coolify.dev.platform.example.com/webhooks/source/gitea/redirect",
     );
@@ -64,6 +64,15 @@ describe("desired state", () => {
     expect(state.gitea.organisationSelection).toEqual(["Platform", "Ops"]);
     expect(state.gitea.testRepo).toBeNull();
   });
+
+  test("omits Sentry monitors when Sentry is disabled", () => {
+    const state = buildDesiredState(example("dev", { SENTRY_ENABLED: "false" }));
+    expect(state.kuma.monitors.map((monitor) => monitor.name)).toEqual([
+      "Gitea",
+      "Coolify",
+      "Coolify realtime",
+    ]);
+  });
 });
 
 describe("plan", () => {
@@ -107,5 +116,12 @@ describe("plan", () => {
     expect(webhook && "webhook" in webhook ? webhook.webhook.secretSource : null).toBe(
       "coolify-gitea-source",
     );
+  });
+
+  test("drops all Sentry actions when Sentry is disabled", () => {
+    const plan = buildPlan(example("dev", { SENTRY_ENABLED: "false" }));
+    expect(plan.actions.some((action) => action.system === "sentry")).toBe(false);
+    expect(plan.summary.sentry).toBeUndefined();
+    expect(plan.summary).toEqual({ coolify: 2, gitea: 4, kuma: 1 });
   });
 });

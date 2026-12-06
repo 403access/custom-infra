@@ -12,7 +12,11 @@ The stack contains only what is needed:
 - **Gitea** – source control, organisations, repositories and webhooks
 - **Coolify** – builds and runs applications from Gitea
 - **Uptime Kuma** – availability monitoring and alerting (outside Coolify, so it survives a Coolify outage)
-- **Sentry (self-hosted)** – error tracking for the applications deployed by Coolify
+- **Sentry (self-hosted)** – error tracking for the applications deployed by Coolify. Optional: set
+  `SENTRY_ENABLED=false` on hosts that cannot provide the ~8–16 GiB RAM the stack needs.
+
+The current TEST deployment is documented in
+[`docs/setup-report-2026-12-06.md`](docs/setup-report-2026-12-06.md).
 
 Everything is derived from the proven setup in `Projects/infra` and reduced to the smallest useful surface.
 The DEV/PROD split is the one intentional architectural change: production is never provisioned from a

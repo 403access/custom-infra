@@ -58,7 +58,7 @@ test("loads the DEV example and derives consistent endpoints", () => {
   expect(endpoints.giteaOAuthRedirect).toBe(
     "https://coolify.dev.platform.example.com/webhooks/source/gitea/redirect",
   );
-  expect(endpoints.giteaWebhook).toBe("http://10.20.0.11:8000/webhooks/source/gitea/events");
+  expect(endpoints.giteaWebhook).toBe("http://coolify:8080/webhooks/source/gitea/events");
   expect(endpoints.coolifySourceApi).toBe("http://gitea:3000/api/v1");
 });
 

@@ -1,12 +1,12 @@
-# Uptime Kuma setup helper – runs inside the Kuma container.
-#
-# Reads JSON on stdin:
-#   { url, username, password, monitors?: [], notification?: {} }
-#   { url, probe: true }
-#
-# Creates the admin before anyone can open the setup page, then creates missing monitors and an
-# optional notification. Existing resources with the same name are left untouched, so the script
-# is safe to re-run. There is no REST API for this; these are the same socket.io calls the UI uses.
+// Uptime Kuma setup helper – runs inside the Kuma container.
+//
+// Reads JSON on stdin:
+//   { url, username, password, monitors?: [], notification?: {} }
+//   { url, probe: true }
+//
+// Creates the admin before anyone can open the setup page, then creates missing monitors and an
+// optional notification. Existing resources with the same name are left untouched, so the script
+// is safe to re-run. There is no REST API for this; these are the same socket.io calls the UI uses.
 const { io } = require(require.resolve("socket.io-client", { paths: ["/app"] }));
 
 const MONITOR_DEFAULTS = {

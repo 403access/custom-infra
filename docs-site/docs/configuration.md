@@ -81,6 +81,7 @@ Die echten Dateien sind per `.gitignore` ausgeschlossen. Die Beispiele
 
 | Variable | Default | Bedeutung |
 |---|---|---|
+| `SENTRY_ENABLED` | `true` | `false` lässt Sentry auf kleinen Hosts komplett aus |
 | `SENTRY_IMAGE` | `getsentry/sentry:24.12.0` | Release-Tag des Wrapper-Stacks |
 | `SENTRY_PORT` | `9000` | Web-Port |
 | `SENTRY_HOME` | `/opt/sentry-self-hosted` | Installationsverzeichnis |

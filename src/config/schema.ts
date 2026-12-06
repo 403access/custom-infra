@@ -35,6 +35,7 @@ const VARIABLES = [
   "KUMA_ADMIN_USER",
   "KUMA_ADMIN_PASSWORD",
   "KUMA_INTERVAL",
+  "SENTRY_ENABLED",
   "SENTRY_IMAGE",
   "SENTRY_PORT",
   "SENTRY_ADMIN_EMAIL",
@@ -108,6 +109,7 @@ export function toStackConfig(
       intervalSeconds: int(env, "KUMA_INTERVAL", 60),
     },
     sentry: {
+      enabled: bool(env, "SENTRY_ENABLED", true),
       image: str(env, "SENTRY_IMAGE", "getsentry/sentry:24.12.0"),
       port: int(env, "SENTRY_PORT", 9000),
       home: str(env, "SENTRY_HOME", "/opt/sentry-self-hosted"),
@@ -182,7 +184,9 @@ export function validateConfig(
     ["GITEA_SSH_PORT", config.gitea.sshPort],
     ["COOLIFY_PORT", config.coolify.port],
     ["KUMA_PORT", config.kuma.port],
-    ["SENTRY_PORT", config.sentry.port],
+    ...(config.sentry.enabled
+      ? [["SENTRY_PORT", config.sentry.port] as [string, number]]
+      : []),
   ];
   const seen = new Map<number, string>();
   for (const [name, port] of ports) {
@@ -199,7 +203,9 @@ export function validateConfig(
   if (!EMAIL_RE.test(config.gitea.adminEmail)) add("GITEA_ADMIN_EMAIL", "must be an email address");
   if (config.gitea.adminUser === "admin") add("GITEA_ADMIN_USER", "'admin' is reserved in Gitea");
   if (!EMAIL_RE.test(config.coolify.rootEmail)) add("COOLIFY_ROOT_EMAIL", "must be an email address");
-  if (!EMAIL_RE.test(config.sentry.adminEmail)) add("SENTRY_ADMIN_EMAIL", "must be an email address");
+  if (config.sentry.enabled && !EMAIL_RE.test(config.sentry.adminEmail)) {
+    add("SENTRY_ADMIN_EMAIL", "must be an email address");
+  }
   if (!Number.isInteger(config.kuma.intervalSeconds) || config.kuma.intervalSeconds < 20) {
     add("KUMA_INTERVAL", "must be an integer >= 20");
   }
@@ -214,7 +220,9 @@ export function validateConfig(
     checkSecret(add, "GITEA_ADMIN_PASSWORD", config.gitea.adminPassword);
     checkSecret(add, "COOLIFY_ROOT_PASSWORD", config.coolify.rootPassword);
     checkSecret(add, "KUMA_ADMIN_PASSWORD", config.kuma.adminPassword);
-    checkSecret(add, "SENTRY_ADMIN_PASSWORD", config.sentry.adminPassword);
+    if (config.sentry.enabled) {
+      checkSecret(add, "SENTRY_ADMIN_PASSWORD", config.sentry.adminPassword);
+    }
     // API tokens are optional here: the first run creates them and writes them back to the
     // server-side environment. The apply step verifies their presence before using them.
   }
@@ -241,7 +249,11 @@ export function validateConfig(
   if (config.environment === "prod" && config.deployOrigin !== "dev") {
     add("DEPLOY_ORIGIN", "PROD must be deployed from DEV");
   }
-  if (config.sentry.organization && !/^[a-z0-9-]+$/.test(config.sentry.organization)) {
+  if (
+    config.sentry.enabled &&
+    config.sentry.organization &&
+    !/^[a-z0-9-]+$/.test(config.sentry.organization)
+  ) {
     add("SENTRY_ORGANIZATION", "must be lowercase letters, digits and '-'");
   }
 

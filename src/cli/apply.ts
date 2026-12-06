@@ -84,18 +84,21 @@ const kuma = new KumaClient(
   join(repoRoot, "deploy/compose/uptime-kuma/kuma-setup.js"),
   config.kuma.adminPassword,
 );
-const sentryToken =
-  config.sentry.apiToken ||
-  (await new SentryTokenBootstrap(
-    runner,
-    config.sentry.home,
-    stateDir,
-    config.sentry.adminEmail,
-  ).token());
-const sentry = new SentryClient({
-  baseUrl: `http://127.0.0.1:${config.sentry.port}`,
-  token: sentryToken,
-});
+const sentryToken = config.sentry.enabled
+  ? config.sentry.apiToken ||
+    (await new SentryTokenBootstrap(
+      runner,
+      config.sentry.home,
+      stateDir,
+      config.sentry.adminEmail,
+    ).token())
+  : "";
+const sentry = config.sentry.enabled
+  ? new SentryClient({
+      baseUrl: `http://127.0.0.1:${config.sentry.port}`,
+      token: sentryToken,
+    })
+  : undefined;
 
 const result = await applyPlan(plan, {
   desired,
@@ -104,14 +107,16 @@ const result = await applyPlan(plan, {
   stateDir,
   generateWebhookSecret: () => provisioner.webhookSecret(),
   kuma,
-  sentry,
+  ...(sentry ? { sentry } : {}),
 });
 
 // The DSN is the only value that applications need from Sentry. Write it back so deployments can
 // read it from the environment file without another API call.
-const sentryResult = result.sentry as { dsn?: { value?: string } } | undefined;
-const dsn = sentryResult?.dsn?.value;
-if (dsn) setEnvValue(config.sourceFile, "SENTRY_DSN", dsn);
+if (config.sentry.enabled) {
+  const sentryResult = result.sentry as { dsn?: { value?: string } } | undefined;
+  const dsn = sentryResult?.dsn?.value;
+  if (dsn) setEnvValue(config.sourceFile, "SENTRY_DSN", dsn);
+}
 
 if (args.json) {
   console.log(safeJson(result, secrets));

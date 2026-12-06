@@ -25,8 +25,13 @@ export interface VerifyReport {
   summary: { total: number; passed: number; failed: number; warnings: number };
 }
 
-export function healthChecks(endpoints: Endpoints): CheckDescriptor[] {
-  return [
+export interface VerifyOptions {
+  /** Set to false when the self-hosted Sentry stack is intentionally disabled. */
+  sentry?: boolean;
+}
+
+export function healthChecks(endpoints: Endpoints, options: VerifyOptions = {}): CheckDescriptor[] {
+  const checks: CheckDescriptor[] = [
     {
       name: "gitea-health",
       system: "gitea",
@@ -48,18 +53,24 @@ export function healthChecks(endpoints: Endpoints): CheckDescriptor[] {
       severity: "error",
       description: "Uptime Kuma answers /",
     },
-    {
+  ];
+  if (options.sentry !== false) {
+    checks.push({
       name: "sentry-health",
       system: "sentry",
       url: endpoints.sentryHealth,
       severity: "error",
       description: "Sentry answers /_health/",
-    },
-  ];
+    });
+  }
+  return checks;
 }
 
-export function requiredCrossChecks(desired: DesiredState): CheckDescriptor[] {
-  return [
+export function requiredCrossChecks(
+  desired: DesiredState,
+  options: VerifyOptions = {},
+): CheckDescriptor[] {
+  const checks: CheckDescriptor[] = [
     {
       name: "gitea-oauth-app",
       system: "gitea",
@@ -78,13 +89,16 @@ export function requiredCrossChecks(desired: DesiredState): CheckDescriptor[] {
       severity: "warning",
       description: "Coolify Gitea source was provisioned and its state is present",
     },
-    {
+  ];
+  if (options.sentry !== false) {
+    checks.push({
       name: "sentry-project",
       system: "sentry",
       severity: "warning",
       description: `Sentry project '${desired.sentry.organization}/${desired.sentry.project}' is reachable`,
-    },
-  ];
+    });
+  }
+  return checks;
 }
 
 export function summarize(environment: string, checks: CheckResult[]): VerifyReport {
