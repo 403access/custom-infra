@@ -5,27 +5,51 @@ title: Überblick
 
 # Platform
 
-Diese Dokumentation beschreibt die minimale Plattform aus **Gitea**, **Coolify**, **Uptime Kuma**
-und **self-hosted Sentry** auf zwei getrennten Servern.
+Diese Plattform ist bewusst klein: **Gitea**, **Coolify**, **Uptime Kuma** und **self-hosted
+Sentry**, verteilt auf zwei getrennte Server.
 
-- **DEV** ist die Integrations- und Deployment-Umgebung. Alle Automatisierung startet hier.
-- **PROD** ist die Produktionsumgebung. Sie wird ausschließlich von DEV aus provisioniert.
+| Umgebung | Zweck | Wer darf deployen |
+|---|---|---|
+| `dev` | Integration, Previews, gesamte Automatisierung | Entwickler |
+| `prod` | Produktions-Workloads | **nur** der DEV-Server |
+
+## Warum diese vier Dienste?
+
+- **Gitea** – Quellcode, Organisationen, Repositories, Webhooks. Kein SaaS, kein externer Account.
+- **Coolify** – baut Images aus Gitea und betreibt die Anwendungen inklusive Reverse Proxy.
+- **Uptime Kuma** – Verfügbarkeit. Läuft absichtlich **außerhalb** von Coolify, damit es auch bei
+  einem Coolify-Ausfall alarmiert.
+- **Sentry** – Fehler-Tracking. Self-hosted, damit Stacktraces und Nutzerdaten im Haus bleiben.
 
 ## Ein Befehl
+
+Auf dem DEV-Server:
 
 ```bash
 sudo bash deploy/setup.sh --env all
 ```
 
-Der Befehl validiert beide Konfigurationen, startet DEV, deployt PROD über SSH und verkabelt
-OAuth, Webhooks, Monitors und Sentry-Projekte.
+Der Befehl:
 
-## Wo anfangen?
+1. validiert `config/environments/dev.env` **und** `prod.env`,
+2. prüft und startet den DEV-Stack,
+3. kopiert das Bundle per SSH nach PROD und startet den PROD-Stack,
+4. erzeugt OAuth-App, Coolify-Source, Webhooks, Kuma-Monitors und Sentry-Projekt/DSN,
+5. verifiziert alle Pfade.
 
-| Ich möchte … | Seite |
-|---|---|
-| installieren | [Installation](installation) |
-| verstehen, wie es zusammenhängt | [Architektur](architecture) |
-| die Umgebung konfigurieren | [Konfiguration](configuration) |
-| einen Ablauf sehen | [Workflows](workflows/) |
-| etwas reparieren | [Troubleshooting](operations/troubleshooting) |
+Der Befehl ist idempotent. Ein zweiter Lauf meldet „keine Änderungen“ statt Duplikate zu erzeugen.
+
+## Grundprinzipien
+
+1. **DEV und PROD sind getrennt.** Keine gemeinsame Datenbank, kein gemeinsames Docker-Netz.
+2. **PROD provisioniert sich nicht selbst.** Der Guard bricht einen direkten PROD-Aufruf ab.
+3. **Keine Secrets im Repository.** Echte Werte liegen nur auf den Servern (Dateimodus `0600`).
+4. **Alles Projektwerkzeug ist Bun + TypeScript.** Bash bleibt Bootstrap auf dem nackten Server.
+5. **Jeder dokumentierte Workflow hat einen Test.** Diagramme werden strukturell validiert.
+
+## Nächste Schritte
+
+- [Architektur](architecture)
+- [Installation](installation)
+- [Konfiguration](configuration)
+- [Workflows](workflows/index)

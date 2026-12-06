@@ -7,7 +7,7 @@ mit getesteten Mermaid-Diagrammen.
 
 - [x] **5.1 Docusaurus-Gerüst** – Konfiguration, Sidebar, Mermaid-Plugin, Suche, Dark Mode.
   *Commit: `docs(site): scaffold docusaurus with mermaid`*
-- [ ] **5.2 Kerndokumentation** – Überblick, Architektur, Installation, Konfiguration, Testing.
+- [x] **5.2 Kerndokumentation** – Überblick, Architektur, Installation, Konfiguration, Testing.
   *Commit: `docs(site): add core platform documentation`*
 - [ ] **5.3 Workflow-Visualisierungen** – acht gängige Workflows als Diagramm + Erklärung + Test.
   *Commit: `docs(site): add tested workflow visualisations`*
