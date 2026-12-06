@@ -71,7 +71,8 @@ else
   mkdir -p "${COOLIFY_DIR}/source"
   install -m 600 "${ROOT_DIR}/deploy/compose/coolify/docker-compose.custom.yml" "$CUSTOM_COMPOSE"
   curl -fsSL https://cdn.coollabs.io/coolify/install.sh -o /tmp/coolify-install.sh
-  echo "Installing Coolify"
+  coolify_version="${COOLIFY_IMAGE##*:}"
+  echo "Installing Coolify ${coolify_version}"
   env \
     ROOT_USERNAME="$COOLIFY_ROOT_USERNAME" \
     ROOT_USER_EMAIL="$COOLIFY_ROOT_EMAIL" \
@@ -79,7 +80,7 @@ else
     DOCKER_ADDRESS_POOL_BASE="$DOCKER_ADDRESS_POOL_BASE" \
     DOCKER_ADDRESS_POOL_SIZE="$DOCKER_ADDRESS_POOL_SIZE" \
     AUTOUPDATE="$COOLIFY_AUTOUPDATE" \
-    bash /tmp/coolify-install.sh
+    bash /tmp/coolify-install.sh ${coolify_version:+"${coolify_version#v}"}
 fi
 
 wait_http "http://127.0.0.1:${COOLIFY_PORT}/api/health" "Coolify" 90

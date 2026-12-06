@@ -46,7 +46,7 @@ bun install
 bun test              # unit + contract/integration tests
 bun run test:e2e      # real Docker stack (opt-in)
 bun run typecheck
-bun run docs:dev      # Docusaurus documentation
+cd docs-site && bun install && bun run start   # Docusaurus documentation
 ```
 
 ## Documentation

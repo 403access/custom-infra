@@ -51,7 +51,7 @@ if (( SKIP_BACKUP == 0 )); then
     # shellcheck disable=SC1090
     set -a; source "${ROOT_DIR}/config/environments/dev.env"; set +a
     ssh -p "${PROD_SSH_PORT:-22}" -o BatchMode=yes "${PROD_SSH_USER:-deploy}@${PROD_SSH_HOST:?PROD_SSH_HOST missing}" \
-      "sudo bash '${PROD_DEPLOY_PATH:-/opt/platform}/deploy/ops/backup.sh'"
+      "sudo PLATFORM_ENV=prod bash '${PROD_DEPLOY_PATH:-/opt/platform}/deploy/ops/backup.sh'"
   fi
 fi
 

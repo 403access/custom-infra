@@ -120,9 +120,9 @@ export class GiteaClient implements GiteaClientLike {
           created: false,
         };
       }
-      await this.http.delete(`/user/applications/oauth2/${existing.id}`, [204, 200]);
+      await this.http.delete(`/user/applications/oauth2/${existing.id}`, [204, 200, 404]);
     } else if (existing) {
-      await this.http.delete(`/user/applications/oauth2/${existing.id}`, [204, 200]);
+      await this.http.delete(`/user/applications/oauth2/${existing.id}`, [204, 200, 404]);
     }
 
     const response = await this.http.post<{

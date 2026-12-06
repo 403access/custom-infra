@@ -10,7 +10,7 @@ export interface SentryProvisionResult {
   team: { slug: string; created: boolean };
   project: { slug: string; created: boolean };
   dsn: { value: string; created: boolean };
-  alert: { name: string; created: boolean };
+  alert: { name: string; created: boolean; error?: string };
 }
 
 export interface SentryClientLike extends SentryApplier {
@@ -134,13 +134,24 @@ export class SentryClient implements SentryClientLike {
     const team = await this.ensureTeam(organization.slug, desired.team);
     const project = await this.ensureProject(organization.slug, team.slug, desired.project);
     const dsn = await this.ensureDsn(organization.slug, project.slug);
-    const alert = await this.ensureAlertRule(
-      organization.slug,
-      project.slug,
-      team.slug,
-      desired.alertRule.name,
-      desired.alertRule.threshold,
-    );
+    let alert: SentryProvisionResult["alert"];
+    try {
+      alert = await this.ensureAlertRule(
+        organization.slug,
+        project.slug,
+        team.slug,
+        desired.alertRule.name,
+        desired.alertRule.threshold,
+      );
+    } catch (error) {
+      // An alert rule is useful but must not block the whole platform setup. The issue remains
+      // visible in the result and the Sentry UI can create the rule manually.
+      alert = {
+        name: desired.alertRule.name,
+        created: false,
+        error: (error as Error).message.slice(0, 300),
+      };
+    }
     const result: SentryProvisionResult = { organization, team, project, dsn, alert };
     return result as unknown as Record<string, unknown>;
   }
