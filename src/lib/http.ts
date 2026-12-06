@@ -59,12 +59,13 @@ export class HttpClient {
     if (options.body !== undefined && !headers["Content-Type"]) {
       headers["Content-Type"] = "application/json";
     }
-    const response = await fetch(url, {
+    const init: RequestInit = {
       method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: AbortSignal.timeout(this.options.timeoutMs ?? 15_000),
-    });
+    };
+    if (options.body !== undefined) init.body = JSON.stringify(options.body);
+    const response = await fetch(url, init);
     const text = await response.text();
     const expected = options.expect ?? [];
     if (!response.ok && !expected.includes(response.status)) {
@@ -86,7 +87,7 @@ export class HttpClient {
   }
 
   post<T>(path: string, body: unknown, expect?: number[]): Promise<HttpResponse<T>> {
-    return this.request<T>("POST", path, { body, expect });
+    return this.request<T>("POST", path, expect ? { body, expect } : { body });
   }
 
   patch<T>(path: string, body: unknown): Promise<HttpResponse<T>> {
@@ -98,7 +99,7 @@ export class HttpClient {
   }
 
   delete<T>(path: string, expect?: number[]): Promise<HttpResponse<T>> {
-    return this.request<T>("DELETE", path, { expect });
+    return this.request<T>("DELETE", path, expect ? { expect } : {});
   }
 }
 

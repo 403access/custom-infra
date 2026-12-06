@@ -106,6 +106,19 @@ wait_http() { # url label [attempts]
   die "${label} not reachable at ${url}"
 }
 
+wait_http_soft() { # url label [attempts] – returns 1 instead of exiting
+  local url="$1" label="$2" attempts="${3:-60}" index
+  for ((index = 0; index < attempts; index++)); do
+    if curl -fsS -o /dev/null --max-time 5 "$url" 2>/dev/null; then
+      green "  ${label} is up"
+      return 0
+    fi
+    sleep 2
+  done
+  yellow "  ${label} is not reachable at ${url} yet"
+  return 1
+}
+
 compose() { # dir project args...
   local dir="$1" project="$2"
   shift 2

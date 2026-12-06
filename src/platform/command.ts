@@ -25,7 +25,7 @@ export class BunCommandRunner implements CommandRunner {
       stdout: "pipe",
       stderr: "pipe",
       env: { ...process.env, ...options.env },
-      cwd: options.cwd,
+      ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
     });
     const [stdout, stderr, code] = await Promise.all([
       new Response(proc.stdout).text(),

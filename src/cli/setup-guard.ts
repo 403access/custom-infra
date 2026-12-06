@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { assertSetupAllowed, buildRemoteDeployPlan, GuardError } from "../deploy/guard.ts";
-import type { SetupMode } from "../deploy/guard.ts";
+import type { GuardContext, SetupMode } from "../deploy/guard.ts";
 
 function value(argv: string[], flag: string): string | undefined {
   const index = argv.indexOf(flag);
@@ -35,15 +35,11 @@ if (!deployOrigin) {
 }
 
 try {
-  assertSetupAllowed({
-    mode,
-    remote,
-    remoteOrigin: process.env.PLATFORM_REMOTE_ORIGIN,
-    hasDevConfig,
-    hasProdConfig,
-    prodSshHost,
-    deployOrigin,
-  });
+  const context: GuardContext = { mode, remote, hasDevConfig, hasProdConfig };
+  if (process.env.PLATFORM_REMOTE_ORIGIN) context.remoteOrigin = process.env.PLATFORM_REMOTE_ORIGIN;
+  if (prodSshHost) context.prodSshHost = prodSshHost;
+  if (deployOrigin) context.deployOrigin = deployOrigin;
+  assertSetupAllowed(context);
   if (mode === "prod" && !remote) {
     const plan = buildRemoteDeployPlan({
       rootDir: root,

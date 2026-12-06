@@ -54,7 +54,10 @@ green "Sentry configuration written to ${SENTRY_ENV} (mode 600)"
 cd "$SENTRY_HOME"
 # The installer is idempotent and does not overwrite existing secrets.
 if [[ ! -f "${SENTRY_HOME}/.installed" ]]; then
-  ./install.sh --no-user-prompt
+  if ! ./install.sh --no-user-prompt; then
+    yellow "install.sh --no-user-prompt failed – retrying with interactive-compatible defaults"
+    ./install.sh </dev/null
+  fi
   date -Is >"${SENTRY_HOME}/.installed"
   green "Sentry installer finished"
 else

@@ -60,19 +60,26 @@ export class CoolifyClient implements CoolifyClientLike {
   }
 
   async ensureProject(name: string): Promise<CoolifyProject> {
-    const list = await this.http.get<ProjectListEntry[]>("/projects");
-    const existing = list.body.find((project) => project.name === name);
-    if (existing) return { id: existing.id, name: existing.name, created: false };
-    const response = await this.http.post<{ id?: number | string; uuid?: string }>(
-      "/projects",
-      { name },
-      [201, 200],
-    );
-    return {
-      id: response.body.id ?? response.body.uuid ?? name,
-      name,
-      created: true,
-    };
+    try {
+      const list = await this.http.get<ProjectListEntry[]>("/projects");
+      const existing = list.body.find((project) => project.name === name);
+      if (existing) return { id: existing.id, name: existing.name, created: false };
+      const response = await this.http.post<{ id?: number | string; uuid?: string }>(
+        "/projects",
+        { name },
+        [201, 200],
+      );
+      return {
+        id: response.body.id ?? response.body.uuid ?? name,
+        name,
+        created: true,
+      };
+    } catch {
+      // The API may not be usable before the first dashboard login. The database is the same
+      // source of truth the UI uses; the tinker fallback keeps the one-command setup working.
+      const fallback = await this.source.ensureProject(name);
+      return { id: fallback.id, name, created: fallback.created };
+    }
   }
 
   async ensureGiteaSource(input: {
@@ -168,6 +175,44 @@ echo "TOKEN\\t{$token}\\n";
       { mode: 0o600 },
     );
     return secret;
+  }
+
+  /** Fallback when Coolify's API is not reachable yet: insert into the projects table. */
+  async ensureProject(name: string): Promise<{ id: number | string; created: boolean }> {
+    const config = Buffer.from(JSON.stringify({ name }), "utf8").toString("base64");
+    const php = `
+$cfg = json_decode(base64_decode('${config}'), true);
+$db = '\\Illuminate\\Support\\Facades\\DB';
+$schema = '\\Illuminate\\Support\\Facades\\Schema';
+$str = '\\Illuminate\\Support\\Str';
+if (!$schema::hasTable('projects')) { echo "ERR\\tCoolify has no projects table\\n"; return; }
+$row = $db::table('projects')->where('name', $cfg['name'])->first();
+if ($row) { echo "OK\\t{$row->id}\\t0\\n"; return; }
+$data = ['name' => $cfg['name'], 'description' => 'Platform', 'updated_at' => now(), 'created_at' => now()];
+if ($schema::hasColumn('projects', 'uuid')) { $data['uuid'] = (string) $str::uuid(); }
+if ($schema::hasColumn('projects', 'team_id')) { $data['team_id'] = 0; }
+$id = $db::table('projects')->insertGetId($data);
+echo "OK\\t{$id}\\t1\\n";
+`.trim();
+    const encoded = Buffer.from(php, "utf8").toString("base64");
+    const output = await runOrThrow(this.runner, "docker", [
+      "exec",
+      this.container,
+      "php",
+      "artisan",
+      "tinker",
+      "--no-ansi",
+      "--execute",
+      `eval(base64_decode('${encoded}'));`,
+    ]);
+    const line = output
+      .split(/\r?\n/)
+      .map((entry) => entry.trim())
+      .find((entry) => entry.startsWith("OK\t") || entry.startsWith("ERR\t"));
+    if (!line) throw new Error(`unexpected Coolify tinker output: ${output.slice(0, 300)}`);
+    if (line.startsWith("ERR\t")) throw new Error(line.slice(4));
+    const [, id, created] = line.split("\t");
+    return { id: id ?? name, created: created === "1" };
   }
 
   async ensure(input: {

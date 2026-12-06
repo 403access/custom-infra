@@ -147,7 +147,7 @@ deploy_remote_prod() {
   step "Deploying PROD from DEV (${ssh_user}@${ssh_host}:${deploy_path})"
   local ssh_cmd=(ssh -p "$ssh_port" -o BatchMode=yes -o StrictHostKeyChecking=accept-new "${ssh_user}@${ssh_host}")
   local remote_cmd="mkdir -p '${deploy_path}' && tar -xzf - -C '${deploy_path}' && cd '${deploy_path}' && sudo PLATFORM_ENV=prod PLATFORM_REMOTE_ORIGIN=dev bash deploy/setup.sh --env prod --remote"
-  local tar_cmd=(tar -C "$ROOT_DIR" -czf - --exclude=.git --exclude=node_modules --exclude=docs-site/node_modules --exclude=docs-site/build --exclude=docs-site/.docusaurus --exclude=config/environments/dev.env .)
+  local tar_cmd=(tar -C "$ROOT_DIR" -czf - --exclude=.git --exclude=node_modules --exclude=docs-site/node_modules --exclude=docs-site/build --exclude=docs-site/.docusaurus --exclude=.tmp --exclude=test-results --exclude=coverage --exclude=config/environments/dev.env .)
 
   if (( DRY_RUN )); then
     printf '  [dry-run] %s | %s\n' "${tar_cmd[*]}" "${ssh_cmd[*]}"

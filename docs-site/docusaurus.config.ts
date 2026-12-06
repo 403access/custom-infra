@@ -10,7 +10,6 @@ const config: Config = {
   organizationName: "platform",
   projectName: "platform",
   onBrokenLinks: "throw",
-  onBrokenMarkdownLinks: "throw",
   markdown: {
     mermaid: true,
     hooks: {
@@ -28,7 +27,6 @@ const config: Config = {
       {
         docs: {
           sidebarPath: "./sidebars.ts",
-          editUrl: undefined,
           routeBasePath: "docs",
         },
         blog: false,

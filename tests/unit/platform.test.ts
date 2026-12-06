@@ -52,7 +52,7 @@ describe("state store", () => {
     expect(readState(dir, "missing.json")).toBeUndefined();
     writeState(dir, "state.json", { a: 1 });
     expect(readState(dir, "state.json")).toEqual({ a: 1 });
-    const updated = updateState(dir, "state.json", { b: 2 });
+    const updated = updateState<{ a: number; b: number }>(dir, "state.json", { b: 2 });
     expect(updated).toEqual({ a: 1, b: 2 });
     expect(readState(dir, "state.json")).toEqual({ a: 1, b: 2 });
   });

@@ -12,7 +12,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 ENV_NAME="${PLATFORM_ENV:-dev}"
 load_environment "$ENV_NAME"
 require_root
-require_tools docker tar gzip sha256sum
+require_tools docker tar gzip sha256sum flock
 
 BACKUP_PATH=""
 CONFIRM=0

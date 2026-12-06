@@ -243,7 +243,13 @@ export class FakeSentryClient implements SentryClientLike {
     return { value: this.dsn, created: this.once(`dsn:${org}/${project}`) };
   }
 
-  async ensureAlertRule(org: string, project: string, team: string, name: string) {
+  async ensureAlertRule(
+    org: string,
+    project: string,
+    team: string,
+    name: string,
+    _threshold: number,
+  ) {
     this.calls.push(`rule:${org}/${project}/${team}/${name}`);
     return { name, created: this.once(`rule:${org}/${project}/${name}`) };
   }

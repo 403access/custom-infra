@@ -7,7 +7,7 @@ import { buildDesiredState } from "../../src/desired/state.ts";
 import { buildPlan } from "../../src/desired/plan.ts";
 import { applyPlan } from "../../src/apply/engine.ts";
 import { FakeGiteaClient } from "../../src/clients/gitea.ts";
-import { FakeCoolifyClient, buildSourcePhp, CoolifySourceProvisioner } from "../../src/clients/coolify.ts";
+import { FakeCoolifyClient, buildSourcePhp, CoolifySourceProvisioner, CoolifyClient } from "../../src/clients/coolify.ts";
 import { FakeCommandRunner } from "../../src/platform/command.ts";
 
 const root = resolve(import.meta.dir, "../..");
@@ -166,5 +166,28 @@ describe("Coolify source provisioner", () => {
       sourceId: "42",
       webhookSecret: "webhook-secret",
     });
+  });
+
+  test("falls back to the projects table when the API is not usable yet", async () => {
+    const dir = tempDir();
+    const server = Bun.serve({
+      port: 0,
+      fetch: () => new Response("not ready", { status: 503 }),
+    });
+    try {
+      const runner = new FakeCommandRunner((_command, args) => {
+        expect(args).toContain("tinker");
+        return { stdout: "OK\t5\t1\n" };
+      });
+      const provisioner = new CoolifySourceProvisioner(runner, dir);
+      const client = new CoolifyClient(
+        { baseUrl: `http://127.0.0.1:${server.port}`, token: "token" },
+        provisioner,
+      );
+      const project = await client.ensureProject("Platform");
+      expect(project).toEqual({ id: "5", name: "Platform", created: true });
+    } finally {
+      server.stop(true);
+    }
   });
 });

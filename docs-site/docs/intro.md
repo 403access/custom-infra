@@ -52,4 +52,4 @@ Der Befehl ist idempotent. Ein zweiter Lauf meldet „keine Änderungen“ statt
 - [Architektur](architecture)
 - [Installation](installation)
 - [Konfiguration](configuration)
-- [Workflows](workflows/index)
+- [Workflows](workflows/)

@@ -16,11 +16,11 @@ export const consoleLogger: ApplyLogger = {
 };
 
 export interface KumaApplier {
-  apply(desired: DesiredState["kuma"]): Promise<Record<string, unknown>>;
+  apply(desired: DesiredState["kuma"]): Promise<unknown>;
 }
 
 export interface SentryApplier {
-  apply(desired: DesiredState["sentry"]): Promise<Record<string, unknown>>;
+  apply(desired: DesiredState["sentry"]): Promise<unknown>;
 }
 
 export interface ApplyContext {
@@ -38,8 +38,8 @@ export interface ApplyResult {
   applied: string[];
   warnings: string[];
   giteaCoolify?: GiteaCoolifyResult;
-  kuma?: Record<string, unknown>;
-  sentry?: Record<string, unknown>;
+  kuma?: unknown;
+  sentry?: unknown;
 }
 
 export async function applyPlan(plan: Plan, context: ApplyContext): Promise<ApplyResult> {

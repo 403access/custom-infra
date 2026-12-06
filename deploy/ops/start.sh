@@ -27,8 +27,8 @@ if [[ -f "${SENTRY_HOME:-/opt/sentry-self-hosted}/docker-compose.yml" ]]; then
   echo "  started sentry"
 fi
 
-wait_http "http://127.0.0.1:${COOLIFY_PORT:-8000}/api/health" "Coolify" 90 || true
-wait_http "http://127.0.0.1:${GITEA_HTTP_PORT:-3000}/api/healthz" "Gitea" 60 || true
-wait_http "http://127.0.0.1:${KUMA_PORT:-3001}/" "Uptime Kuma" 60 || true
-wait_http "http://127.0.0.1:${SENTRY_PORT:-9000}/_health/" "Sentry" 120 || true
+wait_http_soft "http://127.0.0.1:${COOLIFY_PORT:-8000}/api/health" "Coolify" 90 || true
+wait_http_soft "http://127.0.0.1:${GITEA_HTTP_PORT:-3000}/api/healthz" "Gitea" 60 || true
+wait_http_soft "http://127.0.0.1:${KUMA_PORT:-3001}/" "Uptime Kuma" 60 || true
+wait_http_soft "http://127.0.0.1:${SENTRY_PORT:-9000}/_health/" "Sentry" 120 || true
 green "platform started"

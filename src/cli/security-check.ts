@@ -42,7 +42,11 @@ try {
   publicPorts = undefined;
 }
 
-const findings = evaluateSecurity({ config, configMode, publicPorts });
+const findings = evaluateSecurity({
+  config,
+  ...(configMode === undefined ? {} : { configMode }),
+  ...(publicPorts === undefined ? {} : { publicPorts }),
+});
 
 if (args.json) {
   console.log(JSON.stringify({ environment: args.env, findings }, null, 2));
