@@ -1,0 +1,31 @@
+:root {
+  --ifm-color-primary: #1f6feb;
+  --ifm-color-primary-dark: #1a62d2;
+  --ifm-color-primary-darker: #185cc6;
+  --ifm-color-primary-darkest: #144ca3;
+  --ifm-color-primary-light: #3a7fed;
+  --ifm-color-primary-lighter: #4687ef;
+  --ifm-color-primary-lightest: #6b9ff2;
+  --ifm-code-font-size: 95%;
+  --ifm-font-family-base: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+[data-theme="dark"] {
+  --ifm-background-color: #0d1117;
+  --ifm-background-surface-color: #161b22;
+  --ifm-color-primary: #58a6ff;
+}
+
+.theme-doc-markdown table {
+  display: table;
+  width: 100%;
+}
+
+.theme-doc-markdown code {
+  white-space: normal;
+}
+
+.mermaid {
+  text-align: center;
+  margin: 1.5rem 0;
+}

@@ -5,7 +5,7 @@ mit getesteten Mermaid-Diagrammen.
 
 ## Sub-Level-Tasks
 
-- [ ] **5.1 Docusaurus-Gerüst** – Konfiguration, Sidebar, Mermaid-Plugin, Suche, Dark Mode.
+- [x] **5.1 Docusaurus-Gerüst** – Konfiguration, Sidebar, Mermaid-Plugin, Suche, Dark Mode.
   *Commit: `docs(site): scaffold docusaurus with mermaid`*
 - [ ] **5.2 Kerndokumentation** – Überblick, Architektur, Installation, Konfiguration, Testing.
   *Commit: `docs(site): add core platform documentation`*
