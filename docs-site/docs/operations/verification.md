@@ -11,6 +11,10 @@ title: Verifikation
 bun run verify:dev
 bun run verify:prod
 bun run verify:dev --json
+bun run verify:dev --strict     # Warnungen werden zu Fehlern
+
+# Auf dem Server ohne bun im PATH:
+sudo bash deploy/ops/verify.sh dev
 ```
 
 `verify` prüft:
@@ -19,7 +23,9 @@ bun run verify:dev --json
 2. Coolify `/api/health`
 3. Uptime Kuma `/`
 4. Sentry `/_health/`
-5. optional: Webhook, OAuth-App, Sentry-Projekt, Monitor-Katalog (wenn Token vorhanden)
+5. OAuth-App und Webhook in Gitea
+6. Coolify-Source-State unter `/data/.platform`
+7. Sentry-Projekt (wenn `SENTRY_API_TOKEN` gesetzt ist)
 
 ## Ausgabe
 

@@ -14,7 +14,7 @@ Defaults und überprüfbare Gesundheit.
 - [x] **6.3 Security-Härtung** – Ports, Registrierung, Secrets, SSH-Zugriff, Sentry-Admin und
   Netzwerkgrenzen.
   *Commit: `feat(ops): harden defaults and document security model`*
-- [ ] **6.4 Verifikation & Observability** – `verify`-Kommando, Cross-System-Checks, Monitor-Katalog
+- [x] **6.4 Verifikation & Observability** – `verify`-Kommando, Cross-System-Checks, Monitor-Katalog
   und Alarmpfad.
   *Commit: `feat(ops): add verification and observability checks`*
 
