@@ -224,6 +224,11 @@ export function validateConfig(
     if (config.mail.alertTo.some((mail) => !EMAIL_RE.test(mail))) {
       add("MAIL_ALERT_TO", "contains an invalid email address");
     }
+  } else if (config.mail.alertTo.length > 0) {
+    add("MAIL_ALERT_TO", "requires SMTP_HOST (mail is off without a relay)");
+  }
+  if (!["none", "starttls", "tls"].includes(config.mail.tls)) {
+    add("SMTP_TLS", "must be none, starttls or tls");
   }
   if (config.environment === "dev") {
     if (!options.allowPlaceholders && !config.prodTarget.sshHost) {

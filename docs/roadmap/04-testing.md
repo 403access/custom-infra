@@ -5,7 +5,8 @@ alltägliche Tests Docker oder ein Netzwerk benötigen.
 
 ## Sub-Level-Tasks
 
-- [ ] **4.1 Unit-Tests** – Config, URL-Ableitung, Desired State, Redaction, Compose-Rendering.
+- [x] **4.1 Unit-Tests** – Config, URL-Ableitung, Desired State, Redaction, HTTP-Client, Command
+  Runner, State-Store und Compose-Rendering.
   *Commit: `test: add unit tests for config and desired state`*
 - [ ] **4.2 Contract-/Integrationstests** – Fake-Server für Gitea, Coolify, Sentry und Kuma; Apply
   gegen die Fakes inkl. Idempotenz.
