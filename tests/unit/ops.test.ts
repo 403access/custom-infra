@@ -1,0 +1,62 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+
+const root = resolve(import.meta.dir, "../..");
+
+function read(path: string): string {
+  return readFileSync(resolve(root, path), "utf8");
+}
+
+describe("operations scripts", () => {
+  test("backup covers data, Coolify DB and Sentry volumes", () => {
+    const script = read("deploy/ops/backup.sh");
+    expect(script).toContain("pg_dumpall");
+    expect(script).toContain("data.tar.gz");
+    expect(script).toContain("sentry-");
+    expect(script).toContain("SHA256SUMS");
+    expect(script).toContain("BACKUP_KEEP");
+    expect(script).toContain("BACKUP_REMOTE");
+    expect(script).toContain("flock");
+  });
+
+  test("restore verifies checksums and requires confirmation", () => {
+    const script = read("deploy/ops/restore.sh");
+    expect(script).toContain("sha256sum -c SHA256SUMS");
+    expect(script).toContain("Type 'restore' to continue");
+    expect(script).toContain("stop.sh");
+    expect(script).toContain("start.sh");
+    expect(script).toContain("--with-db-dump");
+  });
+
+  test("setup never provisions PROD without the remote marker", () => {
+    const script = read("deploy/setup.sh");
+    expect(script).toContain("setup-guard.ts");
+    expect(script).toContain("PLATFORM_REMOTE_ORIGIN");
+    expect(script).toContain("--remote");
+    expect(script).toContain("PROD cannot provision itself");
+  });
+});
+
+describe("shell hygiene", () => {
+  test("all shell scripts use LF and a shebang", () => {
+    const files = readdirSync(resolve(root, "deploy"), { recursive: true })
+      .map((entry) => String(entry))
+      .filter((entry) => entry.endsWith(".sh"));
+    expect(files.length).toBeGreaterThan(5);
+    for (const file of files) {
+      const content = readFileSync(resolve(root, "deploy", file), "utf8");
+      expect(content.includes("\r"), `${file} contains CRLF`).toBe(false);
+      expect(content.startsWith("#!/usr/bin/env bash"), `${file} has no bash shebang`).toBe(true);
+    }
+  });
+
+  test("example environment files contain no committed secrets", () => {
+    for (const env of ["dev", "prod"]) {
+      const content = read(`config/environments/${env}.example.env`);
+      expect(content).toContain("CHANGE_ME");
+      expect(content).not.toMatch(/COOLIFY_API_TOKEN=[A-Za-z0-9]{10,}/);
+      expect(content).not.toMatch(/SENTRY_API_TOKEN=[A-Za-z0-9]{10,}/);
+    }
+  });
+});

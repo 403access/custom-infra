@@ -5,7 +5,7 @@ Defaults und überprüfbare Gesundheit.
 
 ## Sub-Level-Tasks
 
-- [ ] **6.1 Backup & Restore** – konsistente Sicherung aller `/data`-Verzeichnisse, Checksummen,
+- [x] **6.1 Backup & Restore** – konsistente Sicherung aller `/data`-Verzeichnisse, Checksummen,
   Retention und Restore-Dokumentation.
   *Commit: `feat(ops): add backup and restore tooling`*
 - [ ] **6.2 Upgrade & Rollback** – gepinnte Images, Upgrade-Ablauf, Rollback über Compose und

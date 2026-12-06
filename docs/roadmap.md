@@ -12,7 +12,7 @@ abgeschlossen. Die Detail-Roadmaps liegen unter [`docs/roadmap/`](roadmap/).
 | 3 | Integrationen & Orchestrierung | OAuth, Webhooks, Monitors, Sentry-Projekte idempotent verdrahten | [03-integrations.md](roadmap/03-integrations.md) | [x] |
 | 4 | Teststrategie | Unit-, Contract-, E2E- und Workflow-Tests | [04-testing.md](roadmap/04-testing.md) | [x] |
 | 5 | Dokumentation & Visualisierungen | Docusaurus-Doku inkl. getesteter Workflow-Diagramme | [05-documentation.md](roadmap/05-documentation.md) | [x] |
-| 6 | Betrieb & Härtung | Backup, Upgrade, Rollback, Security und Verifikation | [06-operations.md](roadmap/06-operations.md) | [ ] |
+| 6 | Betrieb & Härtung | Backup, Upgrade, Rollback, Security und Verifikation | [06-operations.md](roadmap/06-operations.md) | [~] |
 
 ## Leitplanken
 
