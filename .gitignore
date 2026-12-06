@@ -1,0 +1,37 @@
+# dependencies
+node_modules/
+.bun/
+
+# build output
+dist/
+build/
+.docusaurus/
+coverage/
+test-results/
+*.tsbuildinfo
+
+# local configuration & secrets – never commit
+.env
+.env.*
+!.env.example
+config/environments/*.env
+!config/environments/*.example.env
+secrets/
+*.pem
+*.key
+*.pfx
+certs/
+certificates/
+
+# runtime state of local e2e runs
+.tmp/
+.e2e/
+*.log
+*.bak
+*.tmp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

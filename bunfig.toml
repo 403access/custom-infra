@@ -1,0 +1,5 @@
+[test]
+# Tests are deterministic and do not depend on a developer's machine.
+preload = ["./tests/setup.ts"]
+coverage = false
+timeout = 30000
