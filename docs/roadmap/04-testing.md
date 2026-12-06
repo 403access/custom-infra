@@ -11,7 +11,7 @@ alltägliche Tests Docker oder ein Netzwerk benötigen.
 - [x] **4.2 Contract-/Integrationstests** – Fake-Server für Gitea, Coolify, Sentry und Kuma; Apply
   gegen die Fakes inkl. Idempotenz.
   *Commit: `test: add contract tests against fake platform APIs`*
-- [ ] **4.3 E2E-Harness** – opt-in Docker-Compose-Stack, Healthchecks und durchgängiger
+- [x] **4.3 E2E-Harness** – opt-in Docker-Compose-Stack, Healthchecks und durchgängiger
   Push→Webhook→Deploy→Monitor→Sentry-Pfad.
   *Commit: `test(e2e): add opt-in docker e2e harness`*
 - [ ] **4.4 Workflow- & Doku-Tests + CI** – Mermaid-Validierung, Manifest-Abgleich, Snapshots und
