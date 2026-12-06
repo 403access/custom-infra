@@ -18,6 +18,7 @@ import { SentryClient, SentryTokenBootstrap } from "../clients/sentry.ts";
 import { BunCommandRunner } from "../platform/command.ts";
 import { safeJson, secretValues } from "../lib/redact.ts";
 import type { EnvironmentName } from "../config/types.ts";
+import { setEnvValue } from "../config/write.ts";
 import { join, resolve } from "node:path";
 
 interface Args {
@@ -105,6 +106,12 @@ const result = await applyPlan(plan, {
   kuma,
   sentry,
 });
+
+// The DSN is the only value that applications need from Sentry. Write it back so deployments can
+// read it from the environment file without another API call.
+const sentryResult = result.sentry as { dsn?: { value?: string } } | undefined;
+const dsn = sentryResult?.dsn?.value;
+if (dsn) setEnvValue(config.sourceFile, "SENTRY_DSN", dsn);
 
 if (args.json) {
   console.log(safeJson(result, secrets));

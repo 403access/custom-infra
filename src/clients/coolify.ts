@@ -1,7 +1,6 @@
 import { HttpClient } from "../lib/http.ts";
 import { runOrThrow } from "../platform/command.ts";
-import type { CommandRunner } from "../platform/command.ts";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import type { CommandRunner } from "../platform/command.ts";import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 

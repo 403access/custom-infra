@@ -32,4 +32,7 @@ jobs:
         with:
           bun-version: latest
       - run: bun install
-      - run: bun run docs:build
+      - run: bun install
+        working-directory: docs-site
+      - run: bun run build
+        working-directory: docs-site
