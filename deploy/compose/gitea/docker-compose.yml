@@ -1,0 +1,61 @@
+# Gitea – minimal source-control service for the platform.
+# Deployed by deploy/steps/30-gitea.sh into ${DATA_DIR}/gitea.
+services:
+  gitea:
+    image: ${GITEA_IMAGE:-gitea/gitea:1.24}
+    container_name: gitea
+    restart: unless-stopped
+    environment:
+      - USER_UID=${GITEA_UID:-1000}
+      - USER_GID=${GITEA_GID:-1000}
+      # Skip the web installer and use SQLite. The admin user is created by the bootstrap step.
+      - GITEA__security__INSTALL_LOCK=true
+      - GITEA__security__SECRET_KEY=${GITEA_SECRET_KEY:?set in .env}
+      - GITEA__database__DB_TYPE=sqlite3
+      - GITEA__DEFAULT__APP_NAME=${GITEA_APP_NAME:-Gitea}
+      # Public URL for links, clone URLs and mails. Coolify always uses http://gitea:3000.
+      - GITEA__server__DOMAIN=${GITEA_DOMAIN:?set in .env}
+      - GITEA__server__ROOT_URL=${GITEA_ROOT_URL:?set in .env}
+      - GITEA__server__SSH_DOMAIN=${SERVER_IP:?set in .env}
+      - GITEA__server__SSH_PORT=${GITEA_SSH_PORT:-2222}
+      # Cookies must also work over plain http inside the Docker network (Coolify OAuth).
+      - GITEA__session__COOKIE_SECURE=false
+      - GITEA__service__DISABLE_REGISTRATION=${GITEA_REG_DISABLED:-true}
+      - GITEA__service__SHOW_REGISTRATION_BUTTON=${GITEA_REG_BUTTON:-false}
+      - GITEA__service__REQUIRE_SIGNIN_VIEW=${GITEA_REQUIRE_SIGNIN:-true}
+      - GITEA__openid__ENABLE_OPENID_SIGNIN=false
+      - GITEA__openid__ENABLE_OPENID_SIGNUP=false
+      - GITEA__repository__DEFAULT_PRIVATE=${GITEA_DEFAULT_PRIVATE:-private}
+      - GITEA__repository__DEFAULT_BRANCH=${GITEA_DEFAULT_BRANCH:-main}
+      - GITEA__server__LFS_START_SERVER=${GITEA_LFS:-true}
+      # Gitea blocks private webhook targets by default. Coolify is reached by server IP or container name.
+      - GITEA__webhook__ALLOWED_HOST_LIST=${SERVER_IP},coolify,gitea
+      - GITEA__mailer__ENABLED=${GITEA_MAILER_ENABLED:-false}
+      - GITEA__mailer__PROTOCOL=${GITEA_MAIL_PROTOCOL:-smtp}
+      - GITEA__mailer__SMTP_ADDR=${SMTP_HOST:-}
+      - GITEA__mailer__SMTP_PORT=${SMTP_PORT:-25}
+      - GITEA__mailer__FROM=${GITEA_MAIL_FROM:-}
+      - GITEA__mailer__FORCE_TRUST_SERVER_CERT=${GITEA_MAIL_TRUST_CERT:-false}
+      - GITEA__service__ENABLE_NOTIFY_MAIL=${GITEA_MAILER_ENABLED:-false}
+    ports:
+      - "${GITEA_HTTP_PORT:-3000}:3000"
+      - "${GITEA_SSH_PORT:-2222}:22"
+    volumes:
+      - ./data:/data
+      - /usr/share/zoneinfo/${TIMEZONE:-UTC}:/etc/localtime:ro
+    networks:
+      - default
+      - platform
+      - coolify
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+networks:
+  platform:
+    external: true
+  coolify:
+    external: true

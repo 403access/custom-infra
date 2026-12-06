@@ -1,0 +1,20 @@
+# Coolify override – keeps Postgres and Redis data inside /data/coolify so a single backup of
+# /data contains the complete platform. Installed as /data/coolify/source/docker-compose.custom.yml
+# before Coolify's official installer runs; the installer and upgrade script include this file.
+#
+# The volume names stay coolify-db / coolify-redis because Coolify looks them up by name.
+volumes:
+  coolify-db:
+    name: coolify-db
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/coolify/postgres
+  coolify-redis:
+    name: coolify-redis
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /data/coolify/redis

@@ -8,7 +8,7 @@ abgeschlossen. Die Detail-Roadmaps liegen unter [`docs/roadmap/`](roadmap/).
 | # | High-Level-Task | Ziel | Sub-Roadmap | Status |
 |---|---|---|---|---|
 | 1 | Projektfundament & Konfiguration | Repo, Toolchain, Umgebungsmodell, Architekturentscheidungen | [01-foundation.md](roadmap/01-foundation.md) | [x] |
-| 2 | Minimaler Plattform-Stack | Gitea, Coolify, Uptime Kuma und Sentry reproduzierbar installieren | [02-platform-stack.md](roadmap/02-platform-stack.md) | [ ] |
+| 2 | Minimaler Plattform-Stack | Gitea, Coolify, Uptime Kuma und Sentry reproduzierbar installieren | [02-platform-stack.md](roadmap/02-platform-stack.md) | [~] |
 | 3 | Integrationen & Orchestrierung | OAuth, Webhooks, Monitors, Sentry-Projekte idempotent verdrahten | [03-integrations.md](roadmap/03-integrations.md) | [ ] |
 | 4 | Teststrategie | Unit-, Contract-, E2E- und Workflow-Tests | [04-testing.md](roadmap/04-testing.md) | [ ] |
 | 5 | Dokumentation & Visualisierungen | Docusaurus-Doku inkl. getesteter Workflow-Diagramme | [05-documentation.md](roadmap/05-documentation.md) | [ ] |

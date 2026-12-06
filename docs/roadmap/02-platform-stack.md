@@ -5,7 +5,7 @@ und klaren Ports – lokal auf DEV und remote auf PROD.
 
 ## Sub-Level-Tasks
 
-- [ ] **2.1 Kern-Stack** – Compose-Dateien und Bootstrap für Gitea, Coolify und Uptime Kuma aus dem
+- [x] **2.1 Kern-Stack** – Compose-Dateien und Bootstrap für Gitea, Coolify und Uptime Kuma aus dem
   bestehenden Setup extrahiert und auf das Minimum reduziert.
   *Commit: `feat(stack): add minimal gitea, coolify and uptime kuma stack`*
 - [ ] **2.2 Sentry** – kompaktes Self-Hosted-Sentry (Postgres, Redis, Web, Worker, Cron) inkl.
