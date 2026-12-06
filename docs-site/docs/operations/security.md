@@ -51,6 +51,23 @@ Der Deploy-User darf nur das Setup-Skript mit `sudo` ausführen, nicht beliebige
 - Sicherheitsupdates des Hosts automatisch einspielen.
 - Sentry-Release-Notes vor jedem Upgrade lesen.
 
+## Prüfen und härten
+
+```bash
+# Nur prüfen (Exit 1 bei Fehlern)
+sudo bash deploy/ops/security-check.sh dev
+sudo bash deploy/ops/security-check.sh prod --json
+
+# Dateirechte setzen (Standard)
+sudo bash deploy/ops/harden.sh
+
+# SSH-Passwortlogin deaktivieren (erst nach Key-Login-Test!)
+sudo bash deploy/ops/harden.sh --ssh
+
+# Firewall-Empfehlungen anzeigen (ändert nichts)
+sudo bash deploy/ops/harden.sh --firewall
+```
+
 ## Checkliste vor Go-Live
 
 - [ ] Firewall: nur 80/443 öffentlich.
