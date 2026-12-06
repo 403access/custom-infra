@@ -5,7 +5,7 @@ Ausführen erzeugt keine Duplikate.
 
 ## Sub-Level-Tasks
 
-- [ ] **3.1 Clients & Desired State** – HTTP-/Command-Adapter für Gitea, Coolify, Uptime Kuma und
+- [x] **3.1 Clients & Desired State** – HTTP-/Command-Adapter für Gitea, Coolify, Uptime Kuma und
   Sentry; Plan-/Apply-Modell.
   *Commit: `feat(integrations): add clients and desired-state model`*
 - [ ] **3.2 Gitea ↔ Coolify** – OAuth-App, Coolify-Gitea-Source und Webhook mit dem richtigen Secret.
