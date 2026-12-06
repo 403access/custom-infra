@@ -99,6 +99,8 @@ export class GiteaClient implements GiteaClientLike {
       }
       if (response.body.length === 0) break;
       names.push(...response.body.map((org) => org.username));
+      // Gitea returns at most `limit` entries. A short page is the last page.
+      if (response.body.length < 50) break;
     }
     return names;
   }

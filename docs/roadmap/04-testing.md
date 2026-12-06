@@ -8,7 +8,7 @@ alltägliche Tests Docker oder ein Netzwerk benötigen.
 - [x] **4.1 Unit-Tests** – Config, URL-Ableitung, Desired State, Redaction, HTTP-Client, Command
   Runner, State-Store und Compose-Rendering.
   *Commit: `test: add unit tests for config and desired state`*
-- [ ] **4.2 Contract-/Integrationstests** – Fake-Server für Gitea, Coolify, Sentry und Kuma; Apply
+- [x] **4.2 Contract-/Integrationstests** – Fake-Server für Gitea, Coolify, Sentry und Kuma; Apply
   gegen die Fakes inkl. Idempotenz.
   *Commit: `test: add contract tests against fake platform APIs`*
 - [ ] **4.3 E2E-Harness** – opt-in Docker-Compose-Stack, Healthchecks und durchgängiger
