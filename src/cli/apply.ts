@@ -13,10 +13,11 @@ import { buildDesiredState } from "../desired/state.ts";
 import { applyPlan } from "../apply/engine.ts";
 import { GiteaClient } from "../clients/gitea.ts";
 import { CoolifyClient, CoolifySourceProvisioner } from "../clients/coolify.ts";
+import { KumaClient } from "../clients/kuma.ts";
 import { BunCommandRunner } from "../platform/command.ts";
 import { safeJson, secretValues } from "../lib/redact.ts";
 import type { EnvironmentName } from "../config/types.ts";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 interface Args {
   env: EnvironmentName;
@@ -75,6 +76,12 @@ const coolify = new CoolifyClient(
   { baseUrl: `http://127.0.0.1:${config.coolify.port}`, token },
   provisioner,
 );
+const repoRoot = resolve(import.meta.dir, "../..");
+const kuma = new KumaClient(
+  runner,
+  join(repoRoot, "deploy/compose/uptime-kuma/kuma-setup.js"),
+  config.kuma.adminPassword,
+);
 
 const result = await applyPlan(plan, {
   desired,
@@ -82,6 +89,7 @@ const result = await applyPlan(plan, {
   coolify,
   stateDir,
   generateWebhookSecret: () => provisioner.webhookSecret(),
+  kuma,
 });
 
 if (args.json) {

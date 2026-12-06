@@ -10,7 +10,7 @@ Ausführen erzeugt keine Duplikate.
   *Commit: `feat(integrations): add clients and desired-state model`*
 - [x] **3.2 Gitea ↔ Coolify** – OAuth-App, Coolify-Gitea-Source und Webhook mit dem richtigen Secret.
   *Commit: `feat(integrations): connect gitea and coolify`*
-- [ ] **3.3 Uptime Kuma** – Admin, Benachrichtigung und Monitors für Gitea, Coolify, Sentry und die
+- [x] **3.3 Uptime Kuma** – Admin, Benachrichtigung und Monitors für Gitea, Coolify, Sentry und die
   öffentlichen Endpunkte.
   *Commit: `feat(integrations): configure uptime kuma monitors`*
 - [ ] **3.4 Sentry & idempotenter Apply** – Organisation, Projekt, DSN und Alarmregel; Apply-Plan mit
