@@ -20,7 +20,7 @@ Die konkreten Läufe sind in den
 | TEST-Server | Debian/Ubuntu, systemd, feste IP, `sudo`, Docker-fähig; aktuell 2 vCPU / 3.8 GiB |
 | PROD-Server | Debian/Ubuntu, Host-nginx auf 80/443, Docker + Compose; aktuell 4 vCPU / 7.8 GiB |
 | TEST → PROD | SSH-Key des Deploy-Users `fadmin`, passwortloses `sudo` für die Deploy-Schritte |
-| DNS | `servicetest.richard-fischer.de` und `service.richard-fischer.de`; Plattform-Subdomains optional, siehe [DNS und TLS](operations/dns-tls) |
+| DNS | `servicetest.richard-fischer.de` und `service.richard-fischer.de`; Plattform-Subdomains über die Wildcard `*.servicetest…`, siehe [DNS und TLS](operations/dns-tls) |
 | Firewall | nur 80/443 öffentlich; Admin-Ports per VPN/SSH-Tunnel |
 | Mail (optional) | Relay für Uptime-Kuma-Alarme |
 | Sentry | nur auf Hosts mit ~8–16 GiB RAM; auf dem aktuellen TEST-Host deaktiviert |
@@ -126,5 +126,5 @@ sudo bash deploy/setup.sh --env all --skip-verify
 2. `/data/coolify/source/.env` und `/data/.platform/` extern sichern.
 3. Backup-Ziel konfigurieren und ersten Lauf testen: [Backup](operations/backup).
 4. Firewall prüfen: [Security](operations/security).
-5. Uptime-Kuma-Monitors im UI sichten; auf TEST ist der Monitoring-Pfad derzeit offen.
-6. DNS/TLS für die Plattform-Subdomains nachziehen: [DNS und TLS](operations/dns-tls).
+5. Uptime-Kuma-Monitore prüfen (5/5 grün); Mail-Alert noch einrichten.
+6. Wildcard-DNS/TLS für die Plattform-Subdomains nachziehen: [DNS und TLS](operations/dns-tls).

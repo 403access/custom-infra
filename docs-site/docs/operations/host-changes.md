@@ -143,5 +143,6 @@ Der letzte Lauf wurde mit `sha256sum -c` geprüft. `BACKUP_REMOTE` ist noch leer
 
 Die DNS-Verwaltung liegt bei Netcup. `servicetest.richard-fischer.de` ist **keine delegierte Zone**;
 Subdomains werden als Records in der Parent-Zone `richard-fischer.de` gepflegt. Die Wildcard
-`*.richard-fischer.de` deckt Subdomains unter `servicetest` **nicht** ab. Details und die zwei
-sinnvollen Varianten (explizit oder `*.servicetest…`) stehen in [DNS und TLS](dns-tls).
+`*.richard-fischer.de` deckt Subdomains unter `servicetest` **nicht** ab. Die vorgesehene Variante
+ist die Wildcard `*.servicetest…`; Details stehen in [Wildcard-DNS](dns-wildcard) und
+[DNS und TLS](dns-tls).

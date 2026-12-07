@@ -89,7 +89,7 @@ Die maßgebliche, detaillierte Checkliste steht in
 
 ### Priorität 2 – Plattform und Zugriff
 
-- [ ] Wildcard-DNS `*.servicetest.richard-fischer.de` in Netcup anlegen (oder drei A-Records) und
+- [ ] Wildcard-DNS `*.servicetest.richard-fischer.de` in Netcup anlegen und
       `sudo bash /opt/platform/deploy/ops/issue-certs.sh dev` ausführen.
       Siehe [Wildcard-DNS](operations/dns-wildcard).
 - [ ] 2FA in Coolify und Gitea aktivieren; Secrets im Passwortmanager ablegen.

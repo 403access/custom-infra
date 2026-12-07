@@ -16,7 +16,7 @@ sudo ln -sfn /etc/nginx/sites-available/platform /etc/nginx/sites-enabled/platfo
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-It starts as HTTP only. After the DNS A records point at the server, run:
+It starts as HTTP only. After the wildcard `*.servicetest` DNS record points at the server, run:
 
 ```bash
 sudo bash deploy/ops/issue-certs.sh dev
@@ -27,7 +27,8 @@ certbot then adds TLS and the HTTP→HTTPS redirect to the same server blocks.
 **HTTP works immediately after DNS; HTTPS needs the certbot step above.** For the exact names in
 the configuration (`coolify.`, `gitea.`, `uptime.` under `PUBLIC_DOMAIN`) no `setup.sh`, `apply` or
 container restart is needed. The 443 default rejects unknown SNI until the certificates exist.
-`issue-certs.sh` checks all three names, so add all three A records (or run certbot individually).
+`issue-certs.sh` checks all three names, so add the wildcard `*.servicetest` A record. Individual
+A records for the three names are not used.
 If you choose different names, update `PUBLIC_DOMAIN`, the `server_name` entries here and re-apply
 the integrations. Internal paths (Gitea webhook `http://coolify:8080`, monitoring on `127.0.0.1`)
 do not depend on DNS. Full details: [`docs-site/docs/operations/dns-tls.md`](../../docs-site/docs/operations/dns-tls.md).

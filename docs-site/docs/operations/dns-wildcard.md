@@ -12,15 +12,15 @@ unter `servicetest.richard-fischer.de` nicht erreichbar. Details und Priorität:
 [Status & offene Punkte](../status).
 :::
 
-Diese Seite beschreibt die **eine Wildcard-Variante** für alle Subdomains unter
+Diese Seite beschreibt die **einzige vorgesehene Variante** für alle Subdomains unter
 `servicetest.richard-fischer.de`:
 
 ```text
 *.servicetest.richard-fischer.de   A   62.83.133.82
 ```
 
-Sie ersetzt die drei expliziten Records für `coolify.`, `gitea.` und `uptime.` und deckt auch
-zukünftige Subdomains ab. Explizite Records haben weiterhin Vorrang.
+Sie deckt `coolify.`, `gitea.`, `uptime.` und alle zukünftigen Subdomains ab. Einzelne A-Records
+für die drei Namen sind nicht vorgesehen.
 
 ## Voraussetzung: Zugriff auf die Netcup-Zone
 
@@ -62,8 +62,9 @@ Im Repository liegen **keine Netcup-Zugangsdaten**. Die Änderung erfolgt über 
    Die neue Wildcard betrifft nur den `servicetest`-Teilbaum; die Parent-Wildcard bleibt für andere
    Namen zuständig. Die beiden Records kollidieren nicht.
 
-Wenn die Netcup-Oberfläche die Wildcard ablehnt, stattdessen die drei expliziten A-Records anlegen
-(siehe [DNS und TLS](dns-tls)).
+Wenn die Netcup-Oberfläche die Wildcard ablehnt, sie über die Netcup-API oder den Support anlegen.
+Einzelne A-Records für `coolify.`, `gitea.` und `uptime.` sind **kein** Ersatz; die Wildcard ist
+die einzige vorgesehene Variante.
 
 ## DNS prüfen
 
@@ -117,15 +118,15 @@ sudo certbot certificates
 
 ## Rückbau
 
-Wildcard-Record entfernen. Falls für einzelne Namen weiterhin Erreichbarkeit nötig ist, vorher die
-drei expliziten A-Records anlegen. Das Portal auf der Root-Domain ist von dieser Änderung nicht
-betroffen.
+Wildcard-Record entfernen. Danach sind `coolify.`, `gitea.`, `uptime.` und alle anderen
+Plattform-Subdomains nicht mehr erreichbar; das Portal auf der Root-Domain ist nicht betroffen.
+Einzelne A-Records als Ersatz sind nicht vorgesehen.
 
 ## Fehlerbilder
 
 | Symptom | Ursache | Lösung |
 |---|---|---|
-| `*.servicetest` wird abgelehnt | Provider-Oberfläche erlaubt Wildcard nicht | drei explizite A-Records |
+| `*.servicetest` wird abgelehnt | Provider-Oberfläche erlaubt Wildcard nicht | Wildcard über Netcup-API/Support anlegen |
 | `gitea.servicetest…` löst nicht auf | Record fehlt, falscher Hostname oder TTL/Cache | autoritative Abfrage, Record prüfen |
 | `issue-certs.sh` bricht ab | Name zeigt nicht auf `SERVER_IP` | DNS korrigieren, dann erneut |
 | HTTPS 502 | App/Container startet noch | Container-Health abwarten, dann erneut |
@@ -133,6 +134,6 @@ betroffen.
 
 ## Verwandte Seiten
 
-- [DNS und TLS](dns-tls) – explizite Records, HTTP/HTTPS-Verhalten, Certbot
+- [DNS und TLS](dns-tls) – Namensraum, HTTP/HTTPS-Verhalten, Certbot
 - [Host- und Integrationsänderungen](host-changes) – `/etc/hosts`, SSH, Coolify/Gitea
 - [Roadmap – offene Punkte](../roadmap) – TODO-Liste für Test und PROD

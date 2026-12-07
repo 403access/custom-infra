@@ -35,7 +35,7 @@ Die Sub-Roadmaps liegen unter
 
 ## Offene Punkte (Kurzfassung)
 
-1. Wildcard-DNS `*.servicetest.richard-fischer.de` in Netcup anlegen (oder drei A-Records) und
+1. Wildcard-DNS `*.servicetest.richard-fischer.de` in Netcup anlegen und
    `issue-certs.sh dev` ausführen; TLS für `gitea.`, `coolify.` und `uptime.` verifizieren.
 2. Echten Login und echte Rechnungserzeugung auf PROD testen.
 3. Offsite-Backup nachrüsten und Restore testen: `BACKUP_REMOTE` für das Plattform-Backup;

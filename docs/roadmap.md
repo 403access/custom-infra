@@ -19,7 +19,7 @@ abgeschlossen. Die Detail-Roadmaps liegen unter [`docs/roadmap/`](roadmap/).
 
 Die detaillierte Checkliste steht in [07-open-items.md](roadmap/07-open-items.md). Kurzfassung:
 
-1. Wildcard-DNS in Netcup anlegen (oder drei A-Records) und danach `issue-certs.sh dev` ausführen;
+1. Wildcard-DNS in Netcup anlegen und danach `issue-certs.sh dev` ausführen;
    TLS für `gitea.`, `coolify.` und `uptime.` verifizieren.
 2. Portal-Login und echte Rechnungserzeugung mit realen Daten auf PROD testen.
 3. Offsite-Backup nachrüsten und Restore testen: `BACKUP_REMOTE` für das Plattform-Backup;

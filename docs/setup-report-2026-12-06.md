@@ -17,7 +17,7 @@ The private key in `credentials/` was never read or printed. It was only passed 
 | Sentry | **Disabled.** Self-hosted Sentry needs ~8–16 GiB RAM; the test host has 3.8 GiB. |
 | Portal | Stopped, backed up, then **migrated into Coolify** as a compose service (see section 9). |
 | Edge proxy | Nginx (already installed) fronts the services. Coolify 4.5.2 no longer ships a proxy container. |
-| DNS | Real hostnames are configured; the A records still have to be added by the domain owner. |
+| DNS | Real hostnames are configured; the wildcard `*.servicetest` record still has to be added by the domain owner. |
 
 ## 2. Read-only reconnaissance (before any change)
 
@@ -67,7 +67,7 @@ The following changes make the stack work on a fresh, small host and allow Sentr
 | `src/config/urls.ts` | Gitea→Coolify webhook uses `http://coolify:8080/...` (container network) instead of `SERVER_IP:8000` (firewalled). |
 | `src/clients/gitea.ts` | Existing webhooks are matched by name as well as URL, so a changed URL updates instead of duplicating. |
 | `deploy/edge/nginx-platform.conf` | Exact nginx edge configuration installed on the test server (Coolify/Gitea/Kuma). |
-| `deploy/ops/issue-certs.sh` | Issues TLS certificates once the DNS A records point to the server. Refuses to run on wrong DNS. |
+| `deploy/ops/issue-certs.sh` | Issues TLS certificates once the wildcard DNS record points to the server. Refuses to run on wrong DNS. |
 | `deploy/systemd/platform-backup.*` | Daily backup timer/service (02:30, persistent, randomised delay). |
 | tests/docs | Unit tests for disabled Sentry, updated webhook expectations, configuration docs. |
 
@@ -163,13 +163,13 @@ Back up the Coolify `.env` and `/data/.platform` outside the server.
 ## 7. DNS and TLS (action required)
 
 The portal domain (`servicetest.richard-fischer.de`) is unchanged, already has a certificate and now
-serves the Coolify-managed app. The three **platform subdomains** still need A records:
+serves the Coolify-managed app. The **platform subdomains** are covered by one wildcard record:
 
 ```text
-coolify.servicetest.richard-fischer.de   A   62.83.133.82
-gitea.servicetest.richard-fischer.de     A   62.83.133.82
-uptime.servicetest.richard-fischer.de    A   62.83.133.82
+*.servicetest.richard-fischer.de   A   62.83.133.82
 ```
+
+Individual A records for `coolify`, `gitea` and `uptime` are not used.
 
 Then issue the certificates:
 
@@ -186,8 +186,8 @@ certificates into the existing nginx server blocks and enables the HTTP→HTTPS 
 - **HTTP works immediately.** The nginx vhosts are already installed; no `setup.sh`, `apply` or
   container restart is needed.
 - **HTTPS needs `issue-certs.sh`.** The 443 default rejects unknown SNI until the certificates
-  exist. The script checks all three names first, so all three A records must exist (or run certbot
-  for a subset).
+  exist. The script checks all three names first; the wildcard `*.servicetest` record covers them,
+  so no individual A records are needed.
 - **No configuration change is required for the exact names above.** `GITEA_ROOT_URL`, the Gitea
   OAuth redirect, the nginx `server_name` values and Coolify’s request-host handling already use
   these names.
@@ -373,7 +373,8 @@ sudo tar -xzf /root/fischer-pre-infra-20261206-224925/host-config.tar.gz -C /
 
 ## 10. Next steps
 
-1. Add the three platform-subdomain A records, then run `deploy/ops/issue-certs.sh dev`.
+1. Add the wildcard `*.servicetest.richard-fischer.de` A record, then run
+   `deploy/ops/issue-certs.sh dev`.
 2. Log into the portal with a real user, check documents/invoices and run an invoice-generation test.
 3. Log into Coolify, confirm `Fischer Portal (Git)` shows `running:healthy`, enable 2FA and review the
    generated secrets. Push a small commit to `main` to confirm the webhook/build path again.

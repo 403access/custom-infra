@@ -8,8 +8,8 @@ description: "DNS-Namen, TLS-Ausstellung und nginx-Verhalten der Plattform-Subdo
 
 :::caution Aktueller Stand
 Die drei Plattform-Subdomains (`coolify.`, `gitea.`, `uptime.servicetest…`) sind noch **nicht**
-öffentlich auflösbar; die A-Records fehlen. Das Portal auf der Root-Domain ist davon nicht
-betroffen. Offener Punkt: [Status & offene Punkte](../status).
+öffentlich auflösbar; der Wildcard-Record `*.servicetest…` fehlt. Das Portal auf der Root-Domain ist
+davon nicht betroffen. Offener Punkt: [Status & offene Punkte](../status).
 :::
 
 Diese Seite beschreibt, was beim Hinzufügen der DNS-Einträge passiert, was sofort funktioniert und
@@ -39,22 +39,15 @@ Plattform-Subdomains. Die Subdomains gehören zur Plattform (Coolify/Gitea/Kuma)
 
 ## DNS hinzufügen
 
-Diese A-Records müssen auf den Server zeigen:
+Diese Wildcard muss auf den Server zeigen:
 
 ```text
-coolify.servicetest.richard-fischer.de   A   62.83.133.82
-gitea.servicetest.richard-fischer.de     A   62.83.133.82
-uptime.servicetest.richard-fischer.de    A   62.83.133.82
+*.servicetest.richard-fischer.de   A   62.83.133.82
 ```
 
-Alternativ deckt eine Wildcard alle aktuellen und zukünftigen Subdomains ab:
-
-```text
-*.servicetest.richard-fischer.de         A   62.83.133.82
-```
-
-Die vollständige Schritt-für-Schritt-Anleitung für Netcup steht in
-[Wildcard-DNS für servicetest](dns-wildcard).
+Sie deckt `coolify.`, `gitea.`, `uptime.` und alle zukünftigen Subdomains ab. Einzelne A-Records
+für die drei Namen sind nicht vorgesehen. Die vollständige Schritt-für-Schritt-Anleitung für Netcup
+steht in [Wildcard-DNS für servicetest](dns-wildcard).
 
 ### Wer verwaltet die Zone?
 
@@ -65,9 +58,8 @@ ein A-Record in der Zone `richard-fischer.de`. Subdomains werden daher in der Ne
 
 Die bestehende Wildcard `*.richard-fischer.de` zeigt auf `202.61.233.63`, nicht auf diesen Server.
 Sie deckt Subdomains unter `servicetest` **nicht** ab, weil `servicetest.richard-fischer.de` als
-Name existiert und die Wildcard nicht über einen vorhandenen Knoten hinaus greift. Deshalb sind
-explizite Records oder eine Wildcard `*.servicetest…` nötig. Explizite Records haben Vorrang vor
-einer Wildcard.
+Name existiert und die Wildcard nicht über einen vorhandenen Knoten hinaus greift. Deshalb ist eine
+Wildcard `*.servicetest…` nötig; einzelne A-Records sind nicht vorgesehen.
 
 Wenn eine eigene Zone gewünscht ist, müsste man `servicetest.richard-fischer.de` mit NS-Records an
 einen anderen Provider delegieren. Für diese Plattform ist das nicht nötig.
@@ -77,7 +69,7 @@ bricht sonst ab. Eine Wildcard `*.servicetest…` erfüllt diese Prüfung für d
 
 ## Nach DNS: HTTP funktioniert sofort
 
-Die nginx-Vhosts sind bereits installiert. Sobald die A-Records aufgelöst werden, antworten die
+Die nginx-Vhosts sind bereits installiert. Sobald die Wildcard aufgelöst wird, antworten die
 Namen über **HTTP** ohne weitere Änderung:
 
 ```bash
@@ -104,8 +96,8 @@ Das Skript:
 2. ruft certbot für alle drei Namen auf,
 3. ergänzt die 443-Server-Blöcke und den HTTP→HTTPS-Redirect in nginx.
 
-Da das Skript alle drei Namen prüft, müssen alle drei A-Records existieren. Wer nur einen Namen
-veröffentlichen will, ruft certbot einzeln auf oder passt die Namensliste im Skript an.
+Da das Skript alle drei Namen prüft, muss die Wildcard `*.servicetest…` existieren; sie deckt alle
+drei Namen ab.
 
 Nach dem Lauf sind HTTPS und der Redirect aktiv. Ein Neustart von Coolify, Gitea oder Kuma ist nicht
 erforderlich.
@@ -124,7 +116,7 @@ Nur **andere** Namen erfordern Änderungen:
 1. `PUBLIC_DOMAIN` in `/opt/platform/config/environments/dev.env` anpassen,
 2. `server_name` in `/etc/nginx/sites-available/platform` anpassen,
 3. Integrationen erneut anwenden und Coolify/Gitea neu starten,
-4. DNS für die neuen Namen setzen und Zertifikate ausstellen.
+4. Zertifikate für die neuen Namen ausstellen; die Wildcard `*.servicetest…` deckt sie bereits ab.
 
 ## Prüfen
 

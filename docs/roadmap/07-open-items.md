@@ -9,8 +9,8 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 
 ## 7.1 DNS und TLS
 
-- [ ] **Wildcard-DNS in Netcup anlegen:** `*.servicetest.richard-fischer.de A 62.83.133.82`
-  (oder die drei expliziten A-Records für `coolify`, `gitea`, `uptime`).
+- [ ] **Wildcard-DNS in Netcup anlegen:** `*.servicetest.richard-fischer.de A 62.83.133.82`.
+  Einzelne A-Records für `coolify`, `gitea`, `uptime` sind nicht vorgesehen.
   Anleitung: [`docs-site/docs/operations/dns-wildcard.md`](../../docs-site/docs/operations/dns-wildcard.md)
   - Stand 07.12.2026 erneut geprüft: `gitea.`, `coolify.`, `uptime.` und ein Testname unter
     `*.servicetest…` lösen **nicht** auf. TLS existiert nur für `servicetest…` und
