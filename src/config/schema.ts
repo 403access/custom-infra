@@ -56,9 +56,6 @@ const VARIABLES = [
   "SMTP_FROM",
   "SMTP_FROM_NAME",
   "MAIL_ALERT_TO",
-  "BACKUP_DIR",
-  "BACKUP_KEEP",
-  "BACKUP_REMOTE",
   "PROD_SSH_HOST",
   "PROD_SSH_USER",
   "PROD_SSH_PORT",
@@ -135,11 +132,6 @@ export function toStackConfig(
       from: str(env, "SMTP_FROM"),
       fromName: str(env, "SMTP_FROM_NAME", "Platform"),
       alertTo: list(env, "MAIL_ALERT_TO"),
-    },
-    backup: {
-      dir: str(env, "BACKUP_DIR", "/var/backups/platform"),
-      keep: int(env, "BACKUP_KEEP", 7),
-      remote: str(env, "BACKUP_REMOTE"),
     },
     prodTarget: {
       sshHost: str(env, "PROD_SSH_HOST"),
@@ -221,12 +213,6 @@ export function validateConfig(
     if (!/^https?:\/\/[^\s]+$/.test(url)) {
       add("KUMA_EXTRA_URLS", `invalid URL '${url}' (expected Name=https://host/path)`);
     }
-  }
-  if (!Number.isInteger(config.backup.keep) || config.backup.keep < 0) {
-    add("BACKUP_KEEP", "must be an integer >= 0");
-  }
-  if (config.backup.dir.startsWith(config.dataDir)) {
-    add("BACKUP_DIR", "must not be inside DATA_DIR");
   }
 
   if (!options.allowPlaceholders) {

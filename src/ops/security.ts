@@ -58,12 +58,6 @@ export function evaluateSecurity(input: SecurityInput): SecurityFinding[] {
     "Coolify should not update itself unattended",
   );
   add(
-    "backup-outside-data",
-    "error",
-    !config.backup.dir.startsWith(config.dataDir),
-    "backup directory must be outside the data directory",
-  );
-  add(
     "sentry-token",
     "info",
     true,

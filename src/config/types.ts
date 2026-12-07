@@ -89,12 +89,6 @@ export interface StackConfig {
 
   mail: MailConfig;
 
-  backup: {
-    dir: string;
-    keep: number;
-    remote: string;
-  };
-
   /** Only set in the DEV configuration: how to reach the PROD server. */
   prodTarget: {
     sshHost: string;

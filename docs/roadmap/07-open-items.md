@@ -1,8 +1,9 @@
 # 07 – Offene Punkte nach der Test-Migration
 
 Status: `[~]` in Arbeit. PROD ist seit 07.12.2026 migriert, die Uptime-Kuma-Monitore sind repariert
-und grün (5/5). Offen sind vor allem echte PROD-Tests, Offsite-Backup/Restore, der Mail-Alert, die
-Security-Check-Warnungen und das Aufräumen nach dem Rollback-Fenster.
+und grün (5/5). Backups laufen seit der Übergabe über den Netcup-Administrator. Offen sind vor
+allem echte PROD-Tests, der Mail-Alert, die Security-Check-Warnungen und das Aufräumen nach dem
+Rollback-Fenster.
 
 Ziel: Von der verifizierten Test-Migration zu einem belastbaren Test- und PROD-Betrieb. Diese Liste
 ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docusaurus-Doku.
@@ -45,14 +46,14 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 
 ## 7.3 Betrieb, Sicherheit und Backups
 
-- [ ] `BACKUP_REMOTE` für das **Plattform-Backup** (TEST) konfigurieren und einen Restore testen.
-  Wichtig: Nur `deploy/ops/backup.sh` unterstützt `BACKUP_REMOTE`; `deploy/portal/backup-portal.sh`
-  und das PROD-Backup-Skript haben keinen Offsite-Schritt.
-- [ ] Offsite-Schritt für `deploy/portal/backup-portal.sh` (TEST) ergänzen; das Skript kopiert
-  bisher nur lokal nach `/var/backups/portal`.
-- [x] `platform-backup.timer` (02:30) und `portal-backup.timer` (02:45) geprüft; beide sind
-  `enabled/active` und liefen am 07.12.2026. `sha256sum -c SHA256SUMS` ist für das letzte
-  Plattform- und Portal-Backup **OK**.
+- [x] **Backups an Netcup übergeben:** Der Administrator sichert beide Server auf Provider-Ebene.
+  `deploy/ops/backup.sh`, `deploy/ops/restore.sh`, die Portal- und PROD-Backup-Skripte, alle
+  Backup-Timer sowie `BACKUP_DIR`/`BACKUP_KEEP`/`BACKUP_REMOTE` wurden entfernt. Details:
+  [`docs-site/docs/operations/backup.md`](../../docs-site/docs/operations/backup.md).
+- [ ] Restore-Weg einmal mit dem Netcup-Administrator proben (vollständiger Server und einzelne
+  Dateien), damit im Ernstfall klar ist, wer ihn auslöst.
+- [ ] Alte Backup-Units/-Skripte auf TEST und PROD entfernen, sobald das erste Netcup-Backup
+  bestätigt ist. Befehle stehen im [Backup-Runbook](../../docs-site/docs/operations/backup.md).
 - [ ] 2FA in Coolify/Gitea aktivieren; Secrets im Passwortmanager ablegen.
 - [ ] Entscheiden, ob Uptime Kuma öffentlich bleibt oder nur per VPN/Tunnel erreichbar sein soll.
   Der Security-Check meldet Port `3001` aktuell als öffentlich erreichbar.
@@ -87,10 +88,9 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 
 - [ ] Login mit einem echten PROD-Benutzer testen; Dokumente, Personalbereich und Rechnungen prüfen.
 - [ ] Eine echte Rechnung inkl. ZUGFeRD/X-Rechnung auf PROD erzeugen und archivieren.
-- [ ] **Offsite-Backup für PROD** nachrüsten und einen vollständigen Restore in einer leeren
-  Umgebung testen. `backup-mariadb-container.sh` hat **keinen** `BACKUP_REMOTE`-Schritt; dafür
-  einen rsync/rclone-Job ergänzen. Stand 07.12.2026: `backup-mariadb.timer` (01:30) läuft, die
-  Dateien liegen aber nur lokal in `/var/backups/mariadb`, ohne Prüfsummendatei.
+- [ ] **Netcup-Restore für PROD** mit dem Administrator proben: vollständigen Server oder
+  `/srv/fischer-portal-prod/live-db` und `/var/lib/bestellportal` zurückholen und danach Login,
+  Rechnungserstellung und öffentliche 200 prüfen. Das Projekt erzeugt keine lokalen Dumps mehr.
 - [ ] Rollback-Fenster schließen: Staging-Daten (`/srv/fischer-portal-prod/staging-*`), alte
   Host-Releases und den deaktivierten `bestellportal`-Vhost erst nach Freigabe entfernen.
 - [ ] **Rollback-Fenster terminieren:** Enddatum und Verantwortlichen festlegen, damit die
@@ -102,7 +102,8 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 - [ ] **TEST-Systemseite korrigieren:** Auf TEST prüft das Status-Skript noch systemd-Dienste statt
   der Coolify-Container, daher erscheinen Datenbank, Rechnungsdienst, Prüfdienste und PHP als
   `inactive`. Das container-aware Skript von PROD übernehmen.
-- [ ] Backup-Retention und Plattenverbrauch beobachten (`/var/backups/mariadb` wächst ~87 MB/Tag).
+- [ ] Backup-Status und Aufbewahrung mit dem Netcup-Administrator abstimmen (Rhythmus, Dauer,
+  Kosten) und den Restore-Weg dokumentieren.
 - [ ] **Testalarm bei Deploy-Fehler:** Fehler des Receivers bzw. des PROD-Deploys an denselben
   Mail-Kanal senden wie die Uptime-Monitore.
 - [ ] **DB und Rechnungsdienst überwachen:** Uptime-Kuma-Monitore für MariaDB und
@@ -138,7 +139,7 @@ Statusbericht mit Screenshots:
   erreichbar.
 - Ein Push auf `main` deployed automatisch und die öffentliche Seite bleibt gesund.
 - Ein echtes Portal-Login und eine echte Rechnungserzeugung funktionieren.
-- Backups liegen offsite und ein Restore ist getestet.
+- Backups liegen beim Netcup-Provider und der Restore-Weg ist mit dem Administrator geprobt.
 - Die Uptime-Kuma-Monitore sind grün und ein Testalarm kommt per Mail an.
 - Der Security-Check läuft ohne WARN (oder verbleibende Ports sind bewusst dokumentiert).
 - PR-Vorschauen funktionieren für `develop` (Coolify-Preview, HTTP-01 pro Preview). Wildcard-TLS ist nicht nötig.

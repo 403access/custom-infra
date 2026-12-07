@@ -23,5 +23,5 @@ verwaltet.
 ## Konsequenzen
 
 - Kuma alarmiert auch bei einem vollständigen Coolify-Ausfall.
-- Kuma benötigt eigene Updates und ein eigenes Backup.
+- Kuma benötigt eigene Updates; Backups laufen über den Netcup-Administrator.
 - Monitors werden deklarativ über den Orchestrator gepflegt.

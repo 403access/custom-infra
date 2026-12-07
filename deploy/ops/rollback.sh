@@ -35,14 +35,6 @@ OWNER="$(stat -c '%u:%g' "$CONFIG_FILE")"
 
 require_root
 step "Rolling back ${SERVICE} to ${PREVIOUS}"
-if [[ "$ENV_NAME" == "dev" ]]; then
-  bash "${ROOT_DIR}/deploy/ops/backup.sh"
-else
-  # shellcheck disable=SC1090
-  set -a; source "${ROOT_DIR}/config/environments/dev.env"; set +a
-  ssh -p "${PROD_SSH_PORT:-22}" -o BatchMode=yes "${PROD_SSH_USER:-deploy}@${PROD_SSH_HOST:?PROD_SSH_HOST missing}" \
-    "sudo PLATFORM_ENV=prod bash '${PROD_DEPLOY_PATH:-/opt/platform}/deploy/ops/backup.sh'"
-fi
 
 sed -i "s|^${VARIABLE}=.*|${VARIABLE}=${PREVIOUS}|" "$CONFIG_FILE"
 chown "$OWNER" "$CONFIG_FILE"

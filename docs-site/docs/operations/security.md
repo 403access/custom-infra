@@ -97,7 +97,7 @@ sudo bash deploy/ops/harden.sh --firewall
 - [ ] Firewall: nur 80/443 öffentlich.
 - [ ] Alle Admin-Passwörter im Passwortmanager.
 - [ ] `config/environments/*.env` Modus `0600`.
-- [ ] Backup getestet und offsite kopiert.
+- [ ] Netcup-Backup durch den Administrator bestätigt und Restore-Weg dokumentiert.
 - [ ] `bun run verify:dev` grün und PROD-Portal öffentlich erreichbar.
 - [ ] E2E auf TEST grün.
 - [ ] 2FA in Coolify und Gitea aktiviert (offener Punkt).

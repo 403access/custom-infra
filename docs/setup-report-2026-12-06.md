@@ -2,6 +2,11 @@
 
 > **Update 2026-12-07:** The canonical Gitea repository is now
 > `Richard-Fischer/fischer-portal`; the former `platform-admin/fischer-portal` is archived.
+>
+> **Update 2026-12-08:** Backups were handed over to the Netcup administrator. The project no longer
+> ships backup/restore scripts, timers or `BACKUP_*` settings; the backup sections below describe the
+> state before that handover. Current process:
+> [`docs-site/docs/operations/backup.md`](../docs-site/docs/operations/backup.md).
 
 Date: 2026-12-06, ~22:45–23:55 CET
 Scope: deploy the `custom-infra` stack to the **test** server only, then migrate the existing Fischer

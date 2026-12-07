@@ -23,7 +23,6 @@ The detailed run is in
 - `docker-compose.yml` – the older host-specific compose used by the first migration and kept for
   rollback/manual testing; it mounts `runtime/config.php` and uses an absolute build context.
 - `config.php.example` – legacy reference; the Git/Coolify app renders its config at startup.
-- `backup-portal.sh` – DB + files + Coolify application state backup.
 
 The real config and database password are **not** in Git. The app entrypoint renders
 `/srv/bestellportal/config.php` from `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `TESTSYSTEM`.
@@ -59,11 +58,9 @@ separate stateless preview application with its own port/domain, seeded database
 
 ## Backups
 
-`backup-portal.sh` is installed as `/usr/local/sbin/fischer-portal-backup` and runs daily via
-`portal-backup.timer`. It reads the application UUID from
-`/srv/fischer-portal-stack/coolify-application.json`, finds the MariaDB container by compose labels,
-and writes `db.sql.gz`, `files.tar.gz`, `service.tar.gz` and `SHA256SUMS` to
-`/var/backups/portal/<timestamp>/`.
+Backups are handled by the Netcup administrator at provider level. The project does not install
+backup scripts or timers for the portal. See
+[Backup (Netcup)](../../docs-site/docs/operations/backup.md).
 
 ## Update
 

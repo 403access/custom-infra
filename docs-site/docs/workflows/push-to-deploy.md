@@ -138,11 +138,11 @@ flowchart TB
   Restart -.->|bleibt unverändert| DB[(MariaDB-Volume live-db)]
   Restart -.->|bleibt unverändert| Files["/var/lib/bestellportal"]
   Restart -.->|bleibt unverändert| Env["live.env"]
-  Timer["backup-mariadb.timer 01:30"] -.->|täglicher Dump| Archive[("/var/backups/mariadb")]
   subgraph NichtTeil["Nicht Teil des App-Deploys"]
     Migration[Schema-Migration]
     PreDump[Pre-Deploy-Dump]
     ComposeFile[Änderung an Compose-Datei oder live.env]
+    Backup[Netcup-Backup durch den Administrator]
   end
 ```
 
@@ -155,19 +155,20 @@ flowchart TB
 | Laufzeit-Konfiguration | `/srv/fischer-portal-prod/live.env` | unverändert; neue Env-Variablen müssen manuell ergänzt werden |
 | Compose-Datei | `/srv/fischer-portal-prod/docker-compose.yml` | unverändert; der Webhook deployt nur das Image |
 | App-Image | `fischer-portal-app:prod`, `fischer-portal-app:previous` | `:prod` wird ersetzt, `:previous` ist die Rollback-Sicherung |
-| Tägliches Backup | `/var/backups/mariadb` | nicht Teil des Deploys; Timer läuft täglich 01:30, nur lokal |
+| Tägliches Backup | Netcup (Provider) | nicht Teil des Deploys; Rhythmus und Restore liegen beim Administrator |
 
 :::warning Keine Migration und kein Pre-Deploy-Dump
 Der Deploy-Pfad wendet `sql/schema.sql` nicht an und legt vor dem Wechsel keinen eigenen Dump an.
-Bei Schema- oder Datenänderungen deshalb **vor dem Merge** manuell sichern und die Migration
-kontrolliert ausführen. Ein Deploy kann sonst HTTP 200 liefern und trotzdem inkompatibel sein.
+Bei Schema- oder Datenänderungen deshalb **vor dem Merge** einen Netcup-Snapshot beim Administrator
+anfordern und die Migration kontrolliert ausführen. Ein Deploy kann sonst HTTP 200 liefern und
+trotzdem inkompatibel sein.
 Das ist ein offener Punkt in [Status & offene Punkte](../status).
 :::
 
 :::note Rollback umfasst nur den Code
 `fischer-portal-app:previous` stellt ausschließlich das Image wieder her. Daten, die eine
 fehlerhafte Version bereits geschrieben hat, bleiben erhalten. Ein Daten-Rollback ist ein separater
-Restore aus `/var/backups/mariadb`.
+Netcup-Restore durch den Administrator.
 :::
 
 :::note Nur das Gitea-Repo zählt

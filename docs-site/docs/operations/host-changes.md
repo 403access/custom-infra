@@ -21,7 +21,7 @@ bewusst geprüft und wiederholt werden.
 | Coolify-API aktiviert, `production`-Environment | Anwendung/Envs per API anlegen | manuell (Admin-Einstellung) |
 | Host-Dienste deaktiviert | Portal läuft jetzt in Containern | `systemctl disable --now` (manuell) |
 | Alte Coolify-Compose-Service gestoppt | Rollback-Pfad zur ersten Migration | manuell |
-| Portal-Backup auf neue App umgestellt | neuer Compose-Project-Name/Container | `backup-portal.sh` liest `coolify-application.json` |
+| Portal-Status auf neue App umgestellt | neuer Compose-Project-Name/Container | `portal-status-container.py` liest die Compose-Labels |
 | DNS-Verwaltung (Netcup) | Subdomains unter `servicetest` | manuell im Netcup-Zone; siehe [DNS und TLS](dns-tls) |
 
 ## 1. Host-Alias `gitea`
@@ -121,23 +121,17 @@ Rollback: siehe `docs/setup-report-2026-12-06.md` im Repository.
 - Die erste Migration war ein Coolify-**Service** `khn9xjfzwbivbafi3itys3d9`. Er ist gestoppt und
   bleibt als Rollback-Pfad erhalten.
 - Die laufende Anwendung ist `Fischer Portal (Git)` / `unybh02lltjm3wfy6eig3bh0`.
-- State-Dateien: `coolify-service.json` (alt), `coolify-application.json` (neu). Das Portal-Backup
-  bevorzugt die neue Datei.
+- State-Dateien: `coolify-service.json` (alt), `coolify-application.json` (neu). Das
+  container-aware Status-Skript nutzt die Compose-Labels.
 
 Nur eine der beiden Instanzen darf gleichzeitig laufen, da beide dieselbe MariaDB- und
 Datei-Ablage nutzen.
 
-## 7. Backups
+## 7. Backups (Netcup)
 
-`portal-backup.timer` (täglich 02:45) liest `coolify-application.json`, findet den MariaDB-Container
-über die Compose-Labels und schreibt nach `/var/backups/portal/<timestamp>/`:
-
-- `db.sql.gz`
-- `files.tar.gz`
-- `service.tar.gz`
-- `SHA256SUMS`
-
-Der letzte Lauf wurde mit `sha256sum -c` geprüft. `BACKUP_REMOTE` ist noch leer.
+Backups laufen über den Netcup-Administrator. Das Projekt betreibt seit der Übergabe keine eigenen
+Backup-Skripte oder Timer mehr; `portal-backup.*`, `platform-backup.*`, `backup-mariadb-container.sh`
+und `BACKUP_REMOTE` wurden entfernt. Details: [Backup (Netcup)](backup).
 
 ## 8. DNS
 

@@ -13,7 +13,8 @@ Alle Images sind gepinnt. Ein Neustart zieht keine Überraschungsversion. Update
 
 ## Reihenfolge
 
-1. **Backup** – immer zuerst.
+1. **Netcup-Backup** – vor riskanten Änderungen einen frischen Snapshot beim Administrator
+   anfordern. `deploy/ops/upgrade.sh` legt selbst kein Backup mehr an.
 2. **TEST** aktualisieren und verifizieren.
 3. **PROD** nur über die freigegebene Pipeline oder – bei Plattformänderungen – von TEST aus
    provisionieren.
@@ -67,7 +68,8 @@ sudo bash deploy/setup.sh --env dev
 bun run verify:dev
 ```
 
-Gitea migriert die SQLite-Datenbank beim Start. Vorher Backup; ein Downgrade ist nicht supported.
+Gitea migriert die SQLite-Datenbank beim Start. Vorher einen Netcup-Snapshot anfordern; ein
+Downgrade ist nicht supported.
 
 ### Coolify
 
@@ -86,7 +88,7 @@ bun run verify:dev
 
 Sentry ist derzeit deaktiviert. Bei einer späteren Aktivierung:
 
-1. Backup.
+1. Netcup-Snapshot beim Administrator anfordern.
 2. `SENTRY_IMAGE` auf den neuen Release-Tag setzen.
 3. `sudo bash deploy/setup.sh --env dev` (führt den offiziellen Installer erneut aus).
 4. Release Notes und Migrationen prüfen.
@@ -95,10 +97,10 @@ Sentry ist derzeit deaktiviert. Bei einer späteren Aktivierung:
 
 | Dienst | Rollback |
 |---|---|
-| Gitea | vorheriges Image pinnen, Backup zurückspielen |
-| Coolify | vorheriges Image in der UI/Compose, DB-Dump einspielen |
-| Kuma | vorheriges Image pinnen, SQLite aus Backup |
-| Sentry | vorherigen Tag auschecken, `install.sh`, Volumes aus Backup (nur wenn aktiviert) |
+| Gitea | vorheriges Image pinnen, Netcup-Restore durch den Administrator |
+| Coolify | vorheriges Image in der UI/Compose, DB über Netcup-Restore |
+| Kuma | vorheriges Image pinnen, SQLite über Netcup-Restore |
+| Sentry | vorherigen Tag auschecken, `install.sh`, Volumes über Netcup-Restore (nur wenn aktiviert) |
 | Anwendung TEST | letztes gutes Image in Coolify neu deployen |
 | Anwendung PROD | `fischer-portal-app:previous` als `:prod` taggen und App-Container neu erstellen |
 

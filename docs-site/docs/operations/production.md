@@ -1,7 +1,7 @@
 ---
 sidebar_position: 9
 title: Produktion (PROD)
-description: "Runbook für das produktive Fischer Portal: Architektur, Deploy, Rollback, Backups und Checks."
+description: "Runbook für das produktive Fischer Portal: Architektur, Deploy, Rollback und Checks."
 ---
 
 # Produktion (PROD)
@@ -153,8 +153,9 @@ Daraus folgen drei Grenzen:
 
 1. **Keine Schema-Migration.** `sql/schema.sql` wird nicht automatisch angewendet. Vor einem Release
    mit Schemaänderungen einen Dump ziehen, die Migration ausführen und das Ergebnis prüfen.
-2. **Kein Pre-Deploy-Dump.** Der Deploy-Pfad legt keine eigene Sicherung an; die tägliche
-   `backup-mariadb.timer`-Sicherung um 01:30 kann fast 24 Stunden alt sein.
+2. **Kein Pre-Deploy-Dump.** Der Deploy-Pfad legt keine eigene Sicherung an. Backups macht der
+   Netcup-Administrator auf Provider-Ebene; vor einem riskanten Release dort einen frischen
+   Snapshot anfordern.
 3. **Code-Rollback schützt keine Daten.** `fischer-portal-app:previous` rollt nur das Image zurück;
    bereits geschriebene Daten bleiben. Ein Daten-Rollback ist ein separater Restore.
 
@@ -203,29 +204,26 @@ verloren, sofern sie nicht vorher aus dem Container-Dump zurückgespielt werden.
 3. `bestellportal`-Vhost aktivieren, `portal` entfernen, `nginx -t && systemctl reload nginx`.
 4. `mariadb`, `php8.4-fpm`, `fischer-rechnung`, `fischer-pruefer-zugferd`,
    `fischer-pruefer-xrechnung` enablen und starten.
-5. Host-Backup-/Status-Skripte und Timer wiederherstellen.
+5. Host-Status-Skripte und Timer wiederherstellen.
 
 Das Pre-Cutover-Backup liegt unter `/root/fischer-pre-prod-infra-20261207-005211` (DB, Host-Config,
 Inventory, Checksummen).
 
 ## Backups
 
-| Was | Wo | Rhythmus |
+Backups macht der Netcup-Administrator auf Provider-Ebene; das Projekt betreibt keine eigenen
+Backup-Skripte oder Timer mehr. Das vollständige Server-Backup umfasst das DB-Volume
+`/srv/fischer-portal-prod/live-db`, `/var/lib/bestellportal`, `live.env`, die Compose-Datei und die
+Host-Konfiguration.
+
+| Was | Wo | Verantwortlich |
 |---|---|---|
-| DB + Dateien | `/var/backups/mariadb` | täglich 01:30 (`backup-mariadb.timer`) |
-| Pre-Cutover-Sicherung | `/root/fischer-pre-prod-infra-20261207-005211` | einmalig, aufbewahren |
+| Server-Backup PROD | Netcup | Administrator |
+| Historische Pre-Cutover-Sicherung | `/root/fischer-pre-prod-infra-20261207-005211` | einmalig, aufbewahren |
 | Staging-Kopie | `/srv/fischer-portal-prod/staging-*` | nach Cutover gestoppt, nur Rollback-Fenster |
 
-`backup-mariadb.sh` dumpt die DB über den `db`-Container und packt `bilder`, `dokumente`,
-`rechnungen` aus `/var/lib/bestellportal`. Aufbewahrung: 30 Tagesläufe, die letzten 5
-`*_vor-deploy_*`-Dumps. Alle Dateien sind `0600 root:root`.
-
-```bash
-sudo /usr/local/sbin/backup-mariadb.sh
-sudo ls -lh /var/backups/mariadb | tail
-```
-
-Ein Restore in eine leere Umgebung ist noch nicht getestet (offener Punkt).
+Restore: Administrator mit Host und Wiederherstellungspunkt beauftragen, danach App und Datenbank
+verifizieren. Details: [Backup (Netcup)](backup).
 
 ## Status-Seite
 
@@ -235,7 +233,7 @@ Ein Restore in eine leere Umgebung ist noch nicht getestet (offener Punkt).
 
 ```bash
 sudo /usr/local/sbin/portal-status.py
-sudo systemctl list-timers backup-mariadb.timer portal-status.timer
+sudo systemctl list-timers portal-status.timer
 ```
 
 ## Gesundheitschecks
@@ -269,12 +267,12 @@ Erwartet: 200, 301 auf `/bestellung/`, zwei `healthy`-Container, 78 Tabellen.
 | Deploy bricht ab | `journalctl -u fischer-prod-webhook`; SSH-Key `/root/.ssh/fischer-prod-deploy`, PROD-Platz in `/srv` |
 | Öffentlich 502 | App-Container gesund? `docker ps`; `curl 127.0.0.1:8088`; `nginx -t` |
 | Status-Seite leer | `portal-status.service` und Dateirechte `system.json` prüfen |
-| Backup schlägt fehl | DB-Container läuft? `backup-mariadb.service`-Journal; Platz in `/var/backups` |
+| Backup/Restore nötig | Provider-Aufgabe | Netcup-Administrator mit Host und Zeitpunkt beauftragen |
 
 ## Offene Punkte
 
 Siehe [`docs/roadmap/07-open-items.md`](https://github.com/403access/custom-infra/blob/main/docs/roadmap/07-open-items.md).
-Kurz: echter Login-/Rechnungstest auf PROD, Offsite-Backup und Restore-Test, Rotationsplan für
+Kurz: echter Login-/Rechnungstest auf PROD, Restore-Probe mit dem Netcup-Administrator, Rotationsplan für
 Gitea-Token und Webhook-Secret, Altlasten nach dem Rollback-Fenster entfernen.
 
 ## Kommandos

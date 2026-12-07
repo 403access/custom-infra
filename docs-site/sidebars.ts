@@ -16,7 +16,6 @@ const sidebars: SidebarsConfig = {
         "workflows/dev-to-prod",
         "workflows/monitoring-alerting",
         "workflows/sentry-error-triage",
-        "workflows/backup-restore",
         "workflows/onboarding-access",
         "workflows/incident-response",
         "workflows/secret-rotation",

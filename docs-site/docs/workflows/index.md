@@ -1,12 +1,12 @@
 ---
 sidebar_position: 1
 title: Workflows
-description: "Die acht dokumentierten Betriebsabläufe der Plattform mit getesteten Mermaid-Diagrammen."
+description: "Die sieben dokumentierten Betriebsabläufe der Plattform mit getesteten Mermaid-Diagrammen."
 ---
 
 # Workflows
 
-Diese acht Abläufe decken den Alltag der Plattform ab. Jedes Diagramm ist im Manifest
+Diese sieben Abläufe decken den Alltag der Plattform ab. Jedes Diagramm ist im Manifest
 `docs/workflows/manifest.json` registriert und wird von einem eigenen Test validiert.
 
 | Workflow | Frage |
@@ -15,7 +15,6 @@ Diese acht Abläufe decken den Alltag der Plattform ab. Jedes Diagramm ist im Ma
 | [TEST nach PROD](dev-to-prod) | Wie wird Produktion deployt und provisioniert? |
 | [Monitoring & Alarmierung](monitoring-alerting) | Wie merken wir einen Ausfall? |
 | [Sentry Error Triage](sentry-error-triage) | Wie wird ein Fehler behoben (wenn Sentry aktiv ist)? |
-| [Backup & Restore](backup-restore) | Wie kommen Daten zurück? |
 | [Onboarding & Zugriff](onboarding-access) | Wie startet ein neuer Entwickler? |
 | [Incident Response](incident-response) | Was tun im Störfall? |
 | [Secret-Rotation](secret-rotation) | Wie tauschen wir Secrets? |

@@ -28,10 +28,6 @@ describe("schema validation", () => {
     expect(errors({ ...base, PUBLIC_DOMAIN: "https://x" })).toContain("PUBLIC_DOMAIN");
   });
 
-  test("rejects a backup directory inside the data directory", () => {
-    expect(errors({ ...base, BACKUP_DIR: "/data/backup" })).toContain("BACKUP_DIR");
-  });
-
   test("rejects mail without sender", () => {
     expect(errors({ ...base, SMTP_HOST: "mail" })).toContain("SMTP_FROM");
     expect(errors({ ...base, MAIL_ALERT_TO: "ops@example.com" })).toContain("MAIL_ALERT_TO");

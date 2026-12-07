@@ -18,7 +18,7 @@ deployment path changed.
 | Config | Static `config.php` | Env → generated `config.php` | Env → generated `config.php` |
 | Sessions | Host session directory | Bind-mounted host session directory | Bind-mounted host session directory |
 | Invoice service | systemd unit | Inside the app container | Inside the app container |
-| Backups | Host DB + file tars | Container DB + file tars | `portal-backup` bundle |
+| Backups | Netcup provider backup (admin) | Netcup provider backup (admin) | Netcup provider backup (admin) |
 
 ## Before the infrastructure change
 
@@ -127,7 +127,7 @@ fischer-portal-prod-app-1
 | DB connection | `mysql:host=db;port=3306;dbname=bestellportal;charset=utf8mb4` |
 | Invoice service | Inside the app container, `127.0.0.1:8090` |
 | Status data | Container-aware `portal-status.py` reads Docker containers and writes `status/system.json` |
-| Backups | `backup-mariadb.sh` dumps the DB via `docker exec` and tars business files into `/var/backups/mariadb`, timer at 01:30 |
+| Backups | Netcup provider backup managed by the administrator; no local backup scripts or timers |
 | Deploy | Gitea `main` → webhook → build on TEST → image transfer → app container restart; DB/files untouched |
 
 ### Runtime config generation
@@ -191,20 +191,21 @@ TEST uses the same container pattern, but via Coolify and Gitea `develop`:
 | Initial DB content | `/srv/fischer-portal-stack/db-init` |
 | File data | `/var/lib/bestellportal` on TEST |
 | Config | Coolify environment, `TESTSYSTEM=true` |
-| Backups | `portal-backup.timer` → `/var/backups/portal/<timestamp>/` with `db.sql.gz`, `files.tar.gz`, `service.tar.gz`, `SHA256SUMS`, retention 7 |
+| Backups | Netcup provider backup managed by the administrator; no local backup scripts or timers |
 | PR previews | `/srv/fischer-portal-stack/db-pr-<id>` and `/var/lib/bestellportal-pr-<id>`, isolated and disposable |
-| Legacy backup | `backup-mariadb.timer` still exists but the host MariaDB is disabled; it now only produces file archives, not a DB dump |
 
 The TEST portal has its own copy of the database and files. It is not shared with PROD.
 
 ## Important consequences and remaining risks
 
-1. **Business data is still host-bound.** The database lives in a host bind mount and the files in
-   `/var/lib/bestellportal`. Losing the host loses both unless the backup is copied offsite.
-2. **DB and files are separate stores.** Invoice creation writes a DB row and a PDF/XML file. The
-   backup dumps the DB and tars the files sequentially, so a write during the backup can make the
-   two slightly inconsistent.
-3. **No offsite backup yet.** PROD backups are still only in `/var/backups/mariadb` on the same host.
+1. **Business data is host-bound.** The database lives in a host bind mount and the files in
+   `/var/lib/bestellportal`. Both are covered by the Netcup provider backup; the administrator
+   triggers a restore.
+2. **DB and files are separate stores.** Invoice creation writes a DB row and a PDF/XML file. For a
+   consistent point in time, stop writes briefly and ask the administrator for the Netcup snapshot
+   in that window.
+3. **No local dumps anymore.** The project does not create DB or file archives. The recovery point
+   comes from the administrator's Netcup backup.
 4. **The cutover seed dump remains.** `/srv/fischer-portal-prod/live-db-init/bestellportal.sql.gz`
    and the pre-cutover backup contain full business data. They are mode 0600 but should be
    removed/protected after the rollback window.
@@ -234,9 +235,6 @@ DB=$(sudo docker ps -q --filter label=com.docker.compose.project=fischer-portal-
   --filter label=com.docker.compose.service=db)
 sudo docker exec "$DB" sh -c \
   'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -N bestellportal -e "SHOW TABLES"' | wc -l
-
-# backups
-sudo ls -lh /var/backups/mariadb | tail
 ```
 
 ## Related documentation

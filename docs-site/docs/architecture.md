@@ -59,7 +59,7 @@ PROD.
 | TEST → PROD | Ausschließlich SSH mit dem Deploy-User `fadmin` und einem dedizierten Key. Der Key liegt nur auf TEST, nicht auf Entwickler-Laptops. |
 | Anwendung → Sentry | Schreibzugriff nur über den projektbezogenen DSN. Kein Admin-Token in Anwendungen. |
 | Orchestrator → Dienste | Getrennte Tokens pro System, minimale Rechte, Rotation dokumentiert. |
-| Backups | Enthalten Secrets und werden wie Produktionsdaten behandelt. |
+| Backups | Netcup-Provider-Backup; enthält Secrets und wird wie Produktionsdaten behandelt. |
 
 ## Deploymentpfade
 
@@ -122,9 +122,10 @@ verändert.
 | `/var/lib/bestellportal` | Dokumente, Bilder, Rechnungen, Sessions, Status |
 | `/srv/fischer-portal-prod/live-db` | MariaDB-Datenverzeichnis des Compose-Stacks |
 | `/srv/fischer-portal-prod/live.env` | App- und Datenbank-Secrets (Modus `0600`) |
-| `/var/backups/mariadb` | tägliche DB- und Dateisicherungen |
 
-Details: [Backup](operations/backup), [Produktion (PROD)](operations/production) und
+Die Server werden vollständig über das Backup des Netcup-Administrators gesichert. Es gibt kein
+lokales Backup-Verzeichnis und keine Backup-Timer im Projekt. Details:
+[Backup (Netcup)](operations/backup), [Produktion (PROD)](operations/production) und
 [Datenhaltung & Datenfluss](operations/data-storage).
 
 ## Architekturentscheidungen

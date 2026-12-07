@@ -47,13 +47,6 @@ describe("security evaluation", () => {
     expect(hasErrors(findings)).toBe(true);
   });
 
-  test("backup inside data is rejected", () => {
-    const cfg = config();
-    cfg.backup.dir = "/data/backup";
-    const findings = evaluateSecurity({ config: cfg, configMode: 0o600 });
-    expect(findings.find((finding) => finding.id === "backup-outside-data")?.ok).toBe(false);
-  });
-
   test("root password login is an error", () => {
     const findings = evaluateSecurity({
       config: config(),

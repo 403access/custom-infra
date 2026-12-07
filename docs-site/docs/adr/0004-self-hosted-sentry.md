@@ -28,6 +28,6 @@ weiterhin nur aus Gitea, Coolify, Uptime Kuma und Sentry.
 - Sentry ist funktional vollständig (Events, Issues, Releases, Alerts).
 - Deutlich mehr Container als die übrigen Dienste; das ist die einzige Ausnahme vom Minimalprinzip.
 - Updates erfolgen bewusst über einen gepinnten Git-Tag und `install.sh`.
-- Die Sentry-Daten liegen in benannten Docker-Volumes und werden vom Backup-Werkzeug gesichert.
+- Die Sentry-Daten liegen in benannten Docker-Volumes und sind im Netcup-Provider-Backup enthalten.
 - Auf dem TEST-Host mit 3.8 GiB RAM ist Sentry mit `SENTRY_ENABLED=false` abgeschaltet. Die
   Anwendungen senden derzeit keine Errors an Sentry.

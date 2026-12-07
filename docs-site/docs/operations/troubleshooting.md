@@ -67,7 +67,7 @@ erst nach einer Aktivierung auf.
 | Deploy bricht ab | `journalctl -u fischer-prod-webhook`; SSH-Key `/root/.ssh/fischer-prod-deploy`; Platz in `/srv` |
 | Öffentlich 502 | App-Container gesund? `docker ps`; `curl 127.0.0.1:8088`; `nginx -t` |
 | Status-Seite leer | `portal-status.service` und Rechte auf `system.json` prüfen |
-| Backup schlägt fehl | DB-Container läuft? `backup-mariadb.service`-Journal; Platz in `/var/backups` |
+| Restore nötig | Provider-Aufgabe | Netcup-Administrator mit Host und Wiederherstellungspunkt beauftragen |
 | Uptime Kuma zeigt Gitea/Coolify down | Monitore zeigen auf `127.0.0.1` statt auf die Docker-Bridge; siehe [Status](../status) |
 
 ## Allgemein

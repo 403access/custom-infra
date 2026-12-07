@@ -1,10 +1,9 @@
 #!/usr/bin/python3
 # Container-aware replacement for /usr/local/sbin/portal-status.py on PROD.
 # Keeps the JSON schema consumed by the portal's System page.
-import json, os, re, shutil, subprocess, time, glob, tempfile
+import json, os, shutil, subprocess, time, tempfile
 
 ST = "/var/lib/bestellportal/status"
-BK = "/var/backups/mariadb"
 PROJECT = "fischer-portal-prod"
 
 
@@ -37,28 +36,6 @@ def container_running(service):
 
 
 du = shutil.disk_usage("/")
-sich = []
-for f in glob.glob(BK + "/*.gz"):
-    try:
-        s = os.stat(f)
-        sich.append({"datei": os.path.basename(f), "groesse": s.st_size, "zeit": int(s.st_mtime)})
-    except OSError:
-        pass
-sich.sort(key=lambda x: -x["zeit"])
-taeglich = [x for x in sich if x["datei"].startswith("bestellportal_") and "vor-deploy" not in x["datei"]]
-
-laeufe = {}
-for x in sich:
-    m = re.search(r"_(\d{4}-\d{2}-\d{2}_\d{4})\.(sql|tar)\.gz$", x["datei"])
-    if not m:
-        continue
-    l = laeufe.setdefault(m.group(1), {"lauf": m.group(1), "zeit": x["zeit"], "groesse": 0, "dateien": 0, "teile": []})
-    l["groesse"] += x["groesse"]
-    l["dateien"] += 1
-    l["zeit"] = max(l["zeit"], x["zeit"])
-    l["teile"].append(x["datei"].split("_")[0])
-laeufe = sorted(laeufe.values(), key=lambda l: -l["zeit"])
-deploy = [x for x in sich if "vor-deploy" in x["datei"]]
 
 app_running = container_running("app")
 db_running = container_running("db")
@@ -100,21 +77,23 @@ daten = {
         "Bilder": groesse("/var/lib/bestellportal/bilder"),
         "Unterlagen und Fotos": groesse("/var/lib/bestellportal/dokumente"),
         "Rechnungen": groesse("/var/lib/bestellportal/rechnungen"),
-        "Sicherungen": groesse(BK),
+        "Sicherungen": 0,
         "Datenbank": db,
         "Programm (alle Stände)": groesse("/srv/bestellportal"),
     },
-    "sicherungen": sich[:80],
-    "laeufe": laeufe,
-    "hoechstens": 30,
-    "deploySicherungen": len(deploy),
-    "anzahlSicherungen": len(laeufe),
-    "letzteSicherung": taeglich[0]["zeit"] if taeglich else None,
-    "naechsteSicherung": lauf("bash", "-c", "systemctl list-timers backup-mariadb.timer --no-legend | awk '{print $1, $2, $3}'"),
+    # Local backup data is no longer produced by the platform. Netcup server backups are
+    # managed by the administrator and cannot be measured from this host.
+    "sicherungen": [],
+    "laeufe": [],
+    "hoechstens": 0,
+    "deploySicherungen": 0,
+    "anzahlSicherungen": 0,
+    "letzteSicherung": None,
+    "naechsteSicherung": "Netcup (Admin)",
     "dienste": dienste,
     "last": os.getloadavg()[0],
     "laeuftSeit": lauf("uptime", "-s"),
-    "anforderung": os.path.exists(ST + "/backup.anfordern"),
+    "anforderung": False,
 }
 
 fd, tmp = tempfile.mkstemp(dir=ST)

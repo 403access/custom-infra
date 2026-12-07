@@ -137,33 +137,19 @@ sudo ufw status | head -20
 Auf PROD ist **kein `jq` installiert**. JSON mit `python3 -m json.tool` oder einem kurzen
 `python3 -c` lesen.
 
-## Backup und Status
+## Status
 
 ```bash
-# manuell sichern
-sudo /usr/local/sbin/backup-mariadb.sh
-
-# Sicherungen prüfen
-sudo ls -lh /var/backups/mariadb | tail -8
-sudo gzip -t /var/backups/mariadb/bestellportal_<datum>.sql.gz
-
-# Pre-Cutover-Backup prüfen
-cd /root/fischer-pre-prod-infra-20261207-005211
-sudo sha256sum -c SHA256SUMS
-sudo tar -tzf host-config.tar.gz >/dev/null && echo tar-ok
-
 # Status-JSON (System-Seite)
 sudo /usr/local/sbin/portal-status.py
 python3 - <<'PY'
 import json
 d = json.load(open('/var/lib/bestellportal/status/system.json'))
 print('dienste:', d['dienste'])
-print('letzteSicherung:', d['letzteSicherung'])
-print('laeufe:', len(d['laeufe']), 'sicherungen:', len(d['sicherungen']))
 PY
 
 # Timer
-sudo systemctl list-timers backup-mariadb.timer portal-status.timer --no-pager
+sudo systemctl list-timers portal-status.timer --no-pager
 ```
 
 ## Host-Dienste und Boot-Verhalten
@@ -232,7 +218,7 @@ sudo docker logs --tail 100 fischer-portal-prod-app-1
 sudo docker exec fischer-portal-prod-app-1 curl -sS --max-time 10 http://127.0.0.1:8090/status
 
 # Plattenplatz
-df -h /; du -sh /var/backups/mariadb
+df -h /; du -sh /var/lib/bestellportal
 
 # nginx-Vhosts
 ls -la /etc/nginx/sites-enabled
@@ -240,6 +226,6 @@ ls -la /etc/nginx/sites-enabled
 
 ## Weiterführend
 
-- [Produktion (PROD)](production) – Architektur, Deploy, Rollback, Backups
+- [Produktion (PROD)](production) – Architektur, Deploy, Rollback, Status
 - [Setup-Report PROD](https://github.com/403access/custom-infra/blob/main/docs/setup-report-2026-12-07-prod.md)
 - [Offene Punkte](https://github.com/403access/custom-infra/blob/main/docs/roadmap/07-open-items.md)

@@ -126,11 +126,10 @@ systemweiten Mailserver und öffnet keinen SMTP-Port.
 
 ### Backups
 
-| Variable | Default | Bedeutung |
-|---|---|---|
-| `BACKUP_DIR` | `/var/backups/platform` | Ziel, nicht in `DATA_DIR` |
-| `BACKUP_KEEP` | `7` | Anzahl lokaler Backups |
-| `BACKUP_REMOTE` | leer | optionales rsync-Ziel |
+Backups werden vom Netcup-Administrator auf Provider-Ebene erstellt. Es gibt **keine**
+`BACKUP_DIR`-, `BACKUP_KEEP`- oder `BACKUP_REMOTE`-Variablen mehr; unbekannte `BACKUP_*`-Einträge
+in einer alten Environment-Datei werden ignoriert und können entfernt werden. Details:
+[Backup (Netcup)](operations/backup).
 
 ### PROD-Ziel (nur TEST)
 

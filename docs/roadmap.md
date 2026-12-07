@@ -12,19 +12,20 @@ abgeschlossen. Die Detail-Roadmaps liegen unter [`docs/roadmap/`](roadmap/).
 | 3 | Integrationen & Orchestrierung | OAuth, Webhooks, Monitors, Sentry-Projekte idempotent verdrahten | [03-integrations.md](roadmap/03-integrations.md) | [x] |
 | 4 | Teststrategie | Unit-, Contract-, E2E- und Workflow-Tests | [04-testing.md](roadmap/04-testing.md) | [x] |
 | 5 | Dokumentation & Visualisierungen | Docusaurus-Doku inkl. getesteter Workflow-Diagramme | [05-documentation.md](roadmap/05-documentation.md) | [x] |
-| 6 | Betrieb & Härtung | Backup, Upgrade, Rollback, Security und Verifikation | [06-operations.md](roadmap/06-operations.md) | [x] |
-| 7 | Offene Punkte nach TEST/PROD | DNS/TLS, PROD-Tests, Mail-Alert, Security, Offsite-Backup/Restore, 2FA | [07-open-items.md](roadmap/07-open-items.md) | [~] |
+| 6 | Betrieb & Härtung | Upgrade, Rollback, Security und Verifikation (Backups über Netcup) | [06-operations.md](roadmap/06-operations.md) | [x] |
+| 7 | Offene Punkte nach TEST/PROD | DNS/TLS, PROD-Tests, Mail-Alert, Security, 2FA | [07-open-items.md](roadmap/07-open-items.md) | [~] |
 
 ## Offene Punkte (Test → PROD)
 
 Die detaillierte Checkliste steht in [07-open-items.md](roadmap/07-open-items.md). Kurzfassung:
 
 Erledigt am 07.12.2026: Wildcard-DNS `*.servicetest…` und TLS für `gitea.`, `coolify.` und
-`uptime.` (Zertifikat bis 2027-03-07).
+`uptime.` (Zertifikat bis 2027-03-07). Am 08.12.2026 wurden die Backups an den
+Netcup-Administrator übergeben.
 
 1. Portal-Login und echte Rechnungserzeugung mit realen Daten auf PROD testen.
-2. Offsite-Backup nachrüsten und Restore testen: `BACKUP_REMOTE` für das Plattform-Backup;
-   TEST-Portal- und PROD-Backup brauchen einen separaten Offsite-Schritt.
+2. Backups sind geklärt: Der Netcup-Administrator sichert beide Server auf Provider-Ebene; das
+   Projekt betreibt keine eigenen Backup-Skripte oder Timer mehr. Den Restore-Weg einmal proben.
 3. Uptime-Kuma-Mail-Alert einrichten (SMTP-Auth ergänzen) und Testalarm senden. Die Monitore sind
    repariert und 5/5 grün; TEST überwacht auch das Portal PROD.
 4. Security-Check-Warnungen beheben: öffentliche Admin-Ports `2222/3000/3001/8000` sowie

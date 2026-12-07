@@ -82,4 +82,4 @@ else
 fi
 
 green "Sentry: ${PUBLIC_SCHEME}://sentry.${PUBLIC_DOMAIN} (internal http://127.0.0.1:${SENTRY_PORT})"
-yellow "Sentry data lives in Docker volumes prefixed with 'sentry_' – included in the backup"
+yellow "Sentry data lives in Docker volumes prefixed with 'sentry_' – included in the Netcup provider backup"

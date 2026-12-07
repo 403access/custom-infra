@@ -6,10 +6,11 @@ description: "Aktueller Betriebsstand von TEST und PROD, Verifikationsergebnisse
 
 # Status & offene Punkte
 
-**Stand:** 07.12.2026  
+**Stand:** 08.12.2026  
 **Kurzfassung:** PROD ist live und gesund. TEST ist verifiziert, die Uptime-Kuma-Monitore sind
-repariert und **5/5 grün**, die Plattform-Subdomains sind per HTTPS erreichbar. Offen sind vor
-allem echte PROD-Tests, Offsite-Backup/Restore, der Mail-Alert und die Security-Check-Warnungen.
+repariert und **5/5 grün**, die Plattform-Subdomains sind per HTTPS erreichbar. Backups laufen über
+den Netcup-Administrator. Offen sind vor allem echte PROD-Tests, der Mail-Alert und die
+Security-Check-Warnungen.
 
 ## Umgebungen
 
@@ -33,7 +34,7 @@ allem echte PROD-Tests, Offsite-Backup/Restore, der Mail-Alert und die Security-
 | TEST Coolify | App `Fischer Portal (Git)`, Branch `develop`, Deployments grün |
 | TEST Deploy-Receiver | `fischer-prod-webhook.service`, aktiv, `:8099/health` → `ok` |
 | PROD Pipeline | `main`-Push → Build auf TEST → `docker save \| ssh docker load` → Compose-Restart |
-| PROD Backups | täglich 01:30 nach `/var/backups/mariadb`; 30 Tagesläufe + 5 Pre-Deploy-Dumps aus dem Legacy-Ablauf, nur lokal; der aktuelle Deploy dumpt nicht |
+| PROD Backups | Netcup-Provider-Backup durch den Administrator; keine lokalen Backups oder Timer im Projekt |
 | Uptime Kuma | **5/5 Monitore grün** (Gitea, Coolify, Coolify realtime, Portal TEST, Portal PROD); kein Mail-Kanal |
 | TEST Plattform-Subdomains | `gitea.`, `coolify.`, `uptime.` per HTTPS erreichbar, Wildcard-TLS bis 2027-03-07 |
 
@@ -51,7 +52,7 @@ allem echte PROD-Tests, Offsite-Backup/Restore, der Mail-Alert und die Security-
 | Deploy-Pipeline | viermal verifiziert, inkl. Rollback-Pfad |
 | Uptime Kuma | 5/5 Monitore online, inkl. `Portal PROD` (200) |
 | TEST Plattform-Subdomains | `coolify`/`gitea`/`uptime` per HTTPS erreichbar, TLS gültig bis 2027-03-07 |
-| Backups | TEST: letzte Plattform- und Portal-Backups mit `sha256sum -c` OK; PROD nur lokal |
+| Backups | Netcup-Provider-Backup; Verantwortung und Restore beim Administrator |
 | Security-Check TEST | 7× OK, 2× WARN (öffentliche Admin-Ports) |
 | TLS | gültig bis 2027-02-16 |
 
@@ -80,9 +81,6 @@ Die maßgebliche, detaillierte Checkliste steht in
 
 - [ ] Echten Login mit einem PROD-Benutzer testen (Dokumente, Personalbereich, Rechnungen).
 - [ ] Eine echte Rechnung inkl. ZUGFeRD/X-Rechnung auf PROD erzeugen und archivieren.
-- [ ] Offsite-Backup nachrüsten und einen vollständigen Restore in einer leeren Umgebung testen:
-      `BACKUP_REMOTE` für das Plattform-Backup; TEST-Portal- und PROD-Backup brauchen einen
-      separaten Offsite-Schritt.
 - [ ] Security-Check-Warnungen beheben: öffentliche Admin-Ports `2222/3000/3001/8000` sowie
       `6001/6002/8088/8099` einschränken oder bewusst dokumentieren.
 - [ ] Uptime-Kuma-Mail-Alert einrichten (SMTP-Auth ergänzen) und mit einer Testmail prüfen. Die
@@ -106,8 +104,8 @@ Die maßgebliche, detaillierte Checkliste steht in
 ### Priorität 3 – Aufräumen und Beobachten
 
 - [ ] TEST-Systemseite auf das container-aware Status-Skript von PROD umstellen.
-- [ ] PROD-Statusseite im Browser mit einem echten Benutzer prüfen (Dienste, Sicherungen, Ordnergrößen).
-- [ ] Backup-Retention und Plattenverbrauch beobachten (`/var/backups/mariadb` wächst ~87 MB/Tag).
+- [ ] PROD-Statusseite im Browser mit einem echten Benutzer prüfen (Dienste, Ordnergrößen).
+- [ ] Restore-Weg mit dem Netcup-Administrator einmal proben (Server-Backup und einzelne Dateien).
 - [ ] Testalarm bei Deploy-/Receiver-Fehler an denselben Mail-Kanal senden.
 - [ ] Uptime-Kuma-Monitore für MariaDB und den Rechnungsdienst (`:8090/status`) ergänzen.
 - [ ] Rollback-Fenster terminieren (Enddatum und Verantwortlichen festlegen).

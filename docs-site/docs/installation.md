@@ -123,8 +123,8 @@ sudo bash deploy/setup.sh --env all --skip-verify
 ## Nach der Installation
 
 1. Passwörter im Passwortmanager ablegen.
-2. `/data/coolify/source/.env` und `/data/.platform/` extern sichern.
-3. Backup-Ziel konfigurieren und ersten Lauf testen: [Backup](operations/backup).
-4. Firewall prüfen: [Security](operations/security).
-5. Uptime-Kuma-Monitore prüfen (5/5 grün); Mail-Alert noch einrichten.
-6. Wildcard-DNS/TLS für die Plattform-Subdomains nachziehen: [DNS und TLS](operations/dns-tls).
+2. Netcup-Backup für beide Server durch den Administrator bestätigen lassen:
+   [Backup (Netcup)](operations/backup).
+3. Firewall prüfen: [Security](operations/security).
+4. Uptime-Kuma-Monitore prüfen (5/5 grün); Mail-Alert noch einrichten.
+5. Wildcard-DNS/TLS für die Plattform-Subdomains nachziehen: [DNS und TLS](operations/dns-tls).

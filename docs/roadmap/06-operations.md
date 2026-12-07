@@ -5,8 +5,9 @@ Defaults und überprüfbare Gesundheit.
 
 ## Sub-Level-Tasks
 
-- [x] **6.1 Backup & Restore** – konsistente Sicherung aller `/data`-Verzeichnisse, Checksummen,
-  Retention und Restore-Dokumentation.
+- [x] **6.1 Backup & Restore** – ursprünglich konsistente Sicherung aller `/data`-Verzeichnisse,
+  Checksummen, Retention und Restore-Dokumentation. Später an den Netcup-Administrator übergeben;
+  die eigenen Skripte und Timer wurden entfernt.
   *Commit: `feat(ops): add backup and restore tooling`*
 - [x] **6.2 Upgrade & Rollback** – gepinnte Images, Upgrade-Ablauf, Rollback über Compose und
   Datenbank-Dump.

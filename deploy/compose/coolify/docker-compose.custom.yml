@@ -1,5 +1,6 @@
-# Coolify override – keeps Postgres and Redis data inside /data/coolify so a single backup of
-# /data contains the complete platform. Installed as /data/coolify/source/docker-compose.custom.yml
+# Coolify override – keeps Postgres and Redis data inside /data/coolify so the Netcup provider
+# backup captures the whole platform; /data contains the complete platform.
+# Installed as /data/coolify/source/docker-compose.custom.yml
 # before Coolify's official installer runs; the installer and upgrade script include this file.
 #
 # The volume names stay coolify-db / coolify-redis because Coolify looks them up by name.

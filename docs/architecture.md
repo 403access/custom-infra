@@ -37,7 +37,7 @@ flowchart LR
 | DEV → PROD | Ausschließlich SSH mit dediziertem Deploy-User. Kein PROD-Secret liegt auf Entwickler-Laptops. |
 | Anwendung → Sentry | Schreibzugriff nur über den projektbezogenen DSN. Kein Admin-Token in Anwendungen. |
 | Orchestrator → Dienste | Getrennte Tokens pro System, minimale Rechte, Rotation dokumentiert. |
-| Backups | Enthalten alle Secrets der Dienste und werden wie Produktionsdaten behandelt. |
+| Backups | Netcup-Provider-Backup; enthält alle Secrets der Dienste und wird wie Produktionsdaten behandelt. |
 
 ## DEV/PROD-Trennung
 
@@ -109,13 +109,13 @@ Dadurch ist ein abgebrochener Lauf gefahrlos wiederholbar.
 | Uptime Kuma | `/data/uptime-kuma` | SQLite, Uploads |
 | Sentry | `/data/sentry` | Postgres, Redis, Attachments |
 
-`/data` ist das einzige Backup-Ziel. Details: [Betrieb](../docs-site/docs/operations/backup.md).
+`/data` ist vollständig im Netcup-Provider-Backup enthalten. Details:
+[Betrieb](../docs-site/docs/operations/backup.md).
 
-Auf PROD liegen die persistenten Daten getrennt vom Plattform-Backup:
+Auf PROD liegen die persistenten Daten unabhängig vom App-Deploy:
 
 | Pfad | Inhalt |
 |---|---|
 | `/var/lib/bestellportal` | Dokumente, Bilder, Rechnungen, Sessions, Status |
 | `/srv/fischer-portal-prod/live-db` | MariaDB-Datenverzeichnis des Compose-Stacks |
-| `/var/backups/mariadb` | tägliche DB- und Dateisicherungen |
-| `/root/fischer-pre-prod-infra-20261207-005211` | Pre-Cutover-Backup (DB, Host-Config, Checksummen) |
+| `/root/fischer-pre-prod-infra-20261207-005211` | historisches Pre-Cutover-Backup (DB, Host-Config, Checksummen) |

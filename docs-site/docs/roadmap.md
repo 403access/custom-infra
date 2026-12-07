@@ -36,11 +36,12 @@ Die Sub-Roadmaps liegen unter
 ## Offene Punkte (Kurzfassung)
 
 Erledigt am 07.12.2026: Wildcard-DNS `*.servicetest…` und TLS für `gitea.`, `coolify.` und
-`uptime.` (Zertifikat bis 2027-03-07).
+`uptime.` (Zertifikat bis 2027-03-07). Am 08.12.2026 wurden die Backups an den
+Netcup-Administrator übergeben.
 
 1. Echten Login und echte Rechnungserzeugung auf PROD testen.
-2. Offsite-Backup nachrüsten und Restore testen: `BACKUP_REMOTE` für das Plattform-Backup;
-   TEST-Portal- und PROD-Backup brauchen einen separaten Offsite-Schritt.
+2. Backups sind geklärt: Der Netcup-Administrator sichert beide Server auf Provider-Ebene; das
+   Projekt betreibt keine eigenen Backup-Skripte oder Timer mehr ([Backup](operations/backup)).
 3. Uptime-Kuma-Mail-Alert einrichten (`deploy/ops/configure-smtp.sh`, siehe
    [E-Mail / SMTP](operations/email)) und Testalarm senden – die Monitore
    sind bereits 5/5 grün.

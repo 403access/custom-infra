@@ -25,9 +25,11 @@ prefer a private-only setup, set `SENTRY_BIND=127.0.0.1:${SENTRY_PORT}` and reac
 ## Data
 
 Sentry keeps its state in named Docker volumes prefixed with the compose project name (`sentry_`).
-`deploy/ops/backup.sh` exports them together with `/data`. Restoring the volumes restores Sentry.
+They are included in the Netcup provider backup; the administrator restores them together with the
+host.
 
 ## Upgrade
 
 Change `SENTRY_IMAGE` to the new tag, re-run `setup.sh`, then run the official
-`install.sh` again. Always take a backup first and read Sentry's release notes.
+`install.sh` again. Ask the administrator for a fresh Netcup snapshot first and read Sentry's
+release notes.

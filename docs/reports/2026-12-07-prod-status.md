@@ -4,10 +4,15 @@
 > `Richard-Fischer/fischer-portal` (private, full history, `main` → PROD, `develop` → TEST).
 > The former `platform-admin/fischer-portal` is archived. The report below describes the state at
 > the time of the cutover.
+>
+> **Update 2026-12-08:** Backups were handed over to the Netcup administrator. The project no longer
+> ships backup/restore scripts, timers or `BACKUP_*` settings; the backup sections below describe the
+> state before that handover. Current process:
+> [`docs-site/docs/operations/backup.md`](../docs-site/docs/operations/backup.md).
 
 **Date:** 2026-12-07, 01:50 CET  
 **Scope:** live PROD cutover, TEST→PROD pipeline, verification evidence, and the work that remains  
-**Status:** PROD portal is live; monitoring is green but has no alerting channel, and backups, validation and reboot tests remain open
+**Status:** PROD portal is live; monitoring is green but has no alerting channel, and validation and reboot tests remain open
 
 ---
 

@@ -49,14 +49,6 @@
       "test": "tests/workflows/sentry-error-triage.test.ts"
     },
     {
-      "id": "backup-restore",
-      "title": "Backup & Restore",
-      "file": "docs-site/docs/workflows/backup-restore.md",
-      "diagram": 0,
-      "description": "Konsistente Sicherung von Datenbank, Datenverzeichnissen und Sentry-Volumes mit Checksummen, Offsite-Kopie und verifiziertem Restore.",
-      "test": "tests/workflows/backup-restore.test.ts"
-    },
-    {
       "id": "onboarding-access",
       "title": "Onboarding & Zugriff",
       "file": "docs-site/docs/workflows/onboarding-access.md",

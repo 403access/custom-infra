@@ -1,124 +1,101 @@
 ---
 sidebar_position: 1
-title: Backup
-description: "Backup und Restore für die TEST-Plattform und das PROD-Portal."
+title: Backup (Netcup)
+description: "Provider-Backup über Netcup: Verantwortung, Ablauf und Restore."
 ---
 
-# Backup
+# Backup (Netcup)
 
-Es gibt zwei getrennte Backup-Pfade: das **Plattform-Backup auf TEST** und das
-**Portal-Backup auf PROD**. Ein Backup ohne Offsite-Kopie überlebt keinen Diskschaden; das ist auf
-beiden Hosts noch offen.
+Backups werden **nicht mehr von diesem Repository** erzeugt. Der Netcup-Administrator sichert
+beide Server auf Provider-Ebene. Das Repository enthält daher keine Backup- oder Restore-Skripte,
+keine Backup-Timer und keine `BACKUP_*`-Konfiguration.
 
-## TEST: Plattform
+## Verantwortung
 
-| Quelle | Inhalt | Methode |
-|---|---|---|
-| `/data/gitea` | Repositories, SQLite, LFS | `tar` nach kurzem Stopp |
-| `/data/coolify` | Postgres, Redis, Proxy-Zertifikate | `pg_dumpall` + `tar` |
-| `/data/uptime-kuma` | SQLite, Uploads | `tar` nach kurzem Stopp |
-| Sentry-Volumes `sentry_*` | Postgres, Redis, Kafka, ClickHouse | nur wenn `SENTRY_ENABLED=true` |
-| `/data/.platform` | OAuth-/Webhook-/API-Secrets | `tar` (Modus 0600) |
-| Coolify `.env` | `APP_KEY` | separat kopieren |
+| Thema | Verantwortlich |
+|---|---|
+| Netcup-Backup einrichten, überwachen und aufbewahren | Netcup-Administrator |
+| Restore eines Servers oder einzelner Daten | Netcup-Administrator |
+| Anwendungskonsistenz bei Migrationen | Platform-Team, koordiniert mit dem Administrator |
+| Verifikation nach einem Restore | Platform-Team |
 
-```bash
-sudo bash deploy/ops/backup.sh
-```
+Rhythmus, Aufbewahrungsdauer und die konkreten Netcup-Funktionen (Server-Backup oder Snapshot)
+legt der Administrator fest. Sie sind bewusst nicht Teil dieses Repositories, damit es nur eine
+maßgebliche Backup-Quelle gibt.
 
-Ergebnis:
+## Was gesichert wird
 
-```text
-/var/backups/platform/servicetest-<timestamp>/
-  data.tar.gz
-  coolify-db.sql.gz
-  sentry-volumes.tar.gz
-  info.txt
-  SHA256SUMS
-```
+Das provider-seitige Backup umfasst den vollständigen Server. Damit sind auch die Daten abgedeckt,
+die hier früher lokal gesichert wurden:
 
-Prüfen:
+- TEST: `/data` mit Gitea, Coolify, Uptime Kuma, Sentry-Volumes und `.platform`-Secrets.
+- PROD: Portal-Datenbank-Volume `/srv/fischer-portal-prod/live-db`, `/var/lib/bestellportal`,
+  `/srv/bestellportal`, Compose-Dateien, `live.env` und die Host-Konfiguration.
 
-```bash
-cd /var/backups/platform/<host>-<timestamp>
-sha256sum -c SHA256SUMS
-tar -tzf data.tar.gz | head
-```
+Es gibt keine anwendungsspezifischen Dumps mehr. Für geplante Schemaänderungen oder riskante
+Upgrades vorher einen frischen Netcup-Snapshot beim Administrator anfordern und die Anwendung
+während des Snapshots nicht schreiben lassen.
 
-Retention: `BACKUP_KEEP` begrenzt die Anzahl lokaler Backups. `BACKUP_REMOTE` kopiert per rsync
-offsite. Der systemd-Timer `platform-backup.timer` läuft täglich um 02:30.
+## Kein lokales Backup mehr
 
-## PROD: Fischer Portal
+Entfernt wurden:
 
-| Was | Wo | Rhythmus |
-|---|---|---|
-| DB + Dateien | `/var/backups/mariadb` | täglich 01:30 (`backup-mariadb.timer`) |
-| Pre-Cutover-Sicherung | `/root/fischer-pre-prod-infra-20261207-005211` | einmalig, aufbewahren |
-| Staging-Kopie | `/srv/fischer-portal-prod/staging-*` | nach Cutover gestoppt, Rollback-Fenster |
+- `deploy/ops/backup.sh` und `deploy/ops/restore.sh`
+- `deploy/portal/backup-portal.sh` und `deploy/prod/backup-mariadb-container.sh`
+- `platform-backup.*` und `portal-backup.*` (systemd)
+- `BACKUP_DIR`, `BACKUP_KEEP` und `BACKUP_REMOTE`
 
-`backup-mariadb.sh` dumpt die DB über den `db`-Container und packt `bilder`, `dokumente` und
-`rechnungen` aus `/var/lib/bestellportal`. Aufbewahrung: 30 Tagesläufe. Im Verzeichnis können
-zusätzlich `*_vor-deploy_*`-Dumps aus dem Legacy-Ablauf liegen; der aktuelle App-Deploy erzeugt
-keinen eigenen Pre-Deploy-Dump. Alle Dateien sind `0600 root:root`.
+`deploy/ops/upgrade.sh` und `deploy/ops/rollback.sh` legen kein Backup mehr an. Vor einem Upgrade
+gilt: Netcup-Backup beim Administrator anfordern und den Restore-Weg kennen.
+
+### Altinstallation auf den Hosts entfernen
+
+Auf bereits provisionierten Hosts können die früheren Units noch laufen. Erst nachdem der
+Administrator das erste Netcup-Backup bestätigt hat, auf dem jeweiligen Host entfernen:
 
 ```bash
-sudo /usr/local/sbin/backup-mariadb.sh
-sudo ls -lh /var/backups/mariadb | tail
-sudo gzip -t /var/backups/mariadb/bestellportal_<datum>.sql.gz
+# TEST
+sudo systemctl disable --now platform-backup.timer portal-backup.timer backup-mariadb.timer
+sudo rm -f /etc/systemd/system/platform-backup.service /etc/systemd/system/platform-backup.timer \
+  /etc/systemd/system/portal-backup.service /etc/systemd/system/portal-backup.timer \
+  /usr/local/sbin/fischer-portal-backup /usr/local/sbin/backup-mariadb.sh
+sudo systemctl daemon-reload
+
+# PROD
+sudo systemctl disable --now backup-mariadb.timer
+sudo rm -f /etc/systemd/system/backup-mariadb.service /etc/systemd/system/backup-mariadb.timer \
+  /usr/local/sbin/backup-mariadb.sh
+sudo systemctl daemon-reload
 ```
 
-Aktuell wächst `/var/backups/mariadb` um etwa 87 MB pro Lauf. Ein Restore in eine leere Umgebung
-ist **noch nicht getestet** und steht in der [Statusliste](../status).
+`systemctl disable --now` schlägt fehl, wenn eine Unit nicht existiert; das ist unkritisch. Die
+Verzeichnisse `/var/backups/platform`, `/var/backups/portal` und `/var/backups/mariadb` erst
+löschen, wenn ein Netcup-Restore erfolgreich geprobt wurde – sie sind bis dahin die letzte lokale
+Kopie.
 
 ## Restore
 
-### TEST
+1. Administrator kontaktieren und Host sowie Wiederherstellungspunkt nennen.
+2. Der Administrator spielt den Server oder die betroffenen Daten über Netcup zurück.
+3. Danach die Umgebung starten und verifizieren:
 
 ```bash
-# 1. Dienste stoppen
-sudo bash deploy/ops/stop.sh
-
-# 2. Daten zurückspielen
-sudo bash deploy/ops/restore.sh /var/backups/platform/<host>-<timestamp>
-
-# 3. Starten und verifizieren
-sudo bash deploy/ops/start.sh
+# TEST
 bun run verify:dev
+
+# PROD
+sudo docker compose -f /srv/fischer-portal-prod/docker-compose.yml ps
+curl -fsS http://127.0.0.1:8088/ >/dev/null && echo "PROD app OK"
 ```
 
-Nach dem Restore:
+Nach dem Restore zusätzlich prüfen:
 
-- Coolify `.env` mit dem gesicherten `APP_KEY` vergleichen.
-- Sentry-Superuser und API-Token prüfen (nur wenn aktiviert).
-- Gitea-Repositories und Webhooks stichprobenartig testen.
-- Kuma-Monitors auf „aktiv“ prüfen.
+- TEST: Gitea-Repositories, Webhooks, Coolify-Deployments und Uptime-Kuma-Monitore.
+- PROD: Portal-Login, Rechnungserstellung und TLS-Zertifikat.
+- Beide: Uhrzeit, DNS und die zuletzt deployte Version.
 
-### PROD
+## Prüfen
 
-Der PROD-Restore ist im Runbook [Produktion (PROD)](production) beschrieben. Kurzfassung: DB-Dump
-in eine neue MariaDB importieren, `live.env` und Volume-Pfade prüfen, Compose-Stack starten und
-`127.0.0.1:8088` sowie die öffentliche URL verifizieren.
-
-## Zeitplan
-
-Beispiel für einen systemd-Timer:
-
-```ini
-[Unit]
-Description=Platform backup
-
-[Timer]
-OnCalendar=*-*-* 02:30:00
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-Den Timer nicht in die Stoßzeit von Deployments legen. Der PROD-Deploy läuft unabhängig vom
-01:30-Backup und erzeugt derzeit **keinen** zusätzlichen Dump. Vor Schema- oder Datenänderungen
-deshalb manuell sichern:
-
-```bash
-sudo /usr/local/sbin/backup-mariadb.sh
-sudo ls -lh /var/backups/mariadb | tail
-```
+Den Netcup-Backup-Status prüft der Administrator im Netcup-CCP. Im Repository und auf den Hosts
+gibt es dafür bewusst kein eigenes Dashboard und keinen Timer mehr. Die PROD-Systemseite zeigt
+weiterhin Platten-, Datenbank- und Dienststatus, aber keine lokalen Sicherungsläufe.
