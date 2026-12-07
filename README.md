@@ -61,6 +61,26 @@ The password is prompted for. See [`docs-site/docs/operations/email.md`](docs-si
 > [`docs-site/docs/operations/production.md`](docs-site/docs/operations/production.md) for the
 > PROD runbook.
 
+## Deployment (Fischer Portal)
+
+The application lives in the Gitea repository `Richard-Fischer/fischer-portal`; this repository
+contains the platform and its runbooks.
+
+| Trigger | Target | Mechanism |
+| --- | --- | --- |
+| Push to `develop` | TEST | Gitea webhook → Coolify build and deploy |
+| PR merge to `main` | PROD | Gitea webhook → receiver on TEST → build on TEST → `docker save \| ssh docker load` → app container restart |
+
+A successful merge to `main` is deployed automatically; there is no manual approval step. On
+PROD only the app container is recreated. The database volume, `/var/lib/bestellportal`, `live.env`
+and the Compose file stay untouched. The deploy runs **no schema migration** and creates **no
+pre-deploy database dump**; the automatic `:previous` rollback restores the image, not data.
+
+A merge in this GitHub repository (`403access/custom-infra`) only runs CI and publishes the docs.
+The deploy trigger is the Gitea repository, not this one. Details and diagrams:
+[Push bis Deploy](docs-site/docs/workflows/push-to-deploy.md) and
+[Produktion (PROD)](docs-site/docs/operations/production.md).
+
 ## Development
 
 ```bash
