@@ -187,6 +187,8 @@ sudo certbot certificates | grep -A3 'pr-<ID>'
 ## Grenzen
 
 - Automatische Previews sind aktuell durch den Coolify-Preview-Job blockiert (siehe oben).
+- `develop` und `main` bleiben unabhängig deployt: `develop` auf TEST, `main` auf PROD. Ein
+  Preview- oder Develop-Merge ändert PROD nicht; ein Main-Merge ändert TEST nicht.
 - Previews gibt es für PRs nach `develop`. PRs nach `main` sind Release-PRs und nutzen den bereits
   auf TEST geprüften Stand.
 - Preview-Daten sind wegwerfbar; keine echten Kunden- oder Produktionsdaten erfassen.

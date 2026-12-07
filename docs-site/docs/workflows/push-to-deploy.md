@@ -17,6 +17,34 @@ PROD: Build auf TEST, Image-Transfer, Neustart nur des App-Containers. Datenbank
 Pre-Deploy-Dump; ein Code-Rollback stellt keine Daten zurück.
 :::
 
+## Branch- und Deployment-Flow
+
+```text
+Feature-Branch
+  │ Pull Request nach develop
+  ▼
+Coolify-Preview  (geplant; aktuell durch den Coolify-Preview-Job blockiert)
+  │ PR wird nach develop gemergt
+  ▼
+develop  → Gitea-Push → Coolify → https://servicetest.richard-fischer.de
+
+develop
+  │ Pull Request nach main
+  ▼
+main     → Gitea-Push → Deploy-Receiver → Build/Transfer → https://service.richard-fischer.de
+```
+
+`develop` und `main` sind **dauerhaft deployt**: `develop` ist das Testsystem, `main` die
+Produktion. Ein Merge nach `develop` ändert nur TEST, ein Merge nach `main` nur PROD. Beide Zweige
+bleiben unabhängig verfügbar; es gibt keinen Stillstand des jeweils anderen Systems.
+
+Verfügbarkeit prüfen:
+
+```bash
+./deploy/ops/check-live-deployments.sh
+E2E=1 bun test tests/e2e/live-deployments.test.ts
+```
+
 ## Trigger
 
 Ein `git push` auf `develop` oder ein Pull-Request-Merge nach `main` im Gitea-Repository

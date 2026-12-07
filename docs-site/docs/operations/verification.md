@@ -45,6 +45,18 @@ SKIP sentry       disabled by SENTRY_ENABLED=false
 Exit-Code `0` = alles grün, `1` = mindestens ein Fehler. Ein bewusst deaktivierter Dienst wird
 übersprungen, nicht als Fehler gezählt.
 
+## Beide Dauerrbranches prüfen
+
+`develop` und `main` müssen dauerhaft deployt und erreichbar sein:
+
+```bash
+./deploy/ops/check-live-deployments.sh
+E2E=1 bun test tests/e2e/live-deployments.test.ts
+```
+
+Das Skript prüft `servicetest.richard-fischer.de` (develop) und
+`service.richard-fischer.de` (main) und schlägt fehl, wenn einer der beiden nicht 200 liefert.
+
 ## PROD-Portal prüfen
 
 ```bash
@@ -69,12 +81,12 @@ Erwartet: 200, 301 auf `/bestellung/`, zwei `healthy`-Container und 78 Tabellen.
 
 | Monitor | Erwartung | Aktueller Stand |
 |---|---|---|
-| Gitea | 200 auf `/api/healthz` | Monitor zeigt fälschlich `down` (falsche URL im Container) |
-| Coolify | 200 auf `/api/health` | Monitor zeigt fälschlich `down` (falsche URL im Container) |
+| Gitea | 200 auf `/api/healthz` | ok |
+| Coolify | 200 auf `/api/health` | ok |
 | Coolify realtime | Port 6001 offen | ok |
 | Sentry | 200 auf `/_health/` | nicht vorhanden, Sentry deaktiviert |
 
-Die Reparatur der Monitor-URLs steht in [Status & offene Punkte](../status) und in
+Die fünf Monitore (Gitea, Coolify, Coolify realtime, Portal TEST, Portal PROD) sind grün. Details:
 [Monitoring & Alarmierung](../workflows/monitoring-alerting).
 
 ## Wann ausführen?
