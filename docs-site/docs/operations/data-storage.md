@@ -219,8 +219,10 @@ Das TEST-Portal hat eine eigene Kopie von Datenbank und Dateien. Es teilt nichts
    aber nach dem Rollback-Fenster entfernt oder besonders geschützt werden.
 5. **Die alte Host-DB existiert noch.** `/var/lib/mysql` und der deaktivierte Host-Stack sind der
    Rollback-Pfad. Neue Schreibvorgänge nach dem Cutover liegen nur in der Container-DB.
-6. **Kein DB-Migrationsschritt im Deploy.** Die Pipeline startet nur den App-Container neu; ein
-   künftiges Release mit Schemaänderungen braucht einen dokumentierten Migrationsablauf.
+6. **Kein DB-Migrationsschritt im Deploy.** Die Pipeline startet nur den App-Container neu und legt
+   auch keinen Pre-Deploy-Dump an; ein künftiges Release mit Schemaänderungen braucht einen
+   dokumentierten Migrationsablauf. Ablauf und Datenverhalten beim `main`-Merge:
+   [Push bis Deploy](../workflows/push-to-deploy).
 7. **Die TEST-Statusseite ist irreführend.** Sie prüft noch Host-systemd-Dienste, daher erscheinen
    DB/PHP/Rechnungsdienst als `inactive`; PROD nutzt das container-aware Skript.
 

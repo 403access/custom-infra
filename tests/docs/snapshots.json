@@ -1,6 +1,8 @@
 {
   "workflows": {
     "push-to-deploy": "1288704e9a587772d110e219b151c334ce35ab85c2269e2eebb5296224b15551",
+    "main-deploy-sequence": "2efd6d0e309f8d1139dd21ccb885c9907b7d00cbeb9363441192cba7b1962fcd",
+    "main-deploy-data": "cdb5098f34fd4b9d3aadda0f116807faa9694f66974871c647d01ae5a4a30c9c",
     "dev-to-prod": "fa77438ed1f0264eb04cede50628b0c6a26d9dbde721eba8b17ac7ab44a8452f",
     "monitoring-alerting": "a4f567213daa297fb3bf536be46f119b3b3372566feee1156e337d63b3336232",
     "sentry-error-triage": "794ac2e010e1ebd7af8deb1349d96fe7b8846fb4b82208c0ad5983dec010b54a",
@@ -9,6 +11,7 @@
     "incident-response": "0c7179da24c35211f6075043e54aa7ab8dc424b266767bde518e234e58e07f48",
     "secret-rotation": "8a9e99a7a7966c106effe7b02186f6eff04499c9ce7d670662d75c4f0d141b10",
     "architecture": "0099596519b5e14f2a2ecb5a5d57543107a54cdcfb4a2a83a91bf974f104d5dd",
-    "production": "04edd48041892fa04d2903251fafc597511e579cbaa7994f68fe1ea9baf7833c"
+    "production": "04edd48041892fa04d2903251fafc597511e579cbaa7994f68fe1ea9baf7833c",
+    "production-deploy-sequence": "7ab394b8712bad78d92f8319eec4825c51731a10c756ea95b87d2bca3cf288e7"
   }
 }

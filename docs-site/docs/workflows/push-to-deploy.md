@@ -10,6 +10,13 @@ Die Plattform hat zwei bewusste Deploy-Pfade: `develop` aktualisiert die TEST-An
 Coolify, ein Pull-Request-Merge nach `main` baut das PROD-Image auf TEST und überträgt es per SSH
 nach PROD. `main` ist geschützt; direkte Pushes werden abgelehnt.
 
+:::info Kurzantwort
+Ein Merge nach `main` im Gitea-Repo `Richard-Fischer/fischer-portal` deployt **automatisch** nach
+PROD: Build auf TEST, Image-Transfer, Neustart nur des App-Containers. Datenbank, Dateien,
+`live.env` und Compose-Datei bleiben unverändert. Es laufen **keine** Schema-Migration und **kein**
+Pre-Deploy-Dump; ein Code-Rollback stellt keine Daten zurück.
+:::
+
 ## Trigger
 
 Ein `git push` auf `develop` oder ein Pull-Request-Merge nach `main` im Gitea-Repository
@@ -56,6 +63,89 @@ flowchart LR
    `fischer-portal-app:previous` zurückgerollt. Die Datenbank wird nicht angefasst.
 
 Deploys sind per `flock` serialisiert. PROD baut nie selbst.
+
+### Merge auf `main`: Ablauf im Detail
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Dev as Entwickler
+  participant Gitea as Gitea (TEST)
+  participant Receiver as Deploy-Receiver (TEST :8099)
+  participant Build as Build (TEST)
+  participant PROD as PROD-Compose
+  Dev->>Gitea: PR nach main mergen
+  Gitea->>Receiver: signierter Push-Webhook
+  Receiver->>Receiver: HMAC, Repo und Branch prüfen
+  Receiver->>Build: fischer-prod-deploy <commit>
+  Build->>Build: main fetchen und Image bauen
+  Build->>PROD: docker save | ssh docker load
+  PROD->>PROD: :prod taggen, nur app neu erstellen
+  Note over PROD: MariaDB-Volume, Dateien und live.env bleiben unverändert
+  PROD-->>Build: HTTP 200 auf 127.0.0.1:8088
+  alt Healthcheck erfolgreich
+    Build-->>Dev: deploy ok
+  else Healthcheck fehlgeschlagen
+    Build->>PROD: Image :previous zurückrollen
+    Build-->>Dev: deploy failed
+  end
+```
+
+Im Normalbetrieb ist der Merge der einzige Auslöser; es gibt keinen manuellen Freigabeschritt.
+Ein Operator kann `/usr/local/sbin/fischer-prod-deploy` auf TEST aber auch direkt starten. Der
+Receiver antwortet dem Webhook sofort mit `202 queued`; der eigentliche Build läuft danach
+asynchron auf TEST. Ein fehlgeschlagener Deploy wird nur im Journal sichtbar, solange kein
+Alarmkanal konfiguriert ist.
+
+### Was passiert mit den PROD-Daten?
+
+```mermaid
+flowchart TB
+  Merge[PR-Merge nach main] --> Build[Image auf TEST bauen]
+  Build --> Transfer[Image per SSH nach PROD]
+  Transfer --> Restart[Nur App-Container neu erstellen]
+  Restart --> Check{HTTP 200 auf 127.0.0.1:8088?}
+  Check -->|ja| Live[Neue Version live]
+  Check -->|nein| Rollback[Image :previous zurückrollen]
+  Restart -.->|bleibt unverändert| DB[(MariaDB-Volume live-db)]
+  Restart -.->|bleibt unverändert| Files["/var/lib/bestellportal"]
+  Restart -.->|bleibt unverändert| Env["live.env"]
+  Timer["backup-mariadb.timer 01:30"] -.->|täglicher Dump| Archive[("/var/backups/mariadb")]
+  subgraph NichtTeil["Nicht Teil des App-Deploys"]
+    Migration[Schema-Migration]
+    PreDump[Pre-Deploy-Dump]
+    ComposeFile[Änderung an Compose-Datei oder live.env]
+  end
+```
+
+| Datum | Ablage auf PROD | Wirkung eines `main`-Merges |
+|---|---|---|
+| Datenbank (78 Tabellen) | `/srv/fischer-portal-prod/live-db` (Bind-Mount) | unverändert; kein Dump, kein Import |
+| Initial-Dump | `/srv/fischer-portal-prod/live-db-init` | wird nur beim Initialisieren einer leeren DB gelesen, nie erneut importiert |
+| Dokumente, Bilder, Rechnungen | `/var/lib/bestellportal` (Bind-Mount) | unverändert |
+| Sessions und Status | `/var/lib/bestellportal/{sessions,status}` | unverändert; Sessions überstehen den Container-Neustart |
+| Laufzeit-Konfiguration | `/srv/fischer-portal-prod/live.env` | unverändert; neue Env-Variablen müssen manuell ergänzt werden |
+| Compose-Datei | `/srv/fischer-portal-prod/docker-compose.yml` | unverändert; der Webhook deployt nur das Image |
+| App-Image | `fischer-portal-app:prod`, `fischer-portal-app:previous` | `:prod` wird ersetzt, `:previous` ist die Rollback-Sicherung |
+| Tägliches Backup | `/var/backups/mariadb` | nicht Teil des Deploys; Timer läuft täglich 01:30, nur lokal |
+
+:::warning Keine Migration und kein Pre-Deploy-Dump
+Der Deploy-Pfad wendet `sql/schema.sql` nicht an und legt vor dem Wechsel keinen eigenen Dump an.
+Bei Schema- oder Datenänderungen deshalb **vor dem Merge** manuell sichern und die Migration
+kontrolliert ausführen. Ein Deploy kann sonst HTTP 200 liefern und trotzdem inkompatibel sein.
+Das ist ein offener Punkt in [Status & offene Punkte](../status).
+:::
+
+:::note Rollback umfasst nur den Code
+`fischer-portal-app:previous` stellt ausschließlich das Image wieder her. Daten, die eine
+fehlerhafte Version bereits geschrieben hat, bleiben erhalten. Ein Daten-Rollback ist ein separater
+Restore aus `/var/backups/mariadb`.
+:::
+
+:::note Nur das Gitea-Repo zählt
+Der Trigger hängt am Gitea-Repo `Richard-Fischer/fischer-portal`. Ein Merge im GitHub-Repo
+`403access/custom-infra` deployt nichts; dort laufen nur CI und die Doku-Publikation.
+:::
 
 ## Pull Requests und Vorschauen
 

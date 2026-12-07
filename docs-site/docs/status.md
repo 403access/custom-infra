@@ -33,7 +33,7 @@ allem echte PROD-Tests, Offsite-Backup/Restore, der Mail-Alert und die Security-
 | TEST Coolify | App `Fischer Portal (Git)`, Branch `develop`, Deployments grün |
 | TEST Deploy-Receiver | `fischer-prod-webhook.service`, aktiv, `:8099/health` → `ok` |
 | PROD Pipeline | `main`-Push → Build auf TEST → `docker save \| ssh docker load` → Compose-Restart |
-| PROD Backups | täglich 01:30 nach `/var/backups/mariadb`; 30 Tagesläufe + 5 Pre-Deploy-Dumps, nur lokal |
+| PROD Backups | täglich 01:30 nach `/var/backups/mariadb`; 30 Tagesläufe + 5 Pre-Deploy-Dumps aus dem Legacy-Ablauf, nur lokal; der aktuelle Deploy dumpt nicht |
 | Uptime Kuma | **5/5 Monitore grün** (Gitea, Coolify, Coolify realtime, Portal TEST, Portal PROD); kein Mail-Kanal |
 | TEST Plattform-Subdomains | `gitea.`, `coolify.`, `uptime.` per HTTPS erreichbar, Wildcard-TLS bis 2027-03-07 |
 

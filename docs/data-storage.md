@@ -210,8 +210,10 @@ The TEST portal has its own copy of the database and files. It is not shared wit
    removed/protected after the rollback window.
 5. **The old host DB still exists.** `/var/lib/mysql` and the disabled host stack are the rollback
    path. New writes after the cutover are only in the container DB.
-6. **No DB migration step in the deploy.** The pipeline restarts the app container; a future release
-   with schema changes needs a documented migration procedure.
+6. **No DB migration step in the deploy.** The pipeline restarts the app container and does not
+   create a pre-deploy dump; a future release with schema changes needs a documented migration
+   procedure. The current flow and data behaviour are documented in
+   [Push bis Deploy](https://403access.github.io/custom-infra/docs/workflows/push-to-deploy).
 7. **TEST status page is misleading.** It still checks host systemd services, so the containerized
    DB/PHP/invoice services show as `inactive`; PROD uses the container-aware script.
 

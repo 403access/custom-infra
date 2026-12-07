@@ -9,6 +9,22 @@
       "test": "tests/workflows/push-to-deploy.test.ts"
     },
     {
+      "id": "main-deploy-sequence",
+      "title": "Merge auf main: Deploy-Sequenz",
+      "file": "docs-site/docs/workflows/push-to-deploy.md",
+      "diagram": 1,
+      "description": "PR-Merge auf main, HMAC-geprüfter Webhook, Build auf TEST, Image-Transfer nach PROD, Healthcheck und automatischer Image-Rollback.",
+      "test": "tests/workflows/push-to-deploy.test.ts"
+    },
+    {
+      "id": "main-deploy-data",
+      "title": "Merge auf main: Datenverhalten",
+      "file": "docs-site/docs/workflows/push-to-deploy.md",
+      "diagram": 2,
+      "description": "Der App-Deploy erstellt nur den Container neu: Datenbank-Volume, Dateien und live.env bleiben unberührt, Migration und Pre-Deploy-Dump sind nicht Teil des Ablaufs.",
+      "test": "tests/workflows/push-to-deploy.test.ts"
+    },
+    {
       "id": "dev-to-prod",
       "title": "DEV nach PROD",
       "file": "docs-site/docs/workflows/dev-to-prod.md",
@@ -78,6 +94,14 @@
       "file": "docs-site/docs/operations/production.md",
       "diagram": 0,
       "description": "Ein main-Push baut das Image auf TEST, überträgt es per SSH nach PROD und startet dort den Portal-Compose-Stack neu.",
+      "test": "tests/workflows/production.test.ts"
+    },
+    {
+      "id": "production-deploy-sequence",
+      "title": "PROD-Deploy-Sequenz",
+      "file": "docs-site/docs/operations/production.md",
+      "diagram": 1,
+      "description": "Vom PR-Merge über den signierten Webhook und den Build auf TEST bis zum Container-Neustart auf PROD samt Healthcheck und Image-Rollback.",
       "test": "tests/workflows/production.test.ts"
     }
   ]

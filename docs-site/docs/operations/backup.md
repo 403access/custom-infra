@@ -56,8 +56,9 @@ offsite. Der systemd-Timer `platform-backup.timer` läuft täglich um 02:30.
 | Staging-Kopie | `/srv/fischer-portal-prod/staging-*` | nach Cutover gestoppt, Rollback-Fenster |
 
 `backup-mariadb.sh` dumpt die DB über den `db`-Container und packt `bilder`, `dokumente` und
-`rechnungen` aus `/var/lib/bestellportal`. Aufbewahrung: 30 Tagesläufe plus die letzten 5
-`*_vor-deploy_*`-Dumps. Alle Dateien sind `0600 root:root`.
+`rechnungen` aus `/var/lib/bestellportal`. Aufbewahrung: 30 Tagesläufe. Im Verzeichnis können
+zusätzlich `*_vor-deploy_*`-Dumps aus dem Legacy-Ablauf liegen; der aktuelle App-Deploy erzeugt
+keinen eigenen Pre-Deploy-Dump. Alle Dateien sind `0600 root:root`.
 
 ```bash
 sudo /usr/local/sbin/backup-mariadb.sh
@@ -114,4 +115,10 @@ WantedBy=timers.target
 ```
 
 Den Timer nicht in die Stoßzeit von Deployments legen. Der PROD-Deploy läuft unabhängig vom
-01:30-Backup; ein Pre-Deploy-Dump wird zusätzlich behalten.
+01:30-Backup und erzeugt derzeit **keinen** zusätzlichen Dump. Vor Schema- oder Datenänderungen
+deshalb manuell sichern:
+
+```bash
+sudo /usr/local/sbin/backup-mariadb.sh
+sudo ls -lh /var/backups/mariadb | tail
+```

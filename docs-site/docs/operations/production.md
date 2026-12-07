@@ -110,6 +110,57 @@ explizite A-Record geändert werden – der Wildcard greift dafür nicht.
 
 Deploys sind per `flock` serialisiert. Der Build läuft immer auf TEST; PROD baut nie selbst.
 
+### Deploy-Sequenz
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Dev as Entwickler
+  participant Gitea as Gitea (TEST)
+  participant Receiver as Deploy-Receiver (TEST)
+  participant Build as Build (TEST)
+  participant PROD as PROD-Compose
+  Dev->>Gitea: PR nach main mergen
+  Gitea->>Receiver: signierter Push-Webhook
+  Receiver->>Receiver: HMAC, Repo und Branch prüfen
+  Receiver->>Build: fischer-prod-deploy <commit>
+  Build->>Build: main fetchen und Image bauen
+  Build->>PROD: docker save | ssh docker load
+  PROD->>PROD: :prod taggen, nur app neu erstellen
+  Note over PROD: MariaDB-Volume, Dateien und live.env bleiben unverändert
+  PROD-->>Build: HTTP 200 auf 127.0.0.1:8088
+  alt Healthcheck erfolgreich
+    Build-->>Dev: deploy ok
+  else Healthcheck fehlgeschlagen
+    Build->>PROD: Image :previous zurückrollen
+    Build-->>Dev: deploy failed
+  end
+```
+
+### Was passiert mit den Daten?
+
+Ein App-Deploy ersetzt nur den Container. Die persistenten Daten liegen außerhalb des Images:
+
+| Datum | Ort | Beim Deploy |
+|---|---|---|
+| Datenbank | Bind-Mount `/srv/fischer-portal-prod/live-db` | unverändert |
+| Initial-Dump | `/srv/fischer-portal-prod/live-db-init` | nur bei leerer DB gelesen; nie erneut importiert |
+| Dokumente, Bilder, Rechnungen, Sessions, Status | Bind-Mount `/var/lib/bestellportal` | unverändert |
+| Konfiguration | `/srv/fischer-portal-prod/live.env` | unverändert |
+| Compose-Datei | `/srv/fischer-portal-prod/docker-compose.yml` | unverändert; nur das Image wird ersetzt |
+
+Daraus folgen drei Grenzen:
+
+1. **Keine Schema-Migration.** `sql/schema.sql` wird nicht automatisch angewendet. Vor einem Release
+   mit Schemaänderungen einen Dump ziehen, die Migration ausführen und das Ergebnis prüfen.
+2. **Kein Pre-Deploy-Dump.** Der Deploy-Pfad legt keine eigene Sicherung an; die tägliche
+   `backup-mariadb.timer`-Sicherung um 01:30 kann fast 24 Stunden alt sein.
+3. **Code-Rollback schützt keine Daten.** `fischer-portal-app:previous` rollt nur das Image zurück;
+   bereits geschriebene Daten bleiben. Ein Daten-Rollback ist ein separater Restore.
+
+Details, Ablaufdiagramm und die Zuordnung „was wird neu erstellt, was bleibt unberührt“ stehen unter
+[Push bis Deploy](../workflows/push-to-deploy).
+
 ### Deploy beobachten
 
 ```bash
