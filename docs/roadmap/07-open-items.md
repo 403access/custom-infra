@@ -65,7 +65,6 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 - [ ] Eine echte Rechnung inkl. ZUGFeRD/X-Rechnung auf PROD erzeugen und archivieren.
 - [ ] Offsite-Backup für PROD konfigurieren (`BACKUP_REMOTE`) und einen vollständigen Restore in
   einer leeren Umgebung testen.
-- [ ] Gitea-Read-Token und Webhook-Secret in einen Rotationsplan aufnehmen.
 - [ ] Rollback-Fenster schließen: Staging-Daten (`/srv/fischer-portal-prod/staging-*`), alte
   Host-Releases und den deaktivierten `bestellportal`-Vhost erst nach Freigabe entfernen.
 - [ ] Entscheiden, ob `bestellung.richard-fischer.de` dauerhaft nur der 301 bleibt oder einen
@@ -73,6 +72,20 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 - [ ] Prüfen, ob die Status-Seite auf PROD alle Werte korrekt anzeigt (Dienste „im Container“,
   Sicherungsläufe, Ordnergrößen).
 - [ ] Backup-Retention und Plattenverbrauch beobachten (`/var/backups/mariadb` wächst ~87 MB/Tag).
+- [ ] **Monitoring reparieren:** Uptime Kuma meldet Gitea und Coolify als down, weil die Monitore
+  auf `127.0.0.1` zeigen; außerdem gibt es keine Benachrichtigungskanäle. Monitor-URLs auf
+  `http://172.20.3.1:3000/api/healthz` und `http://172.20.3.1:8000/api/health` ändern, PROD
+  (`https://service.richard-fischer.de/`) aufnehmen, Mail-Alert einrichten und testen.
+- [ ] **PROD-Reboot testen:** In einem Wartungsfenster neu starten und Container, Timer, nginx und
+  öffentliche 200 danach prüfen.
+- [ ] **DB-Migrationsprozess festlegen:** Der Deploy-Pfad startet nur die App neu; für
+  Schemaänderungen einen geprüften Ablauf (Dump, Migration, Verifikation, Rollback) dokumentieren
+  und testen.
+- [ ] **Secrets sichern und rotieren:** `live.env` und `/etc/fischer-prod-deploy.env` in den
+  Passwortmanager aufnehmen; Gitea-Token und Webhook-Secret einmal probeweise rotieren.
+
+Statusbericht mit Screenshots:
+[`docs/reports/2026-12-07-prod-status.md`](../reports/2026-12-07-prod-status.md).
 
 ## Akzeptanzkriterien
 
