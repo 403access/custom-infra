@@ -27,6 +27,7 @@ const sidebars: SidebarsConfig = {
       label: "Betrieb",
       items: [
         "operations/backup",
+        "operations/email",
         "operations/production",
         "operations/data-storage",
         "operations/previews",

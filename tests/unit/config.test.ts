@@ -13,6 +13,7 @@ test("parses comments, export, quoted values and blank lines", () => {
     export FOO=bar
     QUOTED="hello world"
     SINGLE='literal $value'
+    ESCAPED='pa'\\''ss$word'
     EMPTY=
     WITH_EQUALS=a=b
   `);
@@ -20,6 +21,7 @@ test("parses comments, export, quoted values and blank lines", () => {
     FOO: "bar",
     QUOTED: "hello world",
     SINGLE: "literal $value",
+    ESCAPED: "pa'ss$word",
     EMPTY: "",
     WITH_EQUALS: "a=b",
   });

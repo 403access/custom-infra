@@ -41,6 +41,15 @@ describe("schema validation", () => {
     expect(errors({ ...base, SMTP_TLS: "ssl" })).toContain("SMTP_TLS");
   });
 
+  test("requires a password when SMTP authentication is enabled", () => {
+    expect(
+      errors({ ...base, SMTP_HOST: "mail", SMTP_FROM: "p@example.com", SMTP_USER: "u@example.com" }),
+    ).toContain("SMTP_PASSWORD");
+    expect(
+      errors({ ...base, SMTP_HOST: "mail", SMTP_FROM: "p@example.com", SMTP_PASSWORD: "secret" }),
+    ).toContain("SMTP_USER");
+  });
+
   test("rejects weak secrets when placeholders are not allowed", () => {
     const config = toStackConfig(
       {

@@ -72,6 +72,8 @@ load_environment() {
   SMTP_PORT="${SMTP_PORT:-25}"
   SMTP_TLS="${SMTP_TLS:-none}"
   SMTP_TLS_VERIFY="${SMTP_TLS_VERIFY:-true}"
+  SMTP_USER="${SMTP_USER:-}"
+  SMTP_PASSWORD="${SMTP_PASSWORD:-}"
   SMTP_FROM_NAME="${SMTP_FROM_NAME:-Platform}"
   BACKUP_DIR="${BACKUP_DIR:-/var/backups/platform}"
   BACKUP_KEEP="${BACKUP_KEEP:-7}"
@@ -90,11 +92,17 @@ load_environment() {
   MAIL_ON=false
   GITEA_MAILER_ENABLED=false
   GITEA_MAIL_PROTOCOL=smtp
+  GITEA_MAIL_USER=""
+  GITEA_MAIL_PASSWD=""
   GITEA_MAIL_FROM=""
   GITEA_MAIL_TRUST_CERT=false
   if [[ -n "${SMTP_HOST:-}" && -n "${SMTP_FROM:-}" ]]; then
     MAIL_ON=true
     GITEA_MAILER_ENABLED=true
+    GITEA_MAIL_USER="${SMTP_USER:-}"
+    GITEA_MAIL_PASSWD="${SMTP_PASSWORD:-}"
+    [[ -z "$GITEA_MAIL_USER" || -n "$GITEA_MAIL_PASSWD" ]] ||
+      die "SMTP_PASSWORD is required when SMTP_USER is set – run deploy/ops/configure-smtp.sh"
     case "${SMTP_TLS:-none}" in
       none) GITEA_MAIL_PROTOCOL=smtp ;;
       starttls) GITEA_MAIL_PROTOCOL=smtp+starttls ;;
@@ -178,6 +186,20 @@ write_env() { # file key=value...
   for entry in "$@"; do
     printf "%s\n" "$entry" >>"$file"
   done
+}
+
+# Quote a value for a Docker Compose --env-file. Compose expands `$` in double-quoted
+# values, so escape it together with `"` and `\`. Single quotes are not usable here because
+# Compose does not support the shell's '\'' escape and SMTP passwords may contain one.
+dotenv_quote() { # value
+  local value="$1"
+  case "$value" in
+    *$'\n'*|*$'\r'*) die "SMTP values must not contain newlines" ;;
+  esac
+  value="${value//\\/\\\\}"
+  value="${value//\"/\\\"}"
+  value="${value//\$/\\\$}"
+  printf '"%s"' "$value"
 }
 
 gitea_admin_exists() {

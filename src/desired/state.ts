@@ -29,6 +29,9 @@ export interface KumaNotificationDesired {
   smtpPort: number;
   smtpSecure: boolean;
   smtpIgnoreTLSError: boolean;
+  smtpIgnoreSTARTTLS: boolean;
+  smtpUsername: string;
+  smtpPassword: string;
   smtpFrom: string;
   smtpTo: string;
 }
@@ -144,6 +147,9 @@ export function buildDesiredState(config: StackConfig): DesiredState {
           smtpPort: config.mail.port,
           smtpSecure: config.mail.tls === "tls",
           smtpIgnoreTLSError: config.mail.tls === "none" || !config.mail.verifyTls,
+          smtpIgnoreSTARTTLS: config.mail.tls === "none",
+          smtpUsername: config.mail.user,
+          smtpPassword: config.mail.password,
           smtpFrom: `${config.mail.fromName} <${config.mail.from}>`,
           smtpTo: config.mail.alertTo.join(","),
         }

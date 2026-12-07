@@ -38,6 +38,9 @@ export function parseEnv(text: string): Record<string, string> {
       const quote = value[0];
       value = value.slice(1, -1);
       if (quote === '"') value = value.replace(/\\n/g, "\n").replace(/\\"/g, '"');
+      // Shell-style escaped single quotes: 'it'\''s' -> it's. deploy/ops/configure-smtp.sh
+      // writes SMTP passwords this way so the same file stays safe for `source` in bash.
+      else value = value.split("'\\''").join("'");
     }
     values[key] = value;
   }

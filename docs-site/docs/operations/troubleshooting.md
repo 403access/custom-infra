@@ -42,7 +42,7 @@ description: "Symptom-, Ursache- und Lösungstabellen für Setup, Dienste und PR
 | Symptom | Ursache | Lösung |
 |---|---|---|
 | Setup-Seite offen | Admin nicht erstellt | `40-uptime-kuma.sh` erneut |
-| Kein Alarm | Mail fehlt | `SMTP_*` + `MAIL_ALERT_TO`, Apply |
+| Kein Alarm | Mail fehlt | [`configure-smtp.sh`](email), dann Testalarm |
 | Monitor fehlt | Apply übersprungen | `apply` erneut |
 
 ## Sentry

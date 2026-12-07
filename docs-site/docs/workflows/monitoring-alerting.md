@@ -59,7 +59,8 @@ Coolify veröffentlichen ihre Ports auf dem Host; der Kuma-Container erreicht si
 2. Der Apply legt fehlende Monitore an und aktualisiert vorhandene, wenn sich Ziel oder Intervall
    geändert haben (`monitor updated: …`). Ein erneuter Lauf ohne Änderung meldet
    `monitor unchanged: …`.
-3. Einen Benachrichtigungskanal (SMTP/Mail) konfigurieren und mit einer Testmail prüfen.
+3. Einen Benachrichtigungskanal (SMTP/Mail) mit
+   [`configure-smtp.sh`](../operations/email) konfigurieren und mit einer Testmail prüfen.
 
 Das frühere manuelle Umbiegen der URLs in der Oberfläche ist nicht mehr nötig und wird beim
 nächsten Apply überschrieben. Die Monitore sind aktuell grün; offen ist nur noch der Alarmkanal.

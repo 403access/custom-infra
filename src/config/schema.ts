@@ -51,6 +51,8 @@ const VARIABLES = [
   "SMTP_PORT",
   "SMTP_TLS",
   "SMTP_TLS_VERIFY",
+  "SMTP_USER",
+  "SMTP_PASSWORD",
   "SMTP_FROM",
   "SMTP_FROM_NAME",
   "MAIL_ALERT_TO",
@@ -128,6 +130,8 @@ export function toStackConfig(
       port: int(env, "SMTP_PORT", 25),
       tls: (str(env, "SMTP_TLS", "none") as StackConfig["mail"]["tls"]) ?? "none",
       verifyTls: bool(env, "SMTP_TLS_VERIFY", true),
+      user: str(env, "SMTP_USER"),
+      password: str(env, "SMTP_PASSWORD"),
       from: str(env, "SMTP_FROM"),
       fromName: str(env, "SMTP_FROM_NAME", "Platform"),
       alertTo: list(env, "MAIL_ALERT_TO"),
@@ -238,6 +242,12 @@ export function validateConfig(
 
   if (config.mail.host) {
     if (!EMAIL_RE.test(config.mail.from)) add("SMTP_FROM", "required when SMTP_HOST is set");
+    if (config.mail.user && !config.mail.password) {
+      add("SMTP_PASSWORD", "required when SMTP_USER is set");
+    }
+    if (!config.mail.user && config.mail.password) {
+      add("SMTP_USER", "required when SMTP_PASSWORD is set");
+    }
     if (config.mail.alertTo.some((mail) => !EMAIL_RE.test(mail))) {
       add("MAIL_ALERT_TO", "contains an invalid email address");
     }

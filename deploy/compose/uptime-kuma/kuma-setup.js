@@ -82,7 +82,36 @@ process.stdin.on("end", async () => {
   if (config.notification) {
     const existing = (await notificationList).find((item) => item.name === config.notification.name);
     if (existing) {
-      console.log(`notification exists: ${existing.name}`);
+      // Compare only the fields the desired state owns. Notification.save() stores the complete
+      // object as JSON, so keep the existing settings (templates, DKIM, additional headers, ...).
+      const owned = [
+        "name",
+        "type",
+        "smtpHost",
+        "smtpPort",
+        "smtpSecure",
+        "smtpIgnoreTLSError",
+        "smtpIgnoreSTARTTLS",
+        "smtpUsername",
+        "smtpPassword",
+        "smtpFrom",
+        "smtpTo",
+      ];
+      const same = owned.every(
+        (field) => String(existing[field] ?? "") === String(config.notification[field] ?? ""),
+      );
+      if (same) {
+        console.log(`notification unchanged: ${existing.name}`);
+      } else {
+        const result = await emit(
+          socket,
+          "addNotification",
+          { ...existing, ...config.notification, id: existing.id, applyExisting: true },
+          existing.id,
+        );
+        if (!result.ok) fail(`update notification failed: ${result.msg}`);
+        console.log(`notification updated: ${config.notification.name}`);
+      }
       notificationIDList = { [existing.id]: true };
     } else {
       const result = await emit(

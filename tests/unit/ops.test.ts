@@ -54,6 +54,18 @@ describe("operations scripts", () => {
     expect(script).toContain("backup.sh");
     expect(script).toContain("rollback finished");
   });
+
+  test("SMTP setup covers only Gitea, Uptime Kuma and Coolify", () => {
+    const script = read("deploy/ops/configure-smtp.sh");
+    expect(script).toContain("--password-stdin");
+    expect(script).toContain("read -r -s -p");
+    expect(script).toContain("deploy/steps/30-gitea.sh");
+    expect(script).toContain("kuma-setup.js");
+    expect(script).toContain("/api/v1/settings/email");
+    expect(script).toContain("chmod 600");
+    expect(script).not.toContain("postfix");
+    expect(script).not.toContain("exim");
+  });
 });
 
 describe("shell hygiene", () => {

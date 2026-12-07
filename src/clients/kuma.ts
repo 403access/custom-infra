@@ -8,7 +8,7 @@ export interface KumaApplyResult {
   monitorsCreated: string[];
   monitorsUpdated: string[];
   monitorsExisting: string[];
-  notification: "created" | "existing" | "none";
+  notification: "created" | "updated" | "existing" | "none";
   output: string[];
 }
 
@@ -76,7 +76,13 @@ export function summarize(output: string): KumaApplyResult {
     else if (line.startsWith("monitor unchanged: ")) monitorsExisting.push(line.slice("monitor unchanged: ".length));
     else if (line.startsWith("monitor exists: ")) monitorsExisting.push(line.slice("monitor exists: ".length));
     else if (line.startsWith("notification added: ")) notification = "created";
-    else if (line.startsWith("notification exists: ")) notification = "existing";
+    else if (line.startsWith("notification updated: ")) notification = "updated";
+    else if (
+      line.startsWith("notification unchanged: ") ||
+      line.startsWith("notification exists: ")
+    ) {
+      notification = "existing";
+    }
     else if (line.startsWith("admin '")) admin = "created";
     else if (line === "admin already exists") admin = "existing";
   }

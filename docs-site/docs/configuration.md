@@ -115,8 +115,14 @@ Die aktuelle Belegung:
 | `SMTP_PORT` | `25` | Relay-Port |
 | `SMTP_TLS` | `none` | `none`, `starttls`, `tls` |
 | `SMTP_TLS_VERIFY` | `true` | Zertifikat prüfen |
+| `SMTP_USER` | leer | SMTP-Anmeldung, i. d. R. die Mailadresse |
+| `SMTP_PASSWORD` | leer | SMTP-Passwort; nur auf dem Server, Datei `0600` |
 | `SMTP_FROM` / `SMTP_FROM_NAME` | – / `Platform` | Absender |
 | `MAIL_ALERT_TO` | leer | Empfänger der Kuma-Alarme |
+
+Die Werte werden am einfachsten mit [`deploy/ops/configure-smtp.sh`](operations/email) gesetzt. Das
+Skript konfiguriert ausschließlich Gitea, Uptime Kuma und Coolify; es installiert keinen
+systemweiten Mailserver und öffnet keinen SMTP-Port.
 
 ### Backups
 

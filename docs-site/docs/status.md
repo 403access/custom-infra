@@ -87,6 +87,8 @@ Die maßgebliche, detaillierte Checkliste steht in
       `6001/6002/8088/8099` einschränken oder bewusst dokumentieren.
 - [ ] Uptime-Kuma-Mail-Alert einrichten (SMTP-Auth ergänzen) und mit einer Testmail prüfen. Die
       Monitore sind repariert (fünf online, inkl. `Portal PROD`); offen ist nur der Alarmkanal.
+      Das Skript dafür ist [`deploy/ops/configure-smtp.sh`](operations/email); es konfiguriert
+      Gitea, Kuma und Coolify gemeinsam.
 - [ ] PROD-Reboot in einem Wartungsfenster testen.
 
 ### Priorität 2 – Plattform und Zugriff

@@ -12,6 +12,9 @@ export interface MailConfig {
   /** none = plain SMTP, starttls = upgrade, tls = implicit TLS */
   tls: "none" | "starttls" | "tls";
   verifyTls: boolean;
+  /** SMTP login, usually the full mail address. Empty means an unauthenticated relay. */
+  user: string;
+  password: string;
   from: string;
   fromName: string;
   alertTo: string[];

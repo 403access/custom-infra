@@ -46,6 +46,15 @@ bash deploy/setup.sh --env dev
 
 The command is idempotent. Re-running it converges the environment instead of duplicating resources.
 
+To enable authenticated SMTP for **Gitea, Uptime Kuma and Coolify only** (no system-wide mail
+server), run on the server:
+
+```bash
+sudo bash deploy/ops/configure-smtp.sh --env dev --user platform@example.com --host smtp.example.com
+```
+
+The password is prompted for. See [`docs-site/docs/operations/email.md`](docs-site/docs/operations/email.md).
+
 > **PROD is deliberately minimal.** Do **not** run `setup.sh --env all` against the current PROD
 > host. PROD runs only the Fischer Portal as a Compose stack, not the platform services. Use the
 > `main` pipeline for app deploys and see

@@ -66,8 +66,30 @@ describe("desired state", () => {
       smtpPort: 25,
       smtpSecure: false,
       smtpIgnoreTLSError: false,
+      smtpIgnoreSTARTTLS: false,
+      smtpUsername: "",
+      smtpPassword: "",
       smtpFrom: "Platform DEV <platform@example.com>",
       smtpTo: "ops@example.com,oncall@example.com",
+    });
+  });
+
+  test("passes SMTP authentication to Uptime Kuma and disables STARTTLS for plain SMTP", () => {
+    const state = buildDesiredState(
+      example("dev", {
+        SMTP_HOST: "mail.internal",
+        SMTP_PORT: "25",
+        SMTP_TLS: "none",
+        SMTP_USER: "alerts@example.com",
+        SMTP_PASSWORD: "pa'ss$word",
+        SMTP_FROM: "platform@example.com",
+        MAIL_ALERT_TO: "ops@example.com",
+      }),
+    );
+    expect(state.kuma.notification).toMatchObject({
+      smtpIgnoreSTARTTLS: true,
+      smtpUsername: "alerts@example.com",
+      smtpPassword: "pa'ss$word",
     });
   });
 

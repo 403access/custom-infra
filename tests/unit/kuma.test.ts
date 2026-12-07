@@ -27,6 +27,8 @@ describe("Uptime Kuma client", () => {
     const desired = buildDesiredState(
       config({
         SMTP_HOST: "mail.internal",
+        SMTP_USER: "alerts@example.com",
+        SMTP_PASSWORD: "pa'ss$word",
         SMTP_FROM: "platform@example.com",
         MAIL_ALERT_TO: "ops@example.com",
       }),
@@ -43,6 +45,8 @@ describe("Uptime Kuma client", () => {
     expect(payload.password).toBe("S3cret-Password!");
     expect(payload.monitors.map((monitor: { name: string }) => monitor.name)).toContain("Sentry");
     expect(payload.notification.smtpHost).toBe("mail.internal");
+    expect(payload.notification.smtpUsername).toBe("alerts@example.com");
+    expect(payload.notification.smtpPassword).toBe("pa'ss$word");
     expect(JSON.stringify(runner.calls.map((call) => call.args))).not.toContain("S3cret-Password!");
     expect(stdin).toContain("S3cret-Password!");
     expect(result.monitorsCreated).toContain("Gitea");
@@ -65,14 +69,14 @@ describe("Uptime Kuma client", () => {
 
   test("summarizes setup output", () => {
     const result = summarize(
-      "admin 'admin' created\nnotification exists: Mail\nmonitor added: A\nmonitor updated: B\nmonitor unchanged: C\n",
+      "admin 'admin' created\nnotification updated: Mail\nmonitor added: A\nmonitor updated: B\nmonitor unchanged: C\n",
     );
     expect(result).toMatchObject({
       admin: "created",
       monitorsCreated: ["A"],
       monitorsUpdated: ["B"],
       monitorsExisting: ["C"],
-      notification: "existing",
+      notification: "updated",
     });
   });
 

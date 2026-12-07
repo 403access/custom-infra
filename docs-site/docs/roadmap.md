@@ -41,7 +41,8 @@ Erledigt am 07.12.2026: Wildcard-DNS `*.servicetest…` und TLS für `gitea.`, `
 1. Echten Login und echte Rechnungserzeugung auf PROD testen.
 2. Offsite-Backup nachrüsten und Restore testen: `BACKUP_REMOTE` für das Plattform-Backup;
    TEST-Portal- und PROD-Backup brauchen einen separaten Offsite-Schritt.
-3. Uptime-Kuma-Mail-Alert einrichten (SMTP-Auth ergänzen) und Testalarm senden – die Monitore
+3. Uptime-Kuma-Mail-Alert einrichten (`deploy/ops/configure-smtp.sh`, siehe
+   [E-Mail / SMTP](operations/email)) und Testalarm senden – die Monitore
    sind bereits 5/5 grün.
 4. Security-Check-Warnungen beheben: öffentliche Admin-Ports `2222/3000/3001/8000` sowie
    `6001/6002/8088/8099` einschränken oder bewusst dokumentieren.
