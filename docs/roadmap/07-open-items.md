@@ -27,14 +27,18 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
   echter Beleg fehlt noch).
 - [x] Push-to-Deploy bestätigen: `develop` → Coolify/TEST und `main` → Receiver/PROD, jeweils mit
   öffentlicher 200-Verifikation (PROD-Pipeline am 07.12.2026 viermal geprüft).
-- [x] **PR-Vorschauen aktiviert:** Pull Requests nach `develop` erzeugen eine isolierte
-  Coolify-Preview unter `http://pr-<ID>.servicetest.richard-fischer.de` mit eigenem Port,
-  eigener DB/Dateien und Preview-Admin. Router und Doku:
-  [`docs-site/docs/operations/previews.md`](../../docs-site/docs/operations/previews.md).
-- [ ] **Wildcard-TLS für PR-Vorschauen:** `*.servicetest.richard-fischer.de` hat DNS, aber noch
-  kein Wildcard-Zertifikat. Bis dahin sind Previews HTTP. DNS-01 über die Netcup-API ist
-  vorbereitet: [`docs-site/docs/operations/wildcard-tls.md`](../../docs-site/docs/operations/wildcard-tls.md)
-  und [`docs/wildcard-tls.md`](../wildcard-tls.md). Voraussetzung ist `/root/.netcup-api` (0600).
+- [x] **HTTP-01-Preview-TLS:** Der Bun-Controller `portal-preview-router` stellt pro Preview ein
+  eigenes Let's-Encrypt-Zertifikat über HTTP-01 aus, schreibt die nginx-TLS-Config und räumt
+  Zertifikate/Daten nach PR-Ende auf. Tests: `bun test tests/preview`. Doku:
+  [`docs-site/docs/operations/previews.md`](../../docs-site/docs/operations/previews.md) und
+  [`docs/preview-http01.md`](../preview-http01.md).
+- [ ] **Coolify-Preview-Deployment reparieren:** Der Coolify-Preview-Job für die Compose-App
+  bricht vor dem Start der Container ab (kein Netz, keine Container, Logs redigiert). Der
+  Preview-Stack und HTTPS funktionieren manuell mit dem von Coolify erzeugten Compose. Ohne Fix
+  werden keine automatischen PR-Previews erzeugt.
+- [ ] **PRs nach `main`:** Vorschauen werden für PRs nach `develop` vorgesehen. Release-PRs
+  nach `main` nutzen den bereits auf TEST geprüften Stand. Falls auch für `main`-PRs eine eigene
+  Preview gewünscht ist, eine zweite Preview-App oder einen separaten Router-Pfad planen.
 - [ ] **PRs nach `main`:** Vorschauen werden aktuell für PRs nach `develop` erzeugt. Release-PRs
   nach `main` nutzen den bereits auf TEST geprüften Stand. Falls auch für `main`-PRs eine eigene
   Preview gewünscht ist, eine zweite Preview-App oder einen separaten Router-Pfad planen.
@@ -140,5 +144,5 @@ Statusbericht mit Screenshots:
 - Backups liegen offsite und ein Restore ist getestet.
 - Die Uptime-Kuma-Monitore sind grün und ein Testalarm kommt per Mail an.
 - Der Security-Check läuft ohne WARN (oder verbleibende Ports sind bewusst dokumentiert).
-- PR-Vorschauen sind für `develop` umgesetzt und dokumentiert; Wildcard-TLS ist offen.
+- PR-Vorschauen sind für `develop` vorgesehen; der Coolify-Preview-Job ist noch blockiert. Wildcard-TLS ist nicht nötig (HTTP-01 gewählt).
 - PROD ist mit einem eigenen, freigegebenen Lauf migriert und verifiziert.

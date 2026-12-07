@@ -1,114 +1,199 @@
 ---
 sidebar_position: 12
-title: PR-Vorschauen (Coolify)
-description: "Automatische, isolierte Coolify-Preview-Deployments für Pull Requests nach develop."
+title: PR-Vorschauen (Coolify + HTTP-01)
+description: "Automatische, isolierte Coolify-Preview-Deployments für Pull Requests nach develop – inklusive per-Preview-HTTP-01-Zertifikaten."
 ---
 
-# PR-Vorschauen (Coolify)
+# PR-Vorschauen (Coolify + HTTP-01)
 
-Jeder Pull Request nach `develop` erzeugt automatisch eine eigene Coolify-Preview. Die Preview
-läuft im selben Compose-Muster wie TEST, aber mit eigenem Port, eigener Datenbank und eigenen
-Dateien. Es werden **keine Produktionsdaten** kopiert.
+:::info Status
+Die Preview-Infrastruktur und der HTTP-01-TLS-Controller sind implementiert und mit einem manuell
+gestarteten Preview-Stack verifiziert. Der **Coolify-Preview-Job** für diese Compose-App schlägt
+aktuell jedoch vor dem Start der Container fehl (siehe „Bekanntes Problem“). Bis das behoben ist,
+werden PR-Vorschauen nicht automatisch erzeugt.
+:::
+
+Ziel: Jeder Pull Request nach `develop` bekommt eine isolierte Vorschau unter
+
+```text
+https://pr-<PR-ID>.servicetest.richard-fischer.de
+```
+
+mit eigenem Zertifikat, eigener Datenbank, eigenen Dateien und ohne Produktionsdaten.
 
 ## Ablauf
 
 ```text
-Pull Request nach develop (opened/synchronized/reopened)
-  → Gitea pull_request-Webhook
-  → Coolify legt ApplicationPreview an und deployt den PR-Branch
-  → Preview-App veröffentlicht einen zufälligen Host-Port
-  → portal-preview-router trägt den Port in die nginx-Map ein
-  → http://pr-<PR-ID>.servicetest.richard-fischer.de
+Pull Request nach develop (opened / synchronized / reopened)
+  │
+  ▼
+Gitea pull_request-Webhook
+  │
+  ▼
+Coolify legt eine ApplicationPreview an und startet den Preview-Build
+  │
+  ├─ App-Container mit zufälligem Host-Port
+  ├─ MariaDB-Container mit eigenem Datenverzeichnis
+  └─ eigene Dateien unter /var/lib/bestellportal-pr-<ID>
+  │
+  ▼
+portal-preview-router (Bun, systemd-Timer)
+  ├─ findet den veröffentlichten Port
+  ├─ trägt pr-<ID> → Port in die nginx-Map ein
+  ├─ stellt per certbot --webroot ein HTTP-01-Zertifikat aus
+  └─ schreibt einen nginx-443-Server-Block
+  │
+  ▼
+https://pr-<ID>.servicetest.richard-fischer.de
 ```
-
-Beim Schließen oder Mergen des Pull Requests entfernt Coolify die Preview-Container. Der Router
-nimmt den Port aus der nginx-Map, sobald der Container nicht mehr läuft. Die Host-Verzeichnisse
-`db-pr-<ID>` und `bestellportal-pr-<ID>` werden nach einer Karenzzeit von 60 Minuten entfernt
-(`PREVIEW_CLEANUP_AFTER_MIN`).
-
-## URL und Login
-
-| | |
-|---|---|
-| URL | `http://pr-<PR-ID>.servicetest.richard-fischer.de` (HTTPS folgt mit dem Wildcard-Zertifikat) |
-| Benutzer | `preview-admin` |
-| Passwort | Coolify-Env `PREVIEW_ADMIN_PASSWORD` (Scope „Preview“) |
-| Datenbank | eigene MariaDB, Schema beim ersten Start angelegt |
-| Dateien | eigenes, leeres Verzeichnis |
-
-Die Preview ist **HTTP**, nicht HTTPS. Ein Wildcard-Zertifikat für
-`*.servicetest.richard-fischer.de` ist noch offen. Deshalb ist `COOKIE_SECURE=false` nur für
-Previews gesetzt.
-
-## Isolierung
-
-| Ressource | Pfad / Wert |
-|---|---|
-| DB-Daten | `/srv/fischer-portal-stack/db-pr-<PR-ID>` |
-| Dateien | `/var/lib/bestellportal-pr-<PR-ID>` |
-| DB-Init | `/srv/fischer-portal-stack/db-init-pr-<PR-ID>` (leer; Schema kommt vom Entrypoint) |
-| App-Port | `127.0.0.1:<zufälliger Port>` |
-| Compose-Netz | `unybh02lltjm3wfy6eig3bh0-<PR-ID>` |
-
-Der Entrypoint führt bei `PREVIEW_SEED=true` aus:
-
-1. Warten auf die Preview-Datenbank.
-2. `sql/schema.sql` einspielen, falls die DB leer ist.
-3. `lager`/`filialen`-Minimaldatensatz für `aach` anlegen.
-4. Benutzer `preview-admin` mit `PREVIEW_ADMIN_PASSWORD` anlegen (Admin, Filialkontext, kein 2FA).
 
 ## Komponenten
 
-| Komponente | Ort |
+| Komponente | Ort / Aufgabe |
 |---|---|
-| Router-Skript | `/usr/local/sbin/portal-preview-router` |
-| Router-Unit | `portal-preview-router.service` + `.timer` (alle 10 s) |
+| Gitea-Hook | Repo-Hook 5, Events `push` + `pull_request` |
+| Coolify | App `Fischer Portal (Git)`, Preview-Deployments aktiviert |
+| Preview-Compose | `docker-compose.yml`, zufälliger Loopback-Port (`127.0.0.1::80`) |
+| Preview-DB | MariaDB im Compose-Stack, Schema wird beim Start angelegt |
+| Preview-Seed | `PREVIEW_SEED=auto` erkennt `SERVICE_NAME_APP=app-pr-<ID>` |
+| TLS-Controller | `/opt/portal-preview/preview-router.ts` (Bun) |
+| Certbot | `/usr/bin/certbot certonly --webroot -w /var/www/hub` |
 | nginx-Map | `/etc/nginx/conf.d/portal-preview-ports.map` |
-| nginx-Vhost | `/etc/nginx/sites-available/preview` |
-| Coolify-Env (Preview) | `APP_PORTS=127.0.0.1::80`, `COOKIE_SECURE=false`, `PREVIEW_SEED=true`, `PREVIEW_ADMIN_PASSWORD` |
-| Coolify-Env (Haupt-App) | `APP_PORTS=127.0.0.1:8088:80`, `COOKIE_SECURE=true`, `PREVIEW_SEED=false` |
+| nginx-Vhost | `/etc/nginx/sites-available/preview` (80 → HTTPS, ACME) |
+| Per-Preview-TLS | `/etc/nginx/sites-available/preview-<ID>` (vom Controller erzeugt) |
+| Zertifikate | `/etc/letsencrypt/live/pr-<ID>.servicetest.richard-fischer.de/` |
+| Timer | `portal-preview-router.timer`, alle 10 s |
 
-Der Router liest laufende Container mit dem Label `coolify.pullRequestId`, ermittelt den
-veröffentlichten Port von `80/tcp` und schreibt daraus die nginx-Map. Nur bei Änderungen wird
-nginx neu geladen.
+## Datenisolation
+
+| Ressource | Pfad / Wert |
+|---|---|
+| DB-Daten | `/srv/fischer-portal-stack/db-pr-<ID>` |
+| Dateien | `/var/lib/bestellportal-pr-<ID>` |
+| Compose-Netz | `unybh02lltjm3wfy6eig3bh0-<ID>` |
+| App-Port | zufälliger Port auf `127.0.0.1` |
+| Admin-Login | `preview-admin` |
+| Admin-Passwort | Coolify-Env `PREVIEW_ADMIN_PASSWORD` (Scope Preview) |
+
+Beim ersten Start führt der Entrypoint aus:
+
+1. Warten auf die Preview-Datenbank.
+2. `sql/schema.sql` einspielen, falls die DB leer ist.
+3. Minimalen `lager`/`filialen`-Datensatz für `aach` anlegen.
+4. `preview-admin` mit dem Passwort aus `PREVIEW_ADMIN_PASSWORD` anlegen.
+
+Es werden **keine Produktionsdaten** kopiert.
+
+## Zertifikate: HTTP-01 pro Preview
+
+Es gibt **kein Wildcard-Zertifikat**. Jede Preview bekommt ein eigenes Let's-Encrypt-Zertifikat für
+den exakten Namen `pr-<ID>.servicetest.richard-fischer.de`:
+
+```bash
+certbot certonly --webroot -w /var/www/hub \
+  --cert-name pr-<ID>.servicetest.richard-fischer.de \
+  -d pr-<ID>.servicetest.richard-fischer.de \
+  --non-interactive --agree-tos --keep-until-expiring
+```
+
+Der Host-nginx beantwortet `/.well-known/acme-challenge/` für alle `pr-*`-Namen über den
+Wildcard-DNS-Record. Deshalb ist **kein Netcup-API-Zugang** nötig.
+
+Vorteile:
+
+- kein DNS-API-Zugang,
+- keine Wildcard-Kosten,
+- jedes Preview-Zertifikat ist exakt auf seinen Hostnamen beschränkt.
+
+Grenzen:
+
+- ein Zertifikat pro Preview,
+- Let's Encrypt limitiert neue Zertifikate auf ca. **50 pro registrierter Domain und Woche**,
+- Ausstellung dauert nach dem Container-Start etwa 10–60 Sekunden,
+- langlebige PRs brauchen eine normale Zertifikatserneuerung (der System-Certbot übernimmt das,
+  solange die Preview-Datei existiert),
+- Zertifikate erscheinen in Certificate Transparency.
+
+## Bekanntes Problem: Coolify-Preview-Job
+
+Beim Test mit PR #6 wurde die `ApplicationPreview` angelegt und der Preview-Compose-Stack
+funktionierte manuell (App + DB healthy, HTTPS 200, Login möglich). Der **Coolify-Deployment-Job**
+selbst brach jedoch vor dem Start der Preview-Container ab:
+
+- die Preview-Container wurden nicht erzeugt,
+- das Preview-Netz wurde nicht angelegt,
+- die Coolify-Deployment-Logs waren vollständig redigiert (`<REDACTED>`).
+
+Manuell gestartet mit dem von Coolify erzeugten Compose funktionierte derselbe Stack. Damit ist der
+HTTP-01-TLS-Teil verifiziert; offen ist der Coolify-Preview-Deployment-Schritt für diese
+zustandsbehaftete Compose-App. Bis zur Klärung werden keine automatischen Previews erzeugt.
+
+## Tests
+
+Der TLS-Controller ist mit Bun-Unit-Tests abgedeckt:
+
+```bash
+bun test tests/preview
+```
+
+Getestet werden:
+
+- neue Preview ohne Zertifikat → certbot-Aufruf, Map, TLS-Config, nginx-Reload,
+- vorhandenes Zertifikat → keine erneute Ausstellung,
+- veraltete Preview → Zertifikat/Config/State werden entfernt,
+- certbot-Fehler → keine TLS-Config,
+- Haupt-App-Port → eigener nginx-Map-Eintrag.
 
 ## Prüfen
 
 ```bash
-# Preview öffentlich
-curl -sS -o /dev/null -w '%{http_code}\n' http://pr-<ID>.servicetest.richard-fischer.de/
+# HTTPS und Zertifikat
+curl -sS -o /dev/null -w '%{http_code}\n' https://pr-<ID>.servicetest.richard-fischer.de/
+openssl s_client -servername pr-<ID>.servicetest.richard-fischer.de \
+  -connect pr-<ID>.servicetest.richard-fischer.de:443 </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -ext subjectAltName -dates
 
 # Container und Port
 sudo docker ps --filter label=coolify.pullRequestId=<ID> \
   --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
 
-# Router-Map
+# Controller
 sudo cat /etc/nginx/conf.d/portal-preview-ports.map
 sudo systemctl status portal-preview-router.timer --no-pager
+sudo journalctl -u portal-preview-router.service -n 50 --no-pager
 
-# Preview-Datenbank
-DB=$(sudo docker ps -q --filter label=coolify.pullRequestId=<ID> \
-  --filter label=com.docker.compose.service=db-pr-<ID>)
-sudo docker exec "$DB" sh -c \
-  'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -N bestellportal -e "SHOW TABLES"' | wc -l
+# Zertifikat
+sudo certbot certificates | grep -A3 'pr-<ID>'
 ```
+
+## Aufräumen
+
+- PR schließen/mergen → Coolify entfernt die Preview-Container.
+- Router entfernt den Port aus der nginx-Map.
+- Nach 15 Minuten ohne Container entfernt der Controller TLS-Config und Zertifikat.
+- Nach 60 Minuten entfernt er die Datenverzeichnisse.
 
 ## Fehlerbilder
 
 | Symptom | Prüfen |
 |---|---|
-| `503` auf der Preview-URL | Läuft der Preview-Container? Steht die Domain in der Router-Map? |
-| `502` | App-Container gesund? `docker logs app-…-pr-<ID>`; Seed-Log prüfen |
-| Login schlägt fehl | `PREVIEW_ADMIN_PASSWORD` im Preview-Scope gesetzt? `preview-admin` in der Preview-DB? |
-| Preview bleibt nach PR-Ende | Coolify-Preview-Status und Container prüfen; ggf. Preview in Coolify löschen |
-| Router aktualisiert nicht | `journalctl -u portal-preview-router`; Docker-Label `coolify.pullRequestId` prüfen |
+| `503` auf der Preview-URL | Container läuft? Steht die Domain in der nginx-Map? |
+| `502` | App-Container gesund? Seed-Log prüfen |
+| TLS-Fehler / unbekannter Name | Per-Preview-TLS-Config und Zertifikat vorhanden? |
+| Login schlägt fehl | `PREVIEW_ADMIN_PASSWORD` im Preview-Scope gesetzt? |
+| Kein Zertifikat | `journalctl -u portal-preview-router`; DNS und Port 80 prüfen |
+| Rate Limit | Zu viele neue Previews in einer Woche; ältere PRs schließen |
 
 ## Grenzen
 
-- Vorschauen gibt es für Pull Requests nach **`develop`**. Pull Requests nach `main` sind
-  Release-PRs; der Stand wurde bereits auf TEST geprüft.
-- Previews sind **HTTP** und enthalten ausschließlich Testdaten. Keine echten Kunden- oder
-  Produktionsdaten in einer Preview erfassen. Das Wildcard-TLS-Zertifikat ist unter
-  [Wildcard-TLS für servicetest](wildcard-tls) vorbereitet.
-- Die Preview-Datenbank wird beim ersten Start neu aufgebaut; Änderungen in einer Preview sind
-  wegwerfbar.
+- Automatische Previews sind aktuell durch den Coolify-Preview-Job blockiert (siehe oben).
+- Previews gibt es für PRs nach `develop`. PRs nach `main` sind Release-PRs und nutzen den bereits
+  auf TEST geprüften Stand.
+- Preview-Daten sind wegwerfbar; keine echten Kunden- oder Produktionsdaten erfassen.
+
+## Verwandte Seiten
+
+- [Produktion (PROD)](production)
+- [Datenhaltung & Datenfluss](data-storage)
+- [Kommandos & Zugänge](cheatsheet)
+- [Wildcard-TLS (Alternative, nicht verwendet)](wildcard-tls)

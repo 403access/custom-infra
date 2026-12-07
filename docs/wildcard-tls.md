@@ -1,7 +1,7 @@
 # Wildcard TLS for servicetest
 
-Status: **DNS wildcard exists, TLS wildcard not yet issued.** PR previews currently use HTTP.
-Issuance requires Netcup DNS API credentials in `/root/.netcup-api` (mode `0600`) on TEST.
+Status: **not used.** The project selected per-preview HTTP-01 certificates instead
+(no wildcard, no Netcup API). This page is kept as an alternative.
 
 Goal: a single Let's Encrypt certificate for
 

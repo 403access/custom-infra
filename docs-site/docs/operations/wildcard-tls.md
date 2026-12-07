@@ -7,9 +7,9 @@ description: "DNS-01-Wildcard-Zertifikat für servicetest.richard-fischer.de und
 # Wildcard-TLS für servicetest
 
 :::info Status
-Der DNS-Wildcard-Record `*.servicetest.richard-fischer.de` existiert bereits. Das
-**Wildcard-TLS-Zertifikat ist noch nicht ausgestellt**; die PR-Vorschauen laufen deshalb aktuell
-über HTTP. Voraussetzung ist der Netcup-API-Zugang in `/root/.netcup-api` (Modus `0600`).
+**Nicht verwendet.** Für PR-Vorschauen wurde die Variante mit einem eigenen HTTP-01-Zertifikat pro
+Preview gewählt; das Wildcard-Zertifikat ist nicht nötig. Diese Seite bleibt als Alternative
+dokumentiert.
 :::
 
 Ziel: ein einzelnes Let's-Encrypt-Zertifikat für

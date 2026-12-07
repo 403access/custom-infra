@@ -1,8 +1,8 @@
 [Unit]
-Description=Fischer Portal: PR preview routes for nginx
+Description=Fischer Portal: PR preview certificates and nginx routes
 After=docker.service nginx.service
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/portal-preview-router
+ExecStart=/usr/bin/flock -n /run/portal-preview-router.lock /root/.bun/bin/bun run /opt/portal-preview/preview-router.ts
