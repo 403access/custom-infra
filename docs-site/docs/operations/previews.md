@@ -7,10 +7,9 @@ description: "Automatische, isolierte Coolify-Preview-Deployments für Pull Requ
 # PR-Vorschauen (Coolify + HTTP-01)
 
 :::info Status
-Die Preview-Infrastruktur und der HTTP-01-TLS-Controller sind implementiert und mit einem manuell
-gestarteten Preview-Stack verifiziert. Der **Coolify-Preview-Job** für diese Compose-App schlägt
-aktuell jedoch vor dem Start der Container fehl (siehe „Bekanntes Problem“). Bis das behoben ist,
-werden PR-Vorschauen nicht automatisch erzeugt.
+Automatische Previews funktionieren: PR nach `develop` → Coolify-Preview → Container →
+HTTP-01-Zertifikat → `https://pr-<ID>.servicetest.richard-fischer.de`. Am 07.12.2026 mit PR #9
+vollständig geprüft: HTTPS 200, eigenes Zertifikat, Login und Aufräumen nach dem Schließen des PR.
 :::
 
 Ziel: Jeder Pull Request nach `develop` bekommt eine isolierte Vorschau unter
@@ -63,6 +62,7 @@ https://pr-<ID>.servicetest.richard-fischer.de
 | Per-Preview-TLS | `/etc/nginx/sites-available/preview-<ID>` (vom Controller erzeugt) |
 | Zertifikate | `/etc/letsencrypt/live/pr-<ID>.servicetest.richard-fischer.de/` |
 | Timer | `portal-preview-router.timer`, alle 10 s |
+| Coolify-Env-Cleanup | `clean-coolify-empty-env.sh`, Timer `coolify-empty-env-cleanup.timer` alle 30 s |
 
 ## Datenisolation
 
@@ -114,26 +114,44 @@ Grenzen:
   solange die Preview-Datei existiert),
 - Zertifikate erscheinen in Certificate Transparency.
 
-## Bekanntes Problem: Coolify-Preview-Job
+## Behobenes Problem: ungültige `SERVICE_NAME_DB`-Zeilen
 
-Beim Test mit PR #6 wurde die `ApplicationPreview` angelegt und der Preview-Compose-Stack
-funktionierte manuell (App + DB healthy, HTTPS 200, Login möglich). Der **Coolify-Deployment-Job**
-selbst brach jedoch vor dem Start der Preview-Container ab:
+Coolify 4.5.2 legt bei jedem Compose-Deploy zwei `SERVICE_NAME_DB`-Umgebungszeilen an, deren
+verschlüsselter Wert leer ist. Die Folge:
 
-- die Preview-Container wurden nicht erzeugt,
-- das Preview-Netz wurde nicht angelegt,
-- die Coolify-Deployment-Logs waren vollständig redigiert (`<REDACTED>`).
+- die Anwendungsseite antwortet mit HTTP 500 (`The payload is invalid`),
+- der Preview-Deploy bricht ab, bevor Container oder Netz entstehen,
+- die Deployment-Logs sind vollständig redigiert (`<REDACTED>`).
 
-Manuell gestartet mit dem von Coolify erzeugten Compose funktionierte derselbe Stack. Damit ist der
-HTTP-01-TLS-Teil verifiziert; offen ist der Coolify-Preview-Deployment-Schritt für diese
-zustandsbehaftete Compose-App. Bis zur Klärung werden keine automatischen Previews erzeugt.
+Der Fix ist ein idempotenter Aufräumjob, der die ungültigen Zeilen entfernt. Er löscht nur leere
+oder `SERVICE_NAME_*`-Zeilen mit ungültiger Verschlüsselung, verschlüsselt einfache Bool-Werte
+(`true`/`false`/`0`/`1`) nach und lässt alles andere unangetastet. Damit werden bei einer
+schlüsselbedingt unlesbaren Zeile keine echten Secrets entfernt.
+
+```bash
+sudo bash deploy/ops/clean-coolify-empty-env.sh
+sudo systemctl status coolify-empty-env-cleanup.timer --no-pager
+sudo journalctl -u coolify-empty-env-cleanup.service -n 20 --no-pager
+```
+
+Der Timer läuft alle 30 Sekunden. Beispiel-Log:
+
+```text
+coolify-empty-env: delete SERVICE_NAME_DB id=26 (empty or invalid)
+coolify-empty-env: deleted=2 repaired=0
+```
+
+Tritt die 500-Seite trotzdem auf, den Befehl einmal manuell ausführen und die Seite neu laden. Der
+Preview-Deploy kann danach erneut gestartet werden. Der Job ist auch für die Log-Redaktion relevant:
+Ohne die Bereinigung kann Coolify die Preview-Logs nicht mehr korrekt redigieren.
 
 ## Tests
 
-Der TLS-Controller ist mit Bun-Unit-Tests abgedeckt:
+Der TLS-Controller, der Coolify-Env-Cleanup und der Preview-Check sind mit Tests abgedeckt:
 
 ```bash
-bun test tests/preview
+bun test tests/preview tests/unit/ops.test.ts
+E2E=1 PREVIEW_PR=<ID> bun test tests/e2e/previews.test.ts
 ```
 
 Getestet werden:
@@ -142,11 +160,16 @@ Getestet werden:
 - vorhandenes Zertifikat → keine erneute Ausstellung,
 - veraltete Preview → Zertifikat/Config/State werden entfernt,
 - certbot-Fehler → keine TLS-Config,
-- Haupt-App-Port → eigener nginx-Map-Eintrag.
+- Haupt-App-Port → eigener nginx-Map-Eintrag,
+- Cleanup entfernt nur ungültige Env-Zeilen und repariert einfache Bool-Werte,
+- Preview-Check prüft HTTPS, Zertifikat, Container und nginx-Map.
 
 ## Prüfen
 
 ```bash
+# Alles auf einmal (auf dem TEST-Host)
+sudo bash deploy/ops/check-preview.sh <ID>
+
 # HTTPS und Zertifikat
 curl -sS -o /dev/null -w '%{http_code}\n' https://pr-<ID>.servicetest.richard-fischer.de/
 openssl s_client -servername pr-<ID>.servicetest.richard-fischer.de \
@@ -186,7 +209,8 @@ sudo certbot certificates | grep -A3 'pr-<ID>'
 
 ## Grenzen
 
-- Automatische Previews sind aktuell durch den Coolify-Preview-Job blockiert (siehe oben).
+- Previews brauchen einen erfolgreichen Coolify-Preview-Job; nach Coolify-Updates die
+  Cleanup-Logs und einen Test-PR prüfen.
 - `develop` und `main` bleiben unabhängig deployt: `develop` auf TEST, `main` auf PROD. Ein
   Preview- oder Develop-Merge ändert PROD nicht; ein Main-Merge ändert TEST nicht.
 - Previews gibt es für PRs nach `develop`. PRs nach `main` sind Release-PRs und nutzen den bereits

@@ -1,8 +1,8 @@
 # PR previews with per-preview HTTP-01 TLS
 
-Status: **implemented and manually verified; Coolify's preview deployment step is currently
-failing for this Compose app.** The preview stack itself (app + MariaDB + nginx + HTTPS) works when
-started manually with Coolify's generated compose.
+Status: **implemented and verified end to end.** Coolify creates the preview, the container runs,
+`portal-preview-router` issues the HTTP-01 certificate, and the preview is reachable over HTTPS.
+Verified on 2026-12-07 with PR #9, including login and cleanup after the PR was closed.
 
 Goal: every pull request to `develop` gets
 
@@ -82,13 +82,14 @@ No wildcard and no Netcup API are needed. Limitations:
 - long-lived PRs rely on the normal certbot renewal (the cert remains in `/etc/letsencrypt`),
 - certificate names appear in public Certificate Transparency logs.
 
-## Known issue: Coolify preview deployment
+## Resolved: Coolify preview deployment
 
-With PR #6, Coolify created the preview record and generated the compose file, but its deployment
-job failed before creating containers or the preview network. The deployment logs were fully
-redacted (`<REDACTED>`). Starting the same generated compose manually produced a healthy app + DB
-and a working HTTPS login. The HTTP-01 controller and TLS path are therefore verified; the
-Coolify-specific preview deployment step remains to be fixed.
+Coolify 4.5.2 created empty `SERVICE_NAME_DB` environment rows on Compose deploys. The invalid
+encrypted values caused an HTTP 500 on the application page and made the preview job fail before
+creating containers or the network. `deploy/ops/clean-coolify-empty-env.sh` removes those rows, and
+`coolify-empty-env-cleanup.timer` runs it every 30 seconds. The script only deletes empty or
+`SERVICE_NAME_*` rows with invalid payloads, repairs plain booleans and leaves unknown values
+untouched.
 
 ## Tests
 
@@ -107,6 +108,7 @@ The tests cover:
 ## Checks
 
 ```bash
+sudo bash deploy/ops/check-preview.sh <ID>
 curl -sS -o /dev/null -w '%{http_code}\n' https://pr-<ID>.servicetest.richard-fischer.de/
 openssl s_client -servername pr-<ID>.servicetest.richard-fischer.de \
   -connect pr-<ID>.servicetest.richard-fischer.de:443 </dev/null 2>/dev/null \

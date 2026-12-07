@@ -23,7 +23,7 @@ Pre-Deploy-Dump; ein Code-Rollback stellt keine Daten zurück.
 Feature-Branch
   │ Pull Request nach develop
   ▼
-Coolify-Preview  (geplant; aktuell durch den Coolify-Preview-Job blockiert)
+Coolify-Preview  (automatisch, eigenes HTTP-01-Zertifikat)
   │ PR wird nach develop gemergt
   ▼
 develop  → Gitea-Push → Coolify → https://servicetest.richard-fischer.de
@@ -178,9 +178,10 @@ Der Trigger hängt am Gitea-Repo `Richard-Fischer/fischer-portal`. Ein Merge im 
 ## Pull Requests und Vorschauen
 
 Pull Requests nach `develop` erzeugen automatisch eine isolierte Coolify-Preview unter
-`http://pr-<ID>.servicetest.richard-fischer.de`. Die Preview erhält einen zufälligen Host-Port,
+`https://pr-<ID>.servicetest.richard-fischer.de`. Die Preview erhält einen zufälligen Host-Port,
 eine eigene Datenbank und ein eigenes Dateiverzeichnis; der Host-nginx routet die Domain über
-`portal-preview-router`. Details: [PR-Vorschauen](../operations/previews).
+`portal-preview-router` und stellt pro Preview ein HTTP-01-Zertifikat aus.
+Details: [PR-Vorschauen](../operations/previews).
 
 Pull Requests nach `main` sind Release-PRs. Sie erhalten keine zusätzliche Preview, weil derselbe
 Stand bereits über `develop` auf TEST läuft.

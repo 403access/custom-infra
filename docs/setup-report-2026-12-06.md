@@ -335,6 +335,11 @@ the same compose would collide with the running instance. PR previews need a sep
 preview app (its own port/domain, seeded DB and proxy/routing) — that is a separate design, not an
 automatic consequence of this migration.
 
+> **Update 2026-12-07:** previews are now implemented and working. The Compose app uses random
+> loopback ports and per-PR data directories, `portal-preview-router` issues one HTTP-01 certificate
+> per preview, and the Coolify preview job was unblocked by cleaning invalid `SERVICE_NAME_DB`
+> environment rows. See [PR previews](docs-site/docs/operations/previews.md).
+
 ### Rollback to the old host deployment
 
 The old code and data were not deleted. To go back temporarily:

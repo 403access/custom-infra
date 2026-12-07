@@ -32,14 +32,11 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
   Zertifikate/Daten nach PR-Ende auf. Tests: `bun test tests/preview`. Doku:
   [`docs-site/docs/operations/previews.md`](../../docs-site/docs/operations/previews.md) und
   [`docs/preview-http01.md`](../preview-http01.md).
-- [ ] **Coolify-Preview-Deployment reparieren:** Der Coolify-Preview-Job für die Compose-App
-  bricht vor dem Start der Container ab (kein Netz, keine Container, Logs redigiert). Der
-  Preview-Stack und HTTPS funktionieren manuell mit dem von Coolify erzeugten Compose. Ohne Fix
-  werden keine automatischen PR-Previews erzeugt.
-- [ ] **PRs nach `main`:** Vorschauen werden für PRs nach `develop` vorgesehen. Release-PRs
-  nach `main` nutzen den bereits auf TEST geprüften Stand. Falls auch für `main`-PRs eine eigene
-  Preview gewünscht ist, eine zweite Preview-App oder einen separaten Router-Pfad planen.
-- [ ] **PRs nach `main`:** Vorschauen werden aktuell für PRs nach `develop` erzeugt. Release-PRs
+- [x] **Coolify-Preview-Deployment repariert:** Ursache waren ungültige `SERVICE_NAME_DB`-Zeilen
+  in Coolify 4.5.2 (HTTP 500, Abbruch vor dem Container-Start, redigierte Logs). Der Timer
+  `coolify-empty-env-cleanup.timer` bereinigt sie alle 30 Sekunden. Am 07.12.2026 mit PR #9
+  vollständig geprüft: automatische Preview, HTTPS 200, eigenes Zertifikat, Login und Cleanup.
+- [ ] **PRs nach `main`:** Vorschauen werden für PRs nach `develop` erzeugt. Release-PRs
   nach `main` nutzen den bereits auf TEST geprüften Stand. Falls auch für `main`-PRs eine eigene
   Preview gewünscht ist, eine zweite Preview-App oder einen separaten Router-Pfad planen.
 - [ ] Alte Coolify-Compose-Service (`khn9…`) löschen, sobald der Rollback-Pfad nicht mehr benötigt
@@ -144,5 +141,5 @@ Statusbericht mit Screenshots:
 - Backups liegen offsite und ein Restore ist getestet.
 - Die Uptime-Kuma-Monitore sind grün und ein Testalarm kommt per Mail an.
 - Der Security-Check läuft ohne WARN (oder verbleibende Ports sind bewusst dokumentiert).
-- PR-Vorschauen sind für `develop` vorgesehen; der Coolify-Preview-Job ist noch blockiert. Wildcard-TLS ist nicht nötig (HTTP-01 gewählt).
+- PR-Vorschauen funktionieren für `develop` (Coolify-Preview, HTTP-01 pro Preview). Wildcard-TLS ist nicht nötig.
 - PROD ist mit einem eigenen, freigegebenen Lauf migriert und verifiziert.

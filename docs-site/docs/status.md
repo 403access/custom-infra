@@ -111,7 +111,8 @@ Die maßgebliche, detaillierte Checkliste steht in
 - [ ] Testalarm bei Deploy-/Receiver-Fehler an denselben Mail-Kanal senden.
 - [ ] Uptime-Kuma-Monitore für MariaDB und den Rechnungsdienst (`:8090/status`) ergänzen.
 - [ ] Rollback-Fenster terminieren (Enddatum und Verantwortlichen festlegen).
-- [ ] PR-Vorschauen entscheiden oder eine separate, zustandslose Preview-App planen.
+- [x] PR-Vorschauen sind aktiv: PR nach `develop` → Coolify-Preview mit eigenem HTTP-01-Zertifikat;
+      am 07.12.2026 mit PR #9 inklusive Login und Aufräumen geprüft.
 - [ ] Entscheiden, ob `bestellung.richard-fischer.de` dauerhaft nur der 301 bleibt.
 
 ## Berichte und Quellen

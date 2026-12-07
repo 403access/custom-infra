@@ -47,7 +47,7 @@ Erledigt am 07.12.2026: Wildcard-DNS `*.servicetest…` und TLS für `gitea.`, `
 4. Security-Check-Warnungen beheben: öffentliche Admin-Ports `2222/3000/3001/8000` sowie
    `6001/6002/8088/8099` einschränken oder bewusst dokumentieren.
 5. PROD-Reboot und DB-Migrationsprozess testen.
-6. PR-Vorschauen entscheiden bzw. eine separate, zustandslose Preview-App planen.
+6. PR-Vorschauen sind aktiv (Coolify-Preview + HTTP-01); nach Coolify-Updates Test-PR fahren.
 7. 2FA in Coolify/Gitea aktivieren, Secrets im Passwortmanager ablegen und Rollback-Fenster
    terminieren.
 
