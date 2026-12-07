@@ -175,3 +175,8 @@ Erwartet: 200, 301 auf `/bestellung/`, zwei `healthy`-Container, 78 Tabellen.
 Siehe [`docs/roadmap/07-open-items.md`](https://github.com/403access/custom-infra/blob/main/docs/roadmap/07-open-items.md).
 Kurz: echter Login-/Rechnungstest auf PROD, Offsite-Backup und Restore-Test, Rotationsplan für
 Gitea-Token und Webhook-Secret, Altlasten nach dem Rollback-Fenster entfernen.
+
+## Kommandos
+
+Eine Sammlung der geprüften Betriebs-, Debug- und Prüfkommandos steht unter
+[Kommandos & Zugänge](cheatsheet).

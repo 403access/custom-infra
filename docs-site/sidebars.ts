@@ -32,6 +32,7 @@ const sidebars: SidebarsConfig = {
         "operations/security",
         "operations/host-changes",
         "operations/production",
+        "operations/cheatsheet",
         "operations/verification",
         "operations/troubleshooting",
       ],
