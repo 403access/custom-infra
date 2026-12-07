@@ -44,7 +44,10 @@ version **1.31.0**. TEST tracks `develop` and is at `ae30ccd`. PROD tracks `main
 
 ## 3. Screenshots
 
-All screenshots taken on 2026-12-07 around 01:47 CET with headless Chrome at 1440×900.
+All screenshots taken on 2026-12-07 around 01:47–02:00 CET with headless Chrome at 1440×900.
+The TEST services (Gitea, Coolify, Uptime Kuma) were captured through an SSH tunnel; the reusable
+capture code and setup notes are in
+[`docs/reports/2026-12-07-prod/`](2026-12-07-prod/README.md).
 
 ### 3.1 PROD login page
 
@@ -66,6 +69,33 @@ returns **200** and renders the login page for anonymous visitors.
 environment separation.
 
 ![TEST login](2026-12-07-prod/screenshots/03-test-login.png)
+
+### 3.4 Gitea – production source repository
+
+Gitea is reachable on TEST through an SSH tunnel (`127.0.0.1:13000`). The screenshot shows
+`platform-admin/fischer-portal` on `main` at `493d35b`, with 10 commits, 2 branches and the migrated
+release 1.31.0 source.
+
+![Gitea repository](2026-12-07-prod/screenshots/06-service-gitea.png)
+
+### 3.5 Coolify – platform dashboard
+
+Coolify 4.5.2 shows the `Platform` project and the `localhost` server. The recent deployments for
+`Fischer Portal (Git)` are all green. The dashboard also shows **“No notifications enabled”**.
+
+The UI still opened the one-time welcome wizard even though the project exists; the capture script
+clicked **Skip setup** to reach the dashboard. That only dismisses the wizard, it does not change the
+project or its deployments.
+
+![Coolify dashboard](2026-12-07-prod/screenshots/07-service-coolify.png)
+
+### 3.6 Uptime Kuma – current monitor state
+
+The Uptime Kuma dashboard shows the monitoring gap directly: **Gitea** and **Coolify** are offline
+with `ECONNREFUSED 127.0.0.1:3000/8000`, only `Coolify realtime` is online, and there is no PROD
+monitor in the list. This is the evidence for the monitoring item in section 9.
+
+![Uptime Kuma dashboard](2026-12-07-prod/screenshots/08-service-uptime-kuma.png)
 
 ---
 
@@ -209,7 +239,7 @@ The exact commands are in
 | 1 | **Real login and end-to-end portal test on PROD** | Only the anonymous login page was verified. Documents, personal area and permissions are untested on the live stack. | Have a real user log in and walk through the normal workflow. Do not create destructive test data in live PROD. |
 | 2 | **Real invoice test (ZUGFeRD/X-Rechnung)** | The invoice service answers on `:8090`, but no real document has been generated on the new stack. | Generate one approved real invoice, check the PDF/XML and archive path, then remove only if the business allows it. Alternatively repeat in the staging copy. |
 | 3 | **Offsite backup + restore test** | All backups currently live on the same host. A host loss loses production and its backups. | Configure `BACKUP_REMOTE`/restic/rclone, copy at least the daily DB dump and file archives, then restore the DB and files into an empty environment and verify login. |
-| 4 | **Monitoring is partially broken** | Uptime Kuma currently reports Gitea and Coolify as **down** (`ECONNREFUSED 127.0.0.1:3000/8000` from inside the container), and **no notification channel exists**. PROD has no monitor at all. | Fix the two monitor URLs to `http://172.20.3.1:3000/api/healthz` and `http://172.20.3.1:8000/api/health`; add `https://service.richard-fischer.de/`; configure email alerts; send a test alert. |
+| 4 | **Monitoring is partially broken** | Uptime Kuma currently reports Gitea and Coolify as **down** (`ECONNREFUSED 127.0.0.1:3000/8000` from inside the container; see screenshot 08), Coolify itself shows **“No notifications enabled”**, and **no notification channel exists**. PROD has no monitor at all. | Fix the two monitor URLs to `http://172.20.3.1:3000/api/healthz` and `http://172.20.3.1:8000/api/health`; add `https://service.richard-fischer.de/`; configure email alerts; send a test alert. |
 | 5 | **PROD reboot test** | The design relies on Docker + `restart: unless-stopped` + enabled nginx. This has not been exercised on the real host. | In a maintenance window, reboot PROD and verify containers, timers, nginx and public 200 afterwards. |
 | 6 | **Database migration process** | The deploy path only restarts the app. The release tree contains `sql/schema.sql` but no obvious automated migration step. A future schema change could break PROD silently. | Document and test how schema changes are applied (pre-deploy dump, migration script, verification, rollback). Add it to the deploy script or a release checklist. |
 | 7 | **Back up and rotate secrets** | `live.env` and `/etc/fischer-prod-deploy.env` exist only on the hosts; the Gitea read token and webhook secret have no rotation plan. | Store both env files in the password manager, define a rotation interval, rotate the Gitea token and webhook secret once as a drill. |
@@ -262,6 +292,7 @@ A full rollback is possible but requires copying post-cutover database writes ba
 | Compose / nginx / receiver templates | `deploy/prod/` |
 | This report | `docs/reports/2026-12-07-prod-status.md` |
 | Screenshots | `docs/reports/2026-12-07-prod/screenshots/` |
+| Screenshot capture code | `docs/reports/2026-12-07-prod/capture-service-screenshots.mjs` + wrapper + README |
 
 Relevant commits:
 

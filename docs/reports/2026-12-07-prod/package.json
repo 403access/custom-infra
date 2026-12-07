@@ -1,0 +1,9 @@
+{
+  "name": "fischer-service-screenshots",
+  "private": true,
+  "type": "module",
+  "description": "Capture authenticated TEST service screenshots for the PROD status report.",
+  "dependencies": {
+    "playwright": "^1.65.2"
+  }
+}
