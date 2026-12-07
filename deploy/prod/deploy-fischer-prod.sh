@@ -74,16 +74,10 @@ docker save "$TAG" | gzip -1 | ssh_prod "sudo -n docker load"
 echo "== deploy =="
 ssh_prod "sudo -n docker tag '$TAG' '$APP_IMAGE' && sudo -n docker compose -p fischer-portal-prod -f '$PROD_COMPOSE' --env-file '$PROD_ENV' up -d --no-deps app"
 
-ok=0
-for _ in $(seq 1 60); do
-  if ssh_prod "curl -fsS --max-time 5 http://127.0.0.1:${APP_PORT}/ >/dev/null"; then
-    ok=1
-    break
-  fi
-  sleep 2
-done
-
-if (( ok == 1 )); then
+# Keep the health check inside one SSH session. Opening a new SSH connection
+# every two seconds can trip MaxStartups/fail2ban on busy deploys.
+HEALTH_CMD="for i in \$(seq 1 60); do curl -fsS --max-time 5 http://127.0.0.1:${APP_PORT}/ >/dev/null && exit 0; sleep 2; done; exit 1"
+if ssh_prod "$HEALTH_CMD"; then
   echo "deploy ok: $TAG"
   exit 0
 fi
