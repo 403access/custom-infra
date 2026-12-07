@@ -49,6 +49,52 @@ flowchart TB
 Die App-Container laufen mit `restart: unless-stopped`; Docker und nginx sind enabled. Ein Reboot
 startet das Portal ohne manuelle Schritte.
 
+## DNS und `bestellung`-Alias
+
+`service.richard-fischer.de` und `bestellung.richard-fischer.de` sind **zwei eigene A-Records** in
+der Netcup-Zone (`root-dns.netcup.net`), beide auf `159.195.210.155`:
+
+| Name | Typ | Ziel | TTL |
+|---|---|---|---|
+| `service.richard-fischer.de` | A | `159.195.210.155` | 86400 |
+| `bestellung.richard-fischer.de` | A | `159.195.210.155` | 86400 |
+| `*.richard-fischer.de` | A | `202.61.233.63` | 86400 |
+
+Der Wildcard-Record zeigt auf den anderen Webhost (`202.61.233.63`). Der Alias funktioniert nur,
+weil `bestellung` als **expliziter A-Record** den Wildcard überstimmt. Es ist **kein CNAME**.
+
+Das TLS-Zertifikat liegt unter `/etc/letsencrypt/live/bestellung.richard-fischer.de/`:
+`CN=bestellung.richard-fischer.de`, SAN `bestellung.richard-fischer.de` und
+`service.richard-fischer.de`, gültig 18.11.2026–16.02.2027. Beide Namen nutzen dasselbe Zertifikat.
+
+nginx (`/etc/nginx/sites-enabled/portal`) macht daraus drei Stufen:
+
+1. Port 80 für beide Namen → `301 https://$host$request_uri`
+2. Port 443 `service.richard-fischer.de` → `proxy_pass http://127.0.0.1:8088`
+3. Port 443 `bestellung.richard-fischer.de` → `301 https://service.richard-fischer.de/bestellung/`
+
+Redirect-Kette:
+
+```text
+http://bestellung.richard-fischer.de/          → 301 https://bestellung.richard-fischer.de/
+https://bestellung.richard-fischer.de/         → 301 https://service.richard-fischer.de/bestellung/
+https://service.richard-fischer.de/bestellung/ → 200
+```
+
+Prüfen:
+
+```bash
+dig +short bestellung.richard-fischer.de A
+dig +short random-test-98765.richard-fischer.de A   # zeigt das Wildcard-Ziel 202.61.233.63
+echo | openssl s_client -connect bestellung.richard-fischer.de:443 \
+  -servername bestellung.richard-fischer.de 2>/dev/null \
+  | openssl x509 -noout -subject -ext subjectAltName
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://bestellung.richard-fischer.de/
+```
+
+Wichtig: Die Records haben 24 h TTL. Soll `bestellung` auf einen anderen Host zeigen, muss der
+explizite A-Record geändert werden – der Wildcard greift dafür nicht.
+
 ## Deploy: Push auf `main`
 
 1. Push auf `main` im Gitea-Repo `platform-admin/fischer-portal`.
