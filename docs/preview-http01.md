@@ -91,6 +91,14 @@ creating containers or the network. `deploy/ops/clean-coolify-empty-env.sh` remo
 `SERVICE_NAME_*` rows with invalid payloads, repairs plain booleans and leaves unknown values
 untouched.
 
+```bash
+sudo install -m 755 deploy/ops/clean-coolify-empty-env.sh /usr/local/sbin/clean-coolify-empty-env
+sudo install -m 644 deploy/systemd/coolify-empty-env-cleanup.service /etc/systemd/system/
+sudo install -m 644 deploy/systemd/coolify-empty-env-cleanup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now coolify-empty-env-cleanup.timer
+```
+
 ## Tests
 
 ```bash

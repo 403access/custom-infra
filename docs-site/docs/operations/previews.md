@@ -134,6 +134,16 @@ sudo systemctl status coolify-empty-env-cleanup.timer --no-pager
 sudo journalctl -u coolify-empty-env-cleanup.service -n 20 --no-pager
 ```
 
+Einmalig installieren (idempotent wiederholbar):
+
+```bash
+sudo install -m 755 deploy/ops/clean-coolify-empty-env.sh /usr/local/sbin/clean-coolify-empty-env
+sudo install -m 644 deploy/systemd/coolify-empty-env-cleanup.service /etc/systemd/system/
+sudo install -m 644 deploy/systemd/coolify-empty-env-cleanup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now coolify-empty-env-cleanup.timer
+```
+
 Der Timer läuft alle 30 Sekunden. Beispiel-Log:
 
 ```text
