@@ -1,6 +1,7 @@
 # 07 – Offene Punkte nach der Test-Migration
 
-Status: `[~]` in Arbeit.
+Status: `[~]` in Arbeit. PROD ist seit 07.12.2026 migriert; offen sind vor allem echte PROD-Tests,
+Offsite-Backup/Restore und Aufräumen nach dem Rollback-Fenster.
 
 Ziel: Von der verifizierten Test-Migration zu einem belastbaren Test- und PROD-Betrieb. Diese Liste
 ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docusaurus-Doku.
@@ -21,8 +22,8 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 - [ ] Login mit einem echten Benutzer testen; Dokumente, Personalbereich und Rechnungen prüfen.
 - [ ] Eine echte Rechnungserzeugung inkl. ZUGFeRD/X-Rechnung testen (der Dienst-Status ist grün, ein
   echter Beleg fehlt noch).
-- [ ] Push-to-Deploy-Regression bestätigen: kleiner Commit auf `main` → Coolify baut/deployt →
-  öffentliche Seite 200 (bereits dreimal verifiziert).
+- [x] Push-to-Deploy bestätigen: `develop` → Coolify/TEST und `main` → Receiver/PROD, jeweils mit
+  öffentlicher 200-Verifikation (PROD-Pipeline am 07.12.2026 viermal geprüft).
 - [ ] **PR-Vorschauen entscheiden:** Der Gitea-Hook sendet `pull_request`-Events, aber Vorschauen
   sind für die zustandsbehaftete Compose-App deaktiviert. Für echte Vorschauen eine separate,
   zustandslose Preview-App mit eigenem Port/Domain, Seed-Datenbank und Routing bauen.
@@ -44,13 +45,34 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 
 ## 7.4 PROD-Rollout
 
-- [ ] Schriftliche Freigabe für PROD einholen.
-- [ ] Frisches Backup auf PROD anlegen (DB, Dateien, Konfiguration).
-- [ ] DNS/TLS für PROD vorbereiten (eigene Zone/Records; Wildcard oder explizit).
-- [ ] Portal als Git-App auf PROD aufsetzen (Gitea-Repo, Coolify-App, DB, Datenübernahme).
-- [ ] Plattform (Gitea/Coolify/Kuma) wie auf TEST verifizieren.
-- [ ] Verifikation, Monitoring und Rollback dokumentieren.
-- [ ] Setup-Report für PROD ergänzen.
+- [x] Schriftliche Freigabe für PROD einholen.
+- [x] Frisches Backup auf PROD anlegen (DB, Dateien, Konfiguration) –
+  `/root/fischer-pre-prod-infra-20261207-005211`, Checksummen verifiziert.
+- [x] DNS/TLS für PROD vorbereiten – `service.richard-fischer.de` und
+  `bestellung.richard-fischer.de` nutzen das bestehende Zertifikat (gültig bis 2027-02-16).
+- [x] Portal auf PROD als Docker-Compose-Stack aufsetzen (App + MariaDB, Datenübernahme,
+  Staging-Kopie auf `:8089`).
+- [x] Plattform auf PROD bewusst minimal halten: Host-nginx als Edge, kein Gitea/Coolify/Kuma/Sentry.
+- [x] Verifikation, Monitoring und Rollback dokumentieren –
+  [`docs-site/docs/operations/production.md`](../../docs-site/docs/operations/production.md).
+- [x] Setup-Report für PROD ergänzen – [`docs/setup-report-2026-12-07-prod.md`](../setup-report-2026-12-07-prod.md).
+- [x] TEST→PROD-Pipeline installieren und viermal verifizieren (`main`-Push → Build → Transfer →
+  Compose-Restart → öffentlich 200).
+
+## 7.5 Nach dem PROD-Cutover
+
+- [ ] Login mit einem echten PROD-Benutzer testen; Dokumente, Personalbereich und Rechnungen prüfen.
+- [ ] Eine echte Rechnung inkl. ZUGFeRD/X-Rechnung auf PROD erzeugen und archivieren.
+- [ ] Offsite-Backup für PROD konfigurieren (`BACKUP_REMOTE`) und einen vollständigen Restore in
+  einer leeren Umgebung testen.
+- [ ] Gitea-Read-Token und Webhook-Secret in einen Rotationsplan aufnehmen.
+- [ ] Rollback-Fenster schließen: Staging-Daten (`/srv/fischer-portal-prod/staging-*`), alte
+  Host-Releases und den deaktivierten `bestellportal`-Vhost erst nach Freigabe entfernen.
+- [ ] Entscheiden, ob `bestellung.richard-fischer.de` dauerhaft nur der 301 bleibt oder einen
+  eigenen Vhost/Anwendungsteil bekommt.
+- [ ] Prüfen, ob die Status-Seite auf PROD alle Werte korrekt anzeigt (Dienste „im Container“,
+  Sicherungsläufe, Ordnergrößen).
+- [ ] Backup-Retention und Plattenverbrauch beobachten (`/var/backups/mariadb` wächst ~87 MB/Tag).
 
 ## Akzeptanzkriterien
 

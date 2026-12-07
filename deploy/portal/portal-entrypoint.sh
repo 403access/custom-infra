@@ -10,6 +10,7 @@ DB_NAME="${DB_NAME:-bestellportal}"
 DB_USER="${DB_USER:-bestellportal}"
 DB_PASSWORD="${DB_PASSWORD:-}"
 TESTSYSTEM="${TESTSYSTEM:-true}"
+COOKIE_SECURE="${COOKIE_SECURE:-true}"
 
 if [ -z "$DB_PASSWORD" ]; then
   echo "portal-entrypoint: DB_PASSWORD is required" >&2
@@ -20,6 +21,12 @@ if [ "$TESTSYSTEM" = "true" ]; then
   TESTSYSTEM_PHP=true
 else
   TESTSYSTEM_PHP=false
+fi
+
+if [ "$COOKIE_SECURE" = "true" ]; then
+  COOKIE_SECURE_PHP=true
+else
+  COOKIE_SECURE_PHP=false
 fi
 
 mkdir -p /var/lib/bestellportal/dokumente /var/lib/bestellportal/bilder \
@@ -44,7 +51,7 @@ return [
     'rechnung_dir'  => '/var/lib/bestellportal/rechnungen',
     'status_dir'    => '/var/lib/bestellportal/status',
     'rechnung_dienst' => 'http://127.0.0.1:8090',
-    'cookie_secure' => true,
+    'cookie_secure' => ${COOKIE_SECURE_PHP},
     'testsystem' => ${TESTSYSTEM_PHP},
 ];
 PHP

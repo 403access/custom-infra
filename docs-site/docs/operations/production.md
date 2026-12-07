@@ -1,0 +1,177 @@
+---
+sidebar_position: 9
+title: Produktion (PROD)
+---
+
+# Produktion (PROD)
+
+Dieses Runbook beschreibt den produktiven Fischer-Portal-Betrieb seit dem Cutover am **07.12.2026**.
+PROD läuft bewusst minimal: Host-nginx als Edge, davor ein Docker-Compose-Stack aus Portal-App und
+MariaDB. Gitea, Coolify, Uptime Kuma und Sentry laufen nur auf TEST.
+
+Ausführlicher Migrationsbericht:
+[`docs/setup-report-2026-12-07-prod.md`](https://github.com/403access/custom-infra/blob/main/docs/setup-report-2026-12-07-prod.md).
+
+## Architektur
+
+```text
+Developer
+  │ git push main
+  ▼
+Gitea (TEST) ──push webhook──▶ Deploy-Receiver (TEST :8099)
+                                      │ build image on TEST
+                                      ▼
+                            docker save │ ssh docker load
+                                      ▼
+PROD Docker ──▶ Portal-App (127.0.0.1:8088) ──▶ MariaDB 11.4 (live-db)
+                                      ▲
+Internet ──▶ Host-nginx 80/443 ───────┘
+                 │ bestellung.*
+                 └──▶ 301 https://service.richard-fischer.de/bestellung/
+```
+
+| Komponente | Wert |
+|---|---|
+| Host | `service` / `159.195.210.155`, Debian 13 |
+| Öffentliche URL | `https://service.richard-fischer.de` |
+| TLS | Zertifikat `bestellung.richard-fischer.de` (SAN: `service.richard-fischer.de`) |
+| Compose-Projekt | `fischer-portal-prod` |
+| Container | `fischer-portal-prod-app-1`, `fischer-portal-prod-db-1` |
+| App-Port | `127.0.0.1:8088` → Container `:80` (nicht öffentlich) |
+| Datenbank | `mariadb:11.4`, Volume `/srv/fischer-portal-prod/live-db` |
+| Live-Daten | `/var/lib/bestellportal` (Dokumente, Bilder, Rechnungen, Sessions, Status) |
+| Env | `/srv/fischer-portal-prod/live.env` (0600) |
+| nginx-Vhost | `/etc/nginx/sites-available/portal` |
+
+Die App-Container laufen mit `restart: unless-stopped`; Docker und nginx sind enabled. Ein Reboot
+startet das Portal ohne manuelle Schritte.
+
+## Deploy: Push auf `main`
+
+1. Push auf `main` im Gitea-Repo `platform-admin/fischer-portal`.
+2. Der Push-Hook ruft `http://62.83.133.82:8099/hooks/gitea` auf.
+3. `fischer-prod-webhook.service` prüft die HMAC-Signatur und startet
+   `/usr/local/sbin/fischer-prod-deploy <commit>`.
+4. Das Skript klont/fetcht `main` nach `/srv/fischer-portal-src`, baut
+   `fischer-portal-app:<commit>-<zeit>`, überträgt das Image per `docker save | ssh docker load`
+   nach PROD, taggt `fischer-portal-app:prod` und startet nur den App-Container neu.
+5. Es wartet bis zu 120 s auf HTTP 200 auf `127.0.0.1:8088`. Schlägt das fehl, wird
+   `fischer-portal-app:previous` zurückgerollt.
+
+Deploys sind per `flock` serialisiert. Der Build läuft immer auf TEST; PROD baut nie selbst.
+
+### Deploy beobachten
+
+```bash
+ssh fadmin@62.83.133.82
+sudo journalctl -u fischer-prod-webhook -f
+```
+
+Erfolg: `deploy ok: fischer-portal-app:<commit>-<zeit>`.
+Fehler: `deploy failed; rolling back to previous image`.
+
+### Manuell deployen
+
+```bash
+ssh fadmin@62.83.133.82
+sudo /usr/local/sbin/fischer-prod-deploy          # aktueller main
+sudo /usr/local/sbin/fischer-prod-deploy <sha>    # bestimmter Commit
+```
+
+## Rollback
+
+### App-Rollback (Normalfall)
+
+```bash
+ssh fadmin@159.195.210.155
+sudo docker tag fischer-portal-app:previous fischer-portal-app:prod
+sudo docker compose -p fischer-portal-prod \
+  -f /srv/fischer-portal-prod/docker-compose.yml \
+  --env-file /srv/fischer-portal-prod/live.env up -d --no-deps app
+```
+
+Die Datenbank wird bei einem App-Deploy nicht angefasst.
+
+### Voller Rollback auf den Host-Stack
+
+Nur nötig, wenn Docker aufgegeben werden muss. Dabei gehen Schreibzugriffe seit dem Cutover
+verloren, sofern sie nicht vorher aus dem Container-Dump zurückgespielt werden.
+
+1. Container-DB dumpen und Compose-Projekt stoppen.
+2. Dump in die Host-MariaDB importieren (oder das Pre-Cutover-Backup nehmen).
+3. `bestellportal`-Vhost aktivieren, `portal` entfernen, `nginx -t && systemctl reload nginx`.
+4. `mariadb`, `php8.4-fpm`, `fischer-rechnung`, `fischer-pruefer-zugferd`,
+   `fischer-pruefer-xrechnung` enablen und starten.
+5. Host-Backup-/Status-Skripte und Timer wiederherstellen.
+
+Das Pre-Cutover-Backup liegt unter `/root/fischer-pre-prod-infra-20261207-005211` (DB, Host-Config,
+Inventory, Checksummen).
+
+## Backups
+
+| Was | Wo | Rhythmus |
+|---|---|---|
+| DB + Dateien | `/var/backups/mariadb` | täglich 01:30 (`backup-mariadb.timer`) |
+| Pre-Cutover-Sicherung | `/root/fischer-pre-prod-infra-20261207-005211` | einmalig, aufbewahren |
+| Staging-Kopie | `/srv/fischer-portal-prod/staging-*` | nach Cutover gestoppt, nur Rollback-Fenster |
+
+`backup-mariadb.sh` dumpt die DB über den `db`-Container und packt `bilder`, `dokumente`,
+`rechnungen` aus `/var/lib/bestellportal`. Aufbewahrung: 30 Tagesläufe, die letzten 5
+`*_vor-deploy_*`-Dumps. Alle Dateien sind `0600 root:root`.
+
+```bash
+sudo /usr/local/sbin/backup-mariadb.sh
+sudo ls -lh /var/backups/mariadb | tail
+```
+
+Ein Restore in eine leere Umgebung ist noch nicht getestet (offener Punkt).
+
+## Status-Seite
+
+`portal-status.timer` schreibt alle 5 Minuten `/var/lib/bestellportal/status/system.json`
+(`root:bestellportal`, `0640`). Die System-Seite liest dieses JSON. Dienste werden als
+`im Container` gemeldet, wenn die Compose-Container laufen.
+
+```bash
+sudo /usr/local/sbin/portal-status.py
+sudo systemctl list-timers backup-mariadb.timer portal-status.timer
+```
+
+## Gesundheitschecks
+
+```bash
+# App direkt
+curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8088/
+
+# Öffentlich
+curl -fsS -o /dev/null -w '%{http_code}\n' https://service.richard-fischer.de/
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://bestellung.richard-fischer.de/
+
+# Container
+sudo docker ps --filter label=com.docker.compose.project=fischer-portal-prod
+
+# Datenbank
+DB=$(sudo docker ps -q --filter label=com.docker.compose.project=fischer-portal-prod \
+  --filter label=com.docker.compose.service=db)
+sudo docker exec "$DB" sh -c \
+  'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -N bestellportal -e "SHOW TABLES"' | wc -l
+```
+
+Erwartet: 200, 301 auf `/bestellung/`, zwei `healthy`-Container, 78 Tabellen.
+
+## Fehlerbehebung
+
+| Symptom | Prüfen |
+|---|---|
+| Push auf `main` deployt nicht | Gitea-Hook id 3 aktiv? `journalctl -u fischer-prod-webhook`; UFW `:8099` von `172.19.0.0/16` erlaubt? |
+| Receiver antwortet 401 | Hook-Secret in `/etc/fischer-prod-deploy.env` und im Gitea-Hook müssen identisch sein |
+| Deploy bricht ab | `journalctl -u fischer-prod-webhook`; SSH-Key `/root/.ssh/fischer-prod-deploy`, PROD-Platz in `/srv` |
+| Öffentlich 502 | App-Container gesund? `docker ps`; `curl 127.0.0.1:8088`; `nginx -t` |
+| Status-Seite leer | `portal-status.service` und Dateirechte `system.json` prüfen |
+| Backup schlägt fehl | DB-Container läuft? `backup-mariadb.service`-Journal; Platz in `/var/backups` |
+
+## Offene Punkte
+
+Siehe [`docs/roadmap/07-open-items.md`](https://github.com/403access/custom-infra/blob/main/docs/roadmap/07-open-items.md).
+Kurz: echter Login-/Rechnungstest auf PROD, Offsite-Backup und Restore-Test, Rotationsplan für
+Gitea-Token und Webhook-Secret, Altlasten nach dem Rollback-Fenster entfernen.

@@ -1,0 +1,60 @@
+# Production Fischer Portal stack, run by Docker Compose on PROD.
+# The image is built on TEST and transferred here; PROD does not build from Git.
+services:
+  app:
+    image: ${APP_IMAGE:-fischer-portal-app:prod}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8088}:80"
+    environment:
+      TZ: Europe/Berlin
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-bestellportal}
+      DB_USER: bestellportal
+      DB_PASSWORD: ${DB_PASSWORD}
+      TESTSYSTEM: ${TESTSYSTEM:-false}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    volumes:
+      - ${APP_DATA:-/var/lib/bestellportal}:/var/lib/bestellportal
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-bestellportal}
+      MARIADB_USER: bestellportal
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      TZ: Europe/Berlin
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=256M
+    volumes:
+      - ${DB_DATA:-/srv/fischer-portal-prod/live-db}:/var/lib/mysql
+      - ${DB_INIT:-/srv/fischer-portal-prod/live-db-init}:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
