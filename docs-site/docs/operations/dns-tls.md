@@ -6,10 +6,10 @@ description: "DNS-Namen, TLS-Ausstellung und nginx-Verhalten der Plattform-Subdo
 
 # DNS und TLS
 
-:::caution Aktueller Stand
-Die drei Plattform-Subdomains (`coolify.`, `gitea.`, `uptime.servicetest…`) sind noch **nicht**
-öffentlich auflösbar; der Wildcard-Record `*.servicetest…` fehlt. Das Portal auf der Root-Domain ist
-davon nicht betroffen. Offener Punkt: [Status & offene Punkte](../status).
+:::info Aktueller Stand
+Die Wildcard `*.servicetest…` ist angelegt; `coolify.`, `gitea.` und `uptime.` sind per HTTPS
+erreichbar. Das gemeinsame Let's-Encrypt-Zertifikat ist bis **2027-03-07** gültig und wird
+automatisch erneuert.
 :::
 
 Diese Seite beschreibt, was beim Hinzufügen der DNS-Einträge passiert, was sofort funktioniert und

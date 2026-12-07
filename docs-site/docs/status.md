@@ -8,8 +8,8 @@ description: "Aktueller Betriebsstand von TEST und PROD, Verifikationsergebnisse
 
 **Stand:** 07.12.2026  
 **Kurzfassung:** PROD ist live und gesund. TEST ist verifiziert, die Uptime-Kuma-Monitore sind
-repariert und **5/5 grün**. Offen sind vor allem echte PROD-Tests, DNS/TLS für die
-Plattform-Subdomains, Offsite-Backup/Restore, der Mail-Alert und die Security-Check-Warnungen.
+repariert und **5/5 grün**, die Plattform-Subdomains sind per HTTPS erreichbar. Offen sind vor
+allem echte PROD-Tests, Offsite-Backup/Restore, der Mail-Alert und die Security-Check-Warnungen.
 
 ## Umgebungen
 
@@ -35,6 +35,7 @@ Plattform-Subdomains, Offsite-Backup/Restore, der Mail-Alert und die Security-Ch
 | PROD Pipeline | `main`-Push → Build auf TEST → `docker save \| ssh docker load` → Compose-Restart |
 | PROD Backups | täglich 01:30 nach `/var/backups/mariadb`; 30 Tagesläufe + 5 Pre-Deploy-Dumps, nur lokal |
 | Uptime Kuma | **5/5 Monitore grün** (Gitea, Coolify, Coolify realtime, Portal TEST, Portal PROD); kein Mail-Kanal |
+| TEST Plattform-Subdomains | `gitea.`, `coolify.`, `uptime.` per HTTPS erreichbar, Wildcard-TLS bis 2027-03-07 |
 
 ## Verifikation (07.12.2026)
 
@@ -49,6 +50,7 @@ Plattform-Subdomains, Offsite-Backup/Restore, der Mail-Alert und die Security-Ch
 | Rechnungsdienst im Container | `/status` erreichbar auf `:8090` |
 | Deploy-Pipeline | viermal verifiziert, inkl. Rollback-Pfad |
 | Uptime Kuma | 5/5 Monitore online, inkl. `Portal PROD` (200) |
+| TEST Plattform-Subdomains | `coolify`/`gitea`/`uptime` per HTTPS erreichbar, TLS gültig bis 2027-03-07 |
 | Backups | TEST: letzte Plattform- und Portal-Backups mit `sha256sum -c` OK; PROD nur lokal |
 | Security-Check TEST | 7× OK, 2× WARN (öffentliche Admin-Ports) |
 | TLS | gültig bis 2027-02-16 |
@@ -89,9 +91,8 @@ Die maßgebliche, detaillierte Checkliste steht in
 
 ### Priorität 2 – Plattform und Zugriff
 
-- [ ] Wildcard-DNS `*.servicetest.richard-fischer.de` in Netcup anlegen und
-      `sudo bash /opt/platform/deploy/ops/issue-certs.sh dev` ausführen.
-      Siehe [Wildcard-DNS](operations/dns-wildcard).
+- [x] Wildcard-DNS `*.servicetest.richard-fischer.de` und TLS für `coolify.`, `gitea.` und
+      `uptime.` (Zertifikat bis 2027-03-07, Auto-Renew aktiv).
 - [ ] 2FA in Coolify und Gitea aktivieren; Secrets im Passwortmanager ablegen.
 - [ ] Gitea-Token und Webhook-Secret einmal probeweise rotieren.
 - [ ] DB-Migrationsprozess für PROD festlegen und testen. Der App-Deploy führt keine Migrationen

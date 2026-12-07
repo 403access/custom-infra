@@ -43,7 +43,7 @@ flowchart TB
 
 | Umgebung | Dienste | Öffentlicher Einstieg |
 |---|---|---|
-| TEST | Gitea, Coolify, Uptime Kuma, Deploy-Receiver; Portal als Coolify-App | `servicetest.richard-fischer.de` (Portal); Plattform-Subdomains nach DNS/TLS |
+| TEST | Gitea, Coolify, Uptime Kuma, Deploy-Receiver; Portal als Coolify-App | `servicetest.richard-fischer.de` (Portal); Plattform-Subdomains per HTTPS (Wildcard-TLS) |
 | PROD | Host-nginx, Portal-App und MariaDB als Compose-Stack | `service.richard-fischer.de`, `bestellung.richard-fischer.de` (301) |
 
 Sentry ist Teil des Zielbilds, auf dem aktuellen TEST-Host aber wegen des RAM-Bedarfs mit

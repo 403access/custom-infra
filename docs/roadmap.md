@@ -19,18 +19,19 @@ abgeschlossen. Die Detail-Roadmaps liegen unter [`docs/roadmap/`](roadmap/).
 
 Die detaillierte Checkliste steht in [07-open-items.md](roadmap/07-open-items.md). Kurzfassung:
 
-1. Wildcard-DNS in Netcup anlegen und danach `issue-certs.sh dev` ausführen;
-   TLS für `gitea.`, `coolify.` und `uptime.` verifizieren.
-2. Portal-Login und echte Rechnungserzeugung mit realen Daten auf PROD testen.
-3. Offsite-Backup nachrüsten und Restore testen: `BACKUP_REMOTE` für das Plattform-Backup;
+Erledigt am 07.12.2026: Wildcard-DNS `*.servicetest…` und TLS für `gitea.`, `coolify.` und
+`uptime.` (Zertifikat bis 2027-03-07).
+
+1. Portal-Login und echte Rechnungserzeugung mit realen Daten auf PROD testen.
+2. Offsite-Backup nachrüsten und Restore testen: `BACKUP_REMOTE` für das Plattform-Backup;
    TEST-Portal- und PROD-Backup brauchen einen separaten Offsite-Schritt.
-4. Uptime-Kuma-Mail-Alert einrichten (SMTP-Auth ergänzen) und Testalarm senden. Die Monitore sind
+3. Uptime-Kuma-Mail-Alert einrichten (SMTP-Auth ergänzen) und Testalarm senden. Die Monitore sind
    repariert und 5/5 grün; TEST überwacht auch das Portal PROD.
-5. Security-Check-Warnungen beheben: öffentliche Admin-Ports `2222/3000/3001/8000` sowie
+4. Security-Check-Warnungen beheben: öffentliche Admin-Ports `2222/3000/3001/8000` sowie
    `6001/6002/8088/8099` einschränken oder bewusst dokumentieren.
-6. PROD-Reboot und DB-Migrationsprozess testen.
-7. PR-Vorschauen entscheiden bzw. eine separate, zustandslose Preview-App planen.
-8. 2FA in Coolify/Gitea aktivieren, Secrets im Passwortmanager ablegen und Rollback-Fenster
+5. PROD-Reboot und DB-Migrationsprozess testen.
+6. PR-Vorschauen entscheiden bzw. eine separate, zustandslose Preview-App planen.
+7. 2FA in Coolify/Gitea aktivieren, Secrets im Passwortmanager ablegen und Rollback-Fenster
    terminieren.
 
 ## Leitplanken

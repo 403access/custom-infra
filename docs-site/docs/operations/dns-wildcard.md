@@ -6,10 +6,9 @@ description: "Schritt-für-Schritt-Anleitung für Wildcard-DNS unter servicetest
 
 # Wildcard-DNS für servicetest (Netcup)
 
-:::caution Aktueller Stand
-Der Wildcard-Record ist noch **nicht** angelegt. Bis dahin sind `gitea.`, `coolify.` und `uptime.`
-unter `servicetest.richard-fischer.de` nicht erreichbar. Details und Priorität:
-[Status & offene Punkte](../status).
+:::info Aktueller Stand
+Der Wildcard-Record ist angelegt. `gitea.`, `coolify.` und `uptime.` sind per HTTPS erreichbar; das
+Let's-Encrypt-Zertifikat gilt bis **2027-03-07** und wird automatisch erneuert.
 :::
 
 Diese Seite beschreibt die **einzige vorgesehene Variante** für alle Subdomains unter

@@ -9,17 +9,16 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 
 ## 7.1 DNS und TLS
 
-- [ ] **Wildcard-DNS in Netcup anlegen:** `*.servicetest.richard-fischer.de A 62.83.133.82`.
-  Einzelne A-Records für `coolify`, `gitea`, `uptime` sind nicht vorgesehen.
+- [x] **Wildcard-DNS in Netcup angelegt:** `*.servicetest.richard-fischer.de A 62.83.133.82`
+  (07.12.2026). Einzelne A-Records für `coolify`, `gitea`, `uptime` sind nicht vorgesehen.
   Anleitung: [`docs-site/docs/operations/dns-wildcard.md`](../../docs-site/docs/operations/dns-wildcard.md)
-  - Stand 07.12.2026 erneut geprüft: `gitea.`, `coolify.`, `uptime.` und ein Testname unter
-    `*.servicetest…` lösen **nicht** auf. TLS existiert nur für `servicetest…` und
-    `bestellung…` (Let's Encrypt).
-- [ ] DNS autoritativ und rekursiv prüfen (`dig @root-dns.netcup.net …`, `dig …`, `getent hosts …`).
-- [ ] `sudo bash /opt/platform/deploy/ops/issue-certs.sh dev` ausführen und HTTPS für
-  `coolify.`, `gitea.`, `uptime.` verifizieren.
+- [x] DNS autoritativ und rekursiv geprüft: `gitea.`, `coolify.`, `uptime.` und ein Testname unter
+  `*.servicetest…` lösen auf `62.83.133.82` auf (07.12.2026).
+- [x] `sudo bash /opt/platform/deploy/ops/issue-certs.sh dev` ausgeführt: HTTPS für `coolify.`,
+  `gitea.` und `uptime.` verifiziert; ein Zertifikat mit SAN für alle drei, gültig bis 2027-03-07,
+  Auto-Renew aktiv.
 - [ ] Optional: Wildcard-TLS per DNS-01/Netcup-API, falls zukünftige Subdomains automatisch TLS
-  bekommen sollen. Aktuell sind die drei Namen explizit im certbot-Lauf.
+  bekommen sollen. Aktuell deckt das Zertifikat die drei Namen ab.
 
 ## 7.2 Portal und Git-Flow
 
