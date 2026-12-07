@@ -22,7 +22,9 @@ Pull Request nach develop (opened/synchronized/reopened)
 ```
 
 Beim Schließen oder Mergen des Pull Requests entfernt Coolify die Preview-Container. Der Router
-nimmt den Port aus der nginx-Map, sobald der Container nicht mehr läuft.
+nimmt den Port aus der nginx-Map, sobald der Container nicht mehr läuft. Die Host-Verzeichnisse
+`db-pr-<ID>` und `bestellportal-pr-<ID>` werden nach einer Karenzzeit von 60 Minuten entfernt
+(`PREVIEW_CLEANUP_AFTER_MIN`).
 
 ## URL und Login
 

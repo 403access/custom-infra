@@ -32,14 +32,27 @@ trap 'rm -f "$TMP"' EXIT
   done < <(docker ps --filter "label=coolify.applicationUuid=$APP_UUID" --format '{{.ID}}')
 } | awk '!seen[$1]++' >"$TMP"
 
-if cmp -s "$TMP" "$MAP"; then
-  exit 0
+if ! cmp -s "$TMP" "$MAP"; then
+  install -m 644 "$TMP" "$MAP"
+  if nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx
+  else
+    echo "portal-preview-router: nginx test failed, keeping old map" >&2
+    exit 1
+  fi
 fi
 
-install -m 644 "$TMP" "$MAP"
-if nginx -t >/dev/null 2>&1; then
-  systemctl reload nginx
-else
-  echo "portal-preview-router: nginx test failed, keeping old map" >&2
-  exit 1
-fi
+# Coolify removes preview containers but not host bind-mount directories.
+# Remove stale preview data only after a grace period and only when no container
+# with that pull-request label exists any more.
+CLEANUP_AFTER_MIN="${PREVIEW_CLEANUP_AFTER_MIN:-60}"
+for base in /srv/fischer-portal-stack/db-pr-* /var/lib/bestellportal-pr-*; do
+  [[ -e "$base" ]] || continue
+  pr="${base##*-pr-}"
+  [[ "$pr" =~ ^[0-9]+$ ]] || continue
+  docker ps -a --filter "label=coolify.pullRequestId=$pr" --format '{{.ID}}' | grep -q . && continue
+  if [[ -n "$(find "$base" -maxdepth 0 -mmin "+$CLEANUP_AFTER_MIN" -print -quit 2>/dev/null)" ]]; then
+    echo "portal-preview-router: removing stale preview data $base" >&2
+    rm -rf -- "$base"
+  fi
+done
