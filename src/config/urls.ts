@@ -18,6 +18,17 @@ export interface Endpoints {
   kumaPublic: string;
   kumaInternal: string;
   kumaHealth: string;
+  /**
+   * Uptime Kuma runs in its own container, so 127.0.0.1 there is the Kuma container itself.
+   * The host ports are reachable through the Docker host gateway (see extra_hosts in the
+   * uptime-kuma compose file). These URLs are only valid from inside the Kuma container.
+   */
+  kumaHostGateway: string;
+  giteaMonitor: string;
+  coolifyMonitor: string;
+  sentryMonitor: string;
+  /** The portal is served on the apex domain, not on a service subdomain. */
+  portalPublic: string;
   sentryPublic: string;
   sentryInternal: string;
   sentryHealth: string;
@@ -44,6 +55,13 @@ export function deriveEndpoints(config: StackConfig): Endpoints {
   const coolifyInternal = `http://127.0.0.1:${config.coolify.port}`;
   const kumaInternal = `http://127.0.0.1:${config.kuma.port}`;
   const sentryInternal = `http://127.0.0.1:${config.sentry.port}`;
+  // Monitors run inside the Uptime Kuma container. The Docker host gateway is the only stable
+  // address for services published on the host; 127.0.0.1 would hit the Kuma container itself.
+  const kumaHostGateway = "http://host.docker.internal";
+  const giteaMonitor = `${kumaHostGateway}:${config.gitea.httpPort}`;
+  const coolifyMonitor = `${kumaHostGateway}:${config.coolify.port}`;
+  const sentryMonitor = `${kumaHostGateway}:${config.sentry.port}`;
+  const portalPublic = `${scheme}://${domain}`;
 
   return {
     giteaPublic,
@@ -55,6 +73,11 @@ export function deriveEndpoints(config: StackConfig): Endpoints {
     kumaPublic,
     kumaInternal,
     kumaHealth: `${kumaInternal}/`,
+    kumaHostGateway,
+    giteaMonitor,
+    coolifyMonitor,
+    sentryMonitor,
+    portalPublic,
     sentryPublic,
     sentryInternal,
     sentryHealth: `${sentryInternal}/_health/`,

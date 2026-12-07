@@ -2,7 +2,7 @@
   "workflows": {
     "push-to-deploy": "ac650d0cc15ae69e73d750e49ad3b6d7465d9a8a6f2e2b0522f5e19d4951003b",
     "dev-to-prod": "6cd6a4d0a0275771641adf77481ebc3b5199587a0773d57ec3318f20c1059348",
-    "monitoring-alerting": "37d0f7eb187faacb0437c15a2c9a6e459706f4b1e8c20560185a0d457bd7c775",
+    "monitoring-alerting": "a4f567213daa297fb3bf536be46f119b3b3372566feee1156e337d63b3336232",
     "sentry-error-triage": "794ac2e010e1ebd7af8deb1349d96fe7b8846fb4b82208c0ad5983dec010b54a",
     "backup-restore": "25c1264cc2ff2b1fce06a706e44fa00f6de016eb3c11231fae1d5ab53ca805f3",
     "onboarding-access": "ea25e95b6925722a7f9c8b0dae50b3b1344960d7502c3b006e889a9df9e6fb0c",

@@ -35,6 +35,7 @@ const VARIABLES = [
   "KUMA_ADMIN_USER",
   "KUMA_ADMIN_PASSWORD",
   "KUMA_INTERVAL",
+  "KUMA_EXTRA_URLS",
   "SENTRY_ENABLED",
   "SENTRY_IMAGE",
   "SENTRY_PORT",
@@ -107,6 +108,7 @@ export function toStackConfig(
       adminUser: str(env, "KUMA_ADMIN_USER", "admin"),
       adminPassword: str(env, "KUMA_ADMIN_PASSWORD"),
       intervalSeconds: int(env, "KUMA_INTERVAL", 60),
+      extraMonitorUrls: list(env, "KUMA_EXTRA_URLS"),
     },
     sentry: {
       enabled: bool(env, "SENTRY_ENABLED", true),
@@ -208,6 +210,13 @@ export function validateConfig(
   }
   if (!Number.isInteger(config.kuma.intervalSeconds) || config.kuma.intervalSeconds < 20) {
     add("KUMA_INTERVAL", "must be an integer >= 20");
+  }
+  for (const entry of config.kuma.extraMonitorUrls) {
+    const separator = entry.indexOf("=");
+    const url = (separator >= 0 ? entry.slice(separator + 1) : entry).trim();
+    if (!/^https?:\/\/[^\s]+$/.test(url)) {
+      add("KUMA_EXTRA_URLS", `invalid URL '${url}' (expected Name=https://host/path)`);
+    }
   }
   if (!Number.isInteger(config.backup.keep) || config.backup.keep < 0) {
     add("BACKUP_KEEP", "must be an integer >= 0");

@@ -112,8 +112,9 @@ The TEST System page still uses the host-based status script, so it shows contai
 
 - Gitea's configured `ROOT_URL` is the public `https://gitea.servicetest…` URL, but the repository
   page renders correctly through the HTTP tunnel. No DNS or TLS change is required for the capture.
-- Uptime Kuma is shown with its real state. At capture time Gitea and Coolify were **offline** because
-  their monitors point at `127.0.0.1` inside the Uptime Kuma container; see the status report for the
-  fix.
+- Uptime Kuma is shown **after the monitor repair**: five monitors are online (`Gitea`, `Coolify`,
+  `Coolify realtime`, `Portal TEST`, `Portal PROD`). The old `ECONNREFUSED` entries remain in the
+  event list as history. The code uses `host.docker.internal` (Docker host gateway) and updates
+  existing monitors on apply.
 - The script uses the system Chrome by default (`PLAYWRIGHT_CHANNEL=chrome`). Set
   `PLAYWRIGHT_CHANNEL=chromium` to use Playwright's bundled browser.

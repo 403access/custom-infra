@@ -28,9 +28,23 @@ describe("desired state", () => {
       "Gitea",
       "Coolify",
       "Coolify realtime",
+      "Portal TEST",
+      "Portal PROD",
       "Sentry",
       "Sentry login",
     ]);
+    expect(state.kuma.monitors.find((monitor) => monitor.name === "Gitea")?.url).toBe(
+      "http://host.docker.internal:3000/api/healthz",
+    );
+    expect(state.kuma.monitors.find((monitor) => monitor.name === "Coolify")?.url).toBe(
+      "http://host.docker.internal:8000/api/health",
+    );
+    expect(state.kuma.monitors.find((monitor) => monitor.name === "Portal TEST")?.url).toBe(
+      "https://dev.platform.example.com/",
+    );
+    expect(state.kuma.monitors.find((monitor) => monitor.name === "Portal PROD")?.url).toBe(
+      "https://platform.example.com/",
+    );
     expect(state.kuma.notification).toBeNull();
     expect(state.sentry.organization).toBe("platform");
     expect(state.sentry.project).toBe("applications");
@@ -71,6 +85,8 @@ describe("desired state", () => {
       "Gitea",
       "Coolify",
       "Coolify realtime",
+      "Portal TEST",
+      "Portal PROD",
     ]);
   });
 });

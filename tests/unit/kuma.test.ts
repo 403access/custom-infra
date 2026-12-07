@@ -65,12 +65,13 @@ describe("Uptime Kuma client", () => {
 
   test("summarizes setup output", () => {
     const result = summarize(
-      "admin 'admin' created\nnotification exists: Mail\nmonitor added: A\nmonitor exists: B\n",
+      "admin 'admin' created\nnotification exists: Mail\nmonitor added: A\nmonitor updated: B\nmonitor unchanged: C\n",
     );
     expect(result).toMatchObject({
       admin: "created",
       monitorsCreated: ["A"],
-      monitorsExisting: ["B"],
+      monitorsUpdated: ["B"],
+      monitorsExisting: ["C"],
       notification: "existing",
     });
   });
@@ -103,7 +104,7 @@ describe("apply routing", () => {
       expect(result.applied).toContain("kuma/monitors");
       expect(result.warnings.some((warning) => warning.includes("Uptime Kuma"))).toBe(false);
       expect(kuma.applied).toHaveLength(1);
-      expect(kuma.applied[0]?.monitors).toHaveLength(5);
+      expect(kuma.applied[0]?.monitors).toHaveLength(7);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

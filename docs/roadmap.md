@@ -22,7 +22,8 @@ Die detaillierte Checkliste steht in [07-open-items.md](roadmap/07-open-items.md
 1. Wildcard-DNS in Netcup anlegen (oder drei A-Records) und danach `issue-certs.sh dev` ausführen.
 2. Portal-Login und echte Rechnungserzeugung mit realen Daten auf PROD testen.
 3. Offsite-Backup (`BACKUP_REMOTE`) konfigurieren und Restore testen.
-4. Uptime-Kuma-Monitore reparieren (`172.20.3.1` statt `127.0.0.1`) und PROD aufnehmen.
+4. Uptime-Kuma-Mail-Alert einrichten und testen. Die Monitore sind repariert; TEST überwacht auch
+   das Portal PROD.
 5. PROD-Reboot und DB-Migrationsprozess testen.
 6. PR-Vorschauen entscheiden bzw. eine separate, zustandslose Preview-App planen.
 7. 2FA in Coolify/Gitea aktivieren und Secrets im Passwortmanager ablegen.

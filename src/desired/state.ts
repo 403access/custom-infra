@@ -67,6 +67,14 @@ export const OAUTH_APP_NAME = "coolify";
 export const COOLIFY_SOURCE_NAME = "Gitea (platform)";
 export const COOLIFY_PROJECT_NAME = "Platform";
 
+function hostnameOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
+
 export function buildDesiredState(config: StackConfig): DesiredState {
   const endpoints = deriveEndpoints(config);
   const interval = config.kuma.intervalSeconds;
@@ -74,14 +82,14 @@ export function buildDesiredState(config: StackConfig): DesiredState {
     {
       name: "Gitea",
       type: "http",
-      url: `${endpoints.giteaInternal}/api/healthz`,
+      url: `${endpoints.giteaMonitor}/api/healthz`,
       interval,
       retryInterval: interval,
     },
     {
       name: "Coolify",
       type: "http",
-      url: `${endpoints.coolifyInternal}/api/health`,
+      url: `${endpoints.coolifyMonitor}/api/health`,
       interval,
       retryInterval: interval,
     },
@@ -93,20 +101,34 @@ export function buildDesiredState(config: StackConfig): DesiredState {
       interval,
       retryInterval: interval,
     },
+    {
+      name: `Portal ${config.environment === "prod" ? "PROD" : "TEST"}`,
+      type: "http",
+      url: `${endpoints.portalPublic}/`,
+      interval,
+      retryInterval: interval,
+    },
   ];
+  for (const entry of config.kuma.extraMonitorUrls) {
+    const separator = entry.indexOf("=");
+    const url = (separator >= 0 ? entry.slice(separator + 1) : entry).trim();
+    const explicitName = separator >= 0 ? entry.slice(0, separator).trim() : "";
+    const name = explicitName || `Portal ${hostnameOf(url)}`;
+    monitors.push({ name, type: "http", url, interval, retryInterval: interval });
+  }
   if (config.sentry.enabled) {
     monitors.push(
       {
         name: "Sentry",
         type: "http",
-        url: `${endpoints.sentryInternal}/_health/`,
+        url: `${endpoints.sentryMonitor}/_health/`,
         interval,
         retryInterval: interval,
       },
       {
         name: "Sentry login",
         type: "http",
-        url: `${endpoints.sentryInternal}/auth/login/`,
+        url: `${endpoints.sentryMonitor}/auth/login/`,
         interval,
         retryInterval: interval,
       },

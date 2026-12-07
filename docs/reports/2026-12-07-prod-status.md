@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-07, 01:50 CET  
 **Scope:** live PROD cutover, TEST→PROD pipeline, verification evidence, and the work that remains  
-**Status:** PROD is live and healthy; the remaining items are validation, monitoring, backups and cleanup
+**Status:** PROD portal is live; monitoring is green but has no alerting channel, and backups, validation and reboot tests remain open
 
 ---
 
@@ -17,8 +17,8 @@ only the app container. The pipeline was verified four times, including the fina
 `493d35b`.
 
 The portal is **live and healthy**, but it is not yet "finished production": no real user login or
-real invoice has been tested on PROD, backups are local only, monitoring is partially broken, and a
-reboot/restore has not been exercised. Those are listed with priorities in section 9.
+real invoice has been tested on PROD, backups are local only, monitoring has no alerting channel,
+and a reboot/restore has not been exercised. Those are listed with priorities in section 9.
 
 ---
 
@@ -89,11 +89,17 @@ project or its deployments.
 
 ![Coolify dashboard](2026-12-07-prod/screenshots/07-service-coolify.png)
 
-### 3.6 Uptime Kuma – current monitor state
+### 3.6 Uptime Kuma – monitor state after the repair
 
-The Uptime Kuma dashboard shows the monitoring gap directly: **Gitea** and **Coolify** are offline
-with `ECONNREFUSED 127.0.0.1:3000/8000`, only `Coolify realtime` is online, and there is no PROD
-monitor in the list. This is the evidence for the monitoring item in section 9.
+The Uptime Kuma dashboard shows **all five monitors online**: `Gitea`, `Coolify`,
+`Coolify realtime`, `Portal TEST` and the new `Portal PROD`.
+
+The monitor targets now use `http://host.docker.internal:…` (the Docker host gateway) instead of
+`127.0.0.1`, and an existing monitor is updated on apply instead of being skipped. The old
+`ECONNREFUSED` events from 2026-12-06 remain visible in the event list as history.
+
+What is still missing is the alerting channel: Kuma has no SMTP notification and Coolify shows
+“No notifications enabled”, so a failure would not page anyone yet.
 
 ![Uptime Kuma dashboard](2026-12-07-prod/screenshots/08-service-uptime-kuma.png)
 
@@ -261,7 +267,7 @@ The exact commands are in
 | 1 | **Real login and end-to-end portal test on PROD** | Authenticated pages were verified on TEST (screenshots 09–11), but the live PROD stack has only had the anonymous login page checked. Documents, personal area and permissions are untested on PROD. | Have a real user log in on PROD and walk through the normal workflow. Do not create destructive test data in live PROD. |
 | 2 | **Real invoice test (ZUGFeRD/X-Rechnung)** | The invoice service answers on `:8090`, but no real document has been generated on the new stack. | Generate one approved real invoice, check the PDF/XML and archive path, then remove only if the business allows it. Alternatively repeat in the staging copy. |
 | 3 | **Offsite backup + restore test** | All backups currently live on the same host. A host loss loses production and its backups. | Configure `BACKUP_REMOTE`/restic/rclone, copy at least the daily DB dump and file archives, then restore the DB and files into an empty environment and verify login. |
-| 4 | **Monitoring is partially broken** | Uptime Kuma currently reports Gitea and Coolify as **down** (`ECONNREFUSED 127.0.0.1:3000/8000` from inside the container; see screenshot 08), Coolify itself shows **“No notifications enabled”**, and **no notification channel exists**. PROD has no monitor at all. | Fix the two monitor URLs to `http://172.20.3.1:3000/api/healthz` and `http://172.20.3.1:8000/api/health`; add `https://service.richard-fischer.de/`; configure email alerts; send a test alert. |
+| 4 | **No alerting channel** | The Uptime Kuma monitors are now green (`host.docker.internal`, five monitors including `Portal PROD`; see screenshot 08), but Coolify shows **“No notifications enabled”** and Kuma has no SMTP notification. An outage would still not reach anyone. | Configure `SMTP_HOST` and `MAIL_ALERT_TO`, re-run the apply to create the notification, and send a test alert. |
 | 5 | **PROD reboot test** | The design relies on Docker + `restart: unless-stopped` + enabled nginx. This has not been exercised on the real host. | In a maintenance window, reboot PROD and verify containers, timers, nginx and public 200 afterwards. |
 | 6 | **Database migration process** | The deploy path only restarts the app. The release tree contains `sql/schema.sql` but no obvious automated migration step. A future schema change could break PROD silently. | Document and test how schema changes are applied (pre-deploy dump, migration script, verification, rollback). Add it to the deploy script or a release checklist. |
 | 7 | **Back up and rotate secrets** | `live.env` and `/etc/fischer-prod-deploy.env` exist only on the hosts; the Gitea read token and webhook secret have no rotation plan. | Store both env files in the password manager, define a rotation interval, rotate the Gitea token and webhook secret once as a drill. |

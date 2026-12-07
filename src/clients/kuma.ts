@@ -6,6 +6,7 @@ import type { CommandRunner } from "../platform/command.ts";
 export interface KumaApplyResult {
   admin: "created" | "existing" | "unknown";
   monitorsCreated: string[];
+  monitorsUpdated: string[];
   monitorsExisting: string[];
   notification: "created" | "existing" | "none";
   output: string[];
@@ -65,18 +66,21 @@ export function summarize(output: string): KumaApplyResult {
     .map((line) => line.trim())
     .filter(Boolean);
   const monitorsCreated: string[] = [];
+  const monitorsUpdated: string[] = [];
   const monitorsExisting: string[] = [];
   let notification: KumaApplyResult["notification"] = "none";
   let admin: KumaApplyResult["admin"] = "unknown";
   for (const line of lines) {
     if (line.startsWith("monitor added: ")) monitorsCreated.push(line.slice("monitor added: ".length));
+    else if (line.startsWith("monitor updated: ")) monitorsUpdated.push(line.slice("monitor updated: ".length));
+    else if (line.startsWith("monitor unchanged: ")) monitorsExisting.push(line.slice("monitor unchanged: ".length));
     else if (line.startsWith("monitor exists: ")) monitorsExisting.push(line.slice("monitor exists: ".length));
     else if (line.startsWith("notification added: ")) notification = "created";
     else if (line.startsWith("notification exists: ")) notification = "existing";
     else if (line.startsWith("admin '")) admin = "created";
     else if (line === "admin already exists") admin = "existing";
   }
-  return { admin, monitorsCreated, monitorsExisting, notification, output: lines };
+  return { admin, monitorsCreated, monitorsUpdated, monitorsExisting, notification, output: lines };
 }
 
 /** Test double: records the desired state and the payload sent to Kuma. */
@@ -95,6 +99,7 @@ export class FakeKumaClient implements KumaClientLike {
     return {
       admin: "existing",
       monitorsCreated: [],
+      monitorsUpdated: [],
       monitorsExisting: desired.monitors.map((monitor) => monitor.name),
       notification: desired.notification ? "existing" : "none",
       output: [],

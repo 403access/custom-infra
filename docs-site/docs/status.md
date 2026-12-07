@@ -77,8 +77,8 @@ Die maßgebliche, detaillierte Checkliste steht in
 - [ ] Eine echte Rechnung inkl. ZUGFeRD/X-Rechnung auf PROD erzeugen und archivieren.
 - [ ] Offsite-Backup (`BACKUP_REMOTE`) konfigurieren und einen vollständigen Restore in einer
       leeren Umgebung testen.
-- [ ] Uptime-Kuma-Monitore reparieren: URLs auf `http://172.20.3.1:3000/api/healthz` und
-      `http://172.20.3.1:8000/api/health`, PROD-Monitor aufnehmen, Mail-Alert einrichten.
+- [ ] Uptime-Kuma-Mail-Alert einrichten und mit einer Testmail prüfen. Die Monitore sind repariert
+      (fünf online, inkl. `Portal PROD`); offen ist nur der Alarmkanal.
 - [ ] PROD-Reboot in einem Wartungsfenster testen.
 
 ### Priorität 2 – Plattform und Zugriff

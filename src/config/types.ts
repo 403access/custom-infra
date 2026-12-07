@@ -61,6 +61,11 @@ export interface StackConfig {
     adminUser: string;
     adminPassword: string;
     intervalSeconds: number;
+    /**
+     * Additional HTTP targets for this Kuma instance, as "Name=URL" entries. Used to monitor
+     * another environment from the same Kuma, e.g. the PROD portal from TEST.
+     */
+    extraMonitorUrls: string[];
   };
 
   sentry: {

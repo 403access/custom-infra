@@ -91,6 +91,8 @@ if (reason === false) {
         "Gitea",
         "Coolify",
         "Coolify realtime",
+        "Portal TEST",
+        "Portal PROD",
         "Sentry",
         "Sentry login",
       ]);

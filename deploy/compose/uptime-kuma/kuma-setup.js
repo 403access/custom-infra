@@ -4,9 +4,11 @@
 //   { url, username, password, monitors?: [], notification?: {} }
 //   { url, probe: true }
 //
-// Creates the admin before anyone can open the setup page, then creates missing monitors and an
-// optional notification. Existing resources with the same name are left untouched, so the script
-// is safe to re-run. There is no REST API for this; these are the same socket.io calls the UI uses.
+// Creates the admin before anyone can open the setup page, then creates or converges missing
+// monitors and an optional notification. Existing monitors with the same name are updated when
+// their target or interval changed, so re-running the apply repairs broken monitor URLs. This is
+// what makes the apply truly convergent instead of create-only. There is no REST API for this;
+// these are the same socket.io calls the UI uses.
 const { io } = require(require.resolve("socket.io-client", { paths: ["/app"] }));
 
 const MONITOR_DEFAULTS = {
@@ -95,19 +97,39 @@ process.stdin.on("end", async () => {
     }
   }
 
-  const existingMonitors = new Set(Object.values(await monitorList).map((monitor) => monitor.name));
+  // Compare only the fields the desired state owns. The rest of the existing monitor (id,
+  // notifications, retries, accepted status codes, ...) must be preserved on update.
+  const targetFields = ["type", "url", "hostname", "port", "interval", "retryInterval"];
+  const sameTarget = (existing, desired) =>
+    targetFields.every((field) => String(existing[field] ?? "") === String(desired[field] ?? ""));
+
+  const existingByName = new Map(
+    Object.values(await monitorList).map((monitor) => [monitor.name, monitor]),
+  );
   for (const monitor of config.monitors ?? []) {
-    if (existingMonitors.has(monitor.name)) {
-      console.log(`monitor exists: ${monitor.name}`);
+    const existing = existingByName.get(monitor.name);
+    if (!existing) {
+      const result = await emit(socket, "add", {
+        ...MONITOR_DEFAULTS,
+        notificationIDList,
+        ...monitor,
+      });
+      if (!result.ok) fail(`add monitor '${monitor.name}' failed: ${result.msg}`);
+      console.log(`monitor added: ${monitor.name}`);
       continue;
     }
-    const result = await emit(socket, "add", {
-      ...MONITOR_DEFAULTS,
-      notificationIDList,
+    if (sameTarget(existing, monitor)) {
+      console.log(`monitor unchanged: ${monitor.name}`);
+      continue;
+    }
+    // Keep the existing object (id and unmanaged settings) and overwrite the managed fields.
+    const result = await emit(socket, "editMonitor", {
+      ...existing,
       ...monitor,
+      id: existing.id,
     });
-    if (!result.ok) fail(`add monitor '${monitor.name}' failed: ${result.msg}`);
-    console.log(`monitor added: ${monitor.name}`);
+    if (!result.ok) fail(`update monitor '${monitor.name}' failed: ${result.msg}`);
+    console.log(`monitor updated: ${monitor.name}`);
   }
 
   socket.close();

@@ -10,6 +10,10 @@ services:
       - TZ=${TIMEZONE:-UTC}
     ports:
       - "${KUMA_PORT:-3001}:3001"
+    # Monitors must reach services published on the host. Inside the container 127.0.0.1 is the
+    # Kuma container itself, so expose the Docker host gateway under a stable name.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./data:/app/data
     healthcheck:
