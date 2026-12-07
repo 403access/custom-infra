@@ -127,6 +127,13 @@ curl -I https://coolify.servicetest.richard-fischer.de/
 sudo certbot certificates
 ```
 
+## Wildcard-TLS
+
+Die Plattform-Subdomains nutzen aktuell Einzelzertifikate. Ein gemeinsames Wildcard-Zertifikat für
+`servicetest.richard-fischer.de` und `*.servicetest.richard-fischer.de` per DNS-01 ist separat
+dokumentiert: [Wildcard-TLS für servicetest](wildcard-tls). Es ist noch nicht ausgestellt; die
+PR-Vorschauen laufen bis dahin über HTTP.
+
 ## Hinweise
 
 - Die internen Wege (Webhook über `http://coolify:8080`, Monitoring über `127.0.0.1`) bleiben

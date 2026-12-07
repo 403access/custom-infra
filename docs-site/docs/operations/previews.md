@@ -30,7 +30,7 @@ nimmt den Port aus der nginx-Map, sobald der Container nicht mehr läuft. Die Ho
 
 | | |
 |---|---|
-| URL | `http://pr-<PR-ID>.servicetest.richard-fischer.de` |
+| URL | `http://pr-<PR-ID>.servicetest.richard-fischer.de` (HTTPS folgt mit dem Wildcard-Zertifikat) |
 | Benutzer | `preview-admin` |
 | Passwort | Coolify-Env `PREVIEW_ADMIN_PASSWORD` (Scope „Preview“) |
 | Datenbank | eigene MariaDB, Schema beim ersten Start angelegt |
@@ -108,6 +108,7 @@ sudo docker exec "$DB" sh -c \
 - Vorschauen gibt es für Pull Requests nach **`develop`**. Pull Requests nach `main` sind
   Release-PRs; der Stand wurde bereits auf TEST geprüft.
 - Previews sind **HTTP** und enthalten ausschließlich Testdaten. Keine echten Kunden- oder
-  Produktionsdaten in einer Preview erfassen.
+  Produktionsdaten in einer Preview erfassen. Das Wildcard-TLS-Zertifikat ist unter
+  [Wildcard-TLS für servicetest](wildcard-tls) vorbereitet.
 - Die Preview-Datenbank wird beim ersten Start neu aufgebaut; Änderungen in einer Preview sind
   wegwerfbar.

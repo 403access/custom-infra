@@ -83,4 +83,5 @@ Pull requests to `develop` create an isolated Coolify preview. The preview gets:
 `/etc/nginx/conf.d/portal-preview-ports.map`; `/etc/nginx/sites-available/preview` routes the
 wildcard PR hostnames. The portal repository has `PREVIEWS.md` for the application side.
 
-Wildcard TLS for `*.servicetest.richard-fischer.de` is still open; previews are HTTP only.
+Wildcard TLS for `*.servicetest.richard-fischer.de` is still open; previews are HTTP only. The
+DNS-01 runbook is in `docs-site/docs/operations/wildcard-tls.md`.

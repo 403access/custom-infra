@@ -102,8 +102,9 @@ für diese drei Namen auf und ergänzt die 443-Server-Blöcke plus HTTP→HTTPS-
 
 Wichtig: Eine Wildcard im **DNS** bedeutet nicht automatisch ein Wildcard-**TLS**-Zertifikat.
 `issue-certs.sh` stellt Zertifikate für die drei aktuellen Namen aus. Zukünftige Subdomains
-funktionieren per HTTP, brauchen aber eigene Zertifikate. Ein Wildcard-Zertifikat wäre ein separater
-DNS-01-Setup mit Netcup-API.
+funktionieren per HTTP, brauchen aber eigene Zertifikate. Das gemeinsame Wildcard-Zertifikat per
+DNS-01 ist separat dokumentiert: [Wildcard-TLS für servicetest](wildcard-tls). Es ist noch nicht
+ausgestellt; die PR-Vorschauen laufen bis dahin über HTTP.
 
 ## Prüfen
 

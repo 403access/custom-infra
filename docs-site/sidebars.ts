@@ -30,6 +30,7 @@ const sidebars: SidebarsConfig = {
         "operations/production",
         "operations/data-storage",
         "operations/previews",
+        "operations/wildcard-tls",
         "operations/dns-tls",
         "operations/dns-wildcard",
         "operations/upgrade",

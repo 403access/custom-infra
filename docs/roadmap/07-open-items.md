@@ -32,8 +32,9 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
   eigener DB/Dateien und Preview-Admin. Router und Doku:
   [`docs-site/docs/operations/previews.md`](../../docs-site/docs/operations/previews.md).
 - [ ] **Wildcard-TLS für PR-Vorschauen:** `*.servicetest.richard-fischer.de` hat DNS, aber noch
-  kein Wildcard-Zertifikat. Bis dahin sind Previews HTTP. DNS-01/Netcup-API oder ein
-  Wildcard-Zertifikat nachrüsten.
+  kein Wildcard-Zertifikat. Bis dahin sind Previews HTTP. DNS-01 über die Netcup-API ist
+  vorbereitet: [`docs-site/docs/operations/wildcard-tls.md`](../../docs-site/docs/operations/wildcard-tls.md)
+  und [`docs/wildcard-tls.md`](../wildcard-tls.md). Voraussetzung ist `/root/.netcup-api` (0600).
 - [ ] **PRs nach `main`:** Vorschauen werden aktuell für PRs nach `develop` erzeugt. Release-PRs
   nach `main` nutzen den bereits auf TEST geprüften Stand. Falls auch für `main`-PRs eine eigene
   Preview gewünscht ist, eine zweite Preview-App oder einen separaten Router-Pfad planen.
