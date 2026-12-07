@@ -80,8 +80,8 @@ Der Befehl ist idempotent. Ein zweiter Lauf meldet „keine Änderungen“ statt
 ## 4. PROD bereitstellen
 
 PROD wird **nicht** vom Laptop provisioniert. Der Provisionierungsweg führt von TEST über SSH.
-Für das Portal existiert zusätzlich die `main`-Pipeline: Ein Push auf `main` baut das Image auf
-TEST und überträgt es per `docker save | ssh docker load` nach PROD.
+Für das Portal existiert zusätzlich die `main`-Pipeline: Ein Pull-Request-Merge nach `main` baut
+das Image auf TEST und überträgt es per `docker save | ssh docker load` nach PROD.
 
 ```bash
 # von TEST aus, nur für die Provisionierung

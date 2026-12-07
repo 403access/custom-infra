@@ -11,7 +11,7 @@ PROD wird ausschließlich von TEST aus erreicht. Es gibt zwei Wege: den regulär
 
 ## Trigger
 
-- **App-Deploy:** Ein Push auf `main` im Gitea-Repository.
+- **App-Deploy:** Ein Pull-Request-Merge nach `main` im Gitea-Repository.
 - **Provisionierung:** Ein Operator führt auf TEST `sudo bash deploy/setup.sh --env prod` aus.
 - **Nie:** Ein Aufruf auf PROD selbst oder von einem Entwickler-Laptop.
 
@@ -25,7 +25,7 @@ sequenceDiagram
   participant Build as Build auf TEST
   participant SSH as SSH
   participant PROD as PROD Compose
-  Dev->>Gitea: git push main
+  Dev->>Gitea: PR merge main
   Gitea->>Receiver: signierter Webhook
   Receiver->>Build: fischer-prod-deploy <commit>
   Build->>Build: Image bauen
@@ -37,7 +37,7 @@ sequenceDiagram
 
 ### Regulärer App-Deploy
 
-1. Push auf `main`; Gitea ruft den Receiver auf TEST auf.
+1. Pull Request nach `main` mergen; Gitea ruft den Receiver auf TEST auf.
 2. Der Receiver verifiziert die HMAC-Signatur und startet das Deploy-Skript.
 3. TEST baut das Image und überträgt es per SSH nach PROD.
 4. PROD taggt `fischer-portal-app:prod`, startet nur den App-Container neu und prüft den Health.
@@ -77,4 +77,4 @@ curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8088/
 | `triggered by DEV` | `PLATFORM_REMOTE_ORIGIN` fehlt | Nur über `setup.sh --env prod` starten |
 | SSH verweigert | Key/User/Host falsch | `PROD_SSH_*` prüfen, Key auf PROD hinterlegen |
 | halb konfiguriert | Abbruch mitten im Lauf | erneut ausführen; Apply ist idempotent |
-| `main`-Deploy ohne Wirkung | Receiver/Hook/UFW | [Push bis Deploy](push-to-deploy) prüfen |
+| PR-Merge auf `main` ohne Wirkung | Receiver/Hook/UFW | [Push bis Deploy](push-to-deploy) prüfen |

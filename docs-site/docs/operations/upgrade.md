@@ -21,12 +21,15 @@ Alle Images sind gepinnt. Ein Neustart zieht keine Überraschungsversion. Update
 
 ## PROD-App (Fischer Portal)
 
-Ein App-Update ist ein Push auf `main`:
+Ein App-Update ist ein Pull Request nach `main`:
 
 ```bash
-git push origin main
+git push origin develop
+# danach in Gitea: Pull Request develop -> main mergen
 ssh fadmin@62.83.133.82 'sudo journalctl -u fischer-prod-webhook -f'
 ```
+
+`main` ist geschützt; ein direkter `git push origin main` wird abgelehnt.
 
 Erfolg: `deploy ok: fischer-portal-app:<commit>-<zeit>`. Der Deploy baut auf TEST, überträgt das
 Image nach PROD und startet nur den App-Container neu. Die Datenbank wird nicht angefasst.

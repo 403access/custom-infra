@@ -62,7 +62,7 @@ erst nach einer Aktivierung auf.
 
 | Symptom | Prüfen |
 |---|---|
-| Push auf `main` deployt nicht | Gitea-Hook aktiv? `journalctl -u fischer-prod-webhook`; UFW `:8099` von `172.19.0.0/16` erlaubt? |
+| PR-Merge auf `main` deployt nicht | Gitea-Hook aktiv? `journalctl -u fischer-prod-webhook`; UFW `:8099` von `172.19.0.0/16` erlaubt? |
 | Receiver antwortet 401 | Hook-Secret in `/etc/fischer-prod-deploy.env` und im Gitea-Hook müssen identisch sein |
 | Deploy bricht ab | `journalctl -u fischer-prod-webhook`; SSH-Key `/root/.ssh/fischer-prod-deploy`; Platz in `/srv` |
 | Öffentlich 502 | App-Container gesund? `docker ps`; `curl 127.0.0.1:8088`; `nginx -t` |

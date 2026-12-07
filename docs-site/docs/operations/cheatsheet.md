@@ -29,6 +29,12 @@ ausgeben – nur einzelne, redigierte Schlüssel oder Längen prüfen.
 | Deploy-Key | `/root/.ssh/fischer-prod-deploy` | autorisiert für `fadmin` |
 | Repo | Gitea `Richard-Fischer/fischer-portal` | `main` = Produktion, `develop` = TEST |
 
+:::warning Branch-Schutz
+`main` ist geschützt: direkte Pushes werden von Gitea abgelehnt, Force-Push ist deaktiviert.
+Änderungen kommen ausschließlich über einen Pull Request nach `main`. `develop` ist direkt
+pushbar und deployt TEST automatisch.
+:::
+
 Lokaler SSH-Aufruf (Key nur per Pfad):
 
 ```bash
@@ -194,7 +200,7 @@ set -a; . /opt/platform/config/environments/dev.env; set +a
 umask 077
 printf 'http://%s:%s@127.0.0.1:3000\n' "$GITEA_ADMIN_USER" "$GITEA_ADMIN_PASSWORD" > /tmp/gitea-creds
 git config credential.helper 'store --file=/tmp/gitea-creds'
-git push origin main
+git push origin develop
 git config --unset credential.helper
 rm -f /tmp/gitea-creds
 ```

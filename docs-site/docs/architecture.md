@@ -28,7 +28,7 @@ flowchart TB
     PA[Fischer Portal<br/>Compose: App + MariaDB 11.4]
   end
   Dev[Developer] -->|git push develop| DG
-  Dev -->|git push main| DG
+  Dev -->|PR merge main| DG
   DG -->|webhook develop| DC
   DG -->|webhook main| DR
   DC -->|build + run| PT[Portal TEST]
@@ -63,8 +63,8 @@ PROD.
 
 ## Deploymentpfade
 
-Es gibt zwei getrennte Wege. Ein Push auf `develop` aktualisiert TEST, ein Push auf `main`
-aktualisiert PROD.
+Es gibt zwei getrennte Wege. Ein Push auf `develop` aktualisiert TEST, ein Pull-Request-Merge
+nach `main` aktualisiert PROD. Direkte Pushes auf `main` sind gesperrt.
 
 ### TEST: `develop` → Coolify
 
@@ -75,7 +75,7 @@ aktualisiert PROD.
 
 ### PROD: `main` → Receiver → Compose
 
-1. Ein Commit wird auf `main` in Gitea gepusht.
+1. Ein Pull Request wird nach `main` gemergt.
 2. Der Repository-Hook ruft den signierten Deploy-Receiver auf TEST (`:8099`) auf.
 3. Der Receiver startet `fischer-prod-deploy`. Das Skript baut das Image auf TEST und überträgt es
    per `docker save | ssh docker load` nach PROD.

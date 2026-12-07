@@ -24,7 +24,8 @@ test("production runbook diagram is documented, registered and explained", () =>
     expect(diagram!.toLowerCase()).toContain(token);
   }
 
-  for (const section of ["## Architektur", "## Deploy: Push auf `main`", "## Rollback"]) {
+  for (const section of ["## Architektur", "## Deploy: PR-Merge auf `main`", "## Rollback"]) {
     expect(markdown).toContain(section);
   }
+  expect(markdown).toContain("Direkte Pushes auf `main`");
 });

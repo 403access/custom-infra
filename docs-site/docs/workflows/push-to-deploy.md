@@ -1,30 +1,31 @@
 ---
 sidebar_position: 2
 title: Push bis Deploy
-description: "Push auf develop und main: Coolify-Build für TEST und Image-Transfer nach PROD."
+description: "Push auf develop und PR-Merge auf main: Coolify-Build für TEST und Image-Transfer nach PROD."
 ---
 
 # Push bis Deploy
 
 Die Plattform hat zwei bewusste Deploy-Pfade: `develop` aktualisiert die TEST-Anwendung über
-Coolify, `main` baut das PROD-Image auf TEST und überträgt es per SSH nach PROD.
+Coolify, ein Pull-Request-Merge nach `main` baut das PROD-Image auf TEST und überträgt es per SSH
+nach PROD. `main` ist geschützt; direkte Pushes werden abgelehnt.
 
 ## Trigger
 
-Ein `git push` auf einen der beiden geschützten Branches im Gitea-Repository
+Ein `git push` auf `develop` oder ein Pull-Request-Merge nach `main` im Gitea-Repository
 `Richard-Fischer/fischer-portal`.
 
 | Branch | Ziel | Mechanismus |
 |---|---|---|
 | `develop` | Fischer Portal auf TEST | Gitea → Coolify-Webhook → Build/Run |
-| `main` | Fischer Portal auf PROD | Gitea → Deploy-Receiver `:8099` → Build auf TEST → Compose-Restart |
+| `main` | Fischer Portal auf PROD | PR-Merge → Gitea → Deploy-Receiver `:8099` → Build auf TEST → Compose-Restart |
 
 ## Ablauf
 
 ```mermaid
 flowchart LR
   Dev[Developer] -->|git push develop| Gitea[Gitea TEST]
-  Dev -->|git push main| Gitea
+  Dev -->|PR merge main| Gitea
   Gitea -->|webhook develop| Coolify[Coolify TEST]
   Gitea -->|signed webhook main| Receiver[Deploy-Receiver :8099]
   Coolify -->|build + deploy| TestApp[Application TEST]
@@ -44,7 +45,7 @@ flowchart LR
 
 ### PROD: `main`
 
-1. Der Entwickler pusht auf `main`.
+1. Der Entwickler öffnet einen Pull Request nach `main` und mergt ihn.
 2. Gitea ruft den signierten Hook auf TEST auf (`http://62.83.133.82:8099/hooks/gitea`).
 3. `fischer-prod-webhook.service` prüft die HMAC-SHA256-Signatur und startet
    `/usr/local/sbin/fischer-prod-deploy <commit>`.
