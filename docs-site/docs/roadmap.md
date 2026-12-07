@@ -36,13 +36,18 @@ Die Sub-Roadmaps liegen unter
 ## Offene Punkte (Kurzfassung)
 
 1. Wildcard-DNS `*.servicetest.richard-fischer.de` in Netcup anlegen (oder drei A-Records) und
-   `issue-certs.sh dev` ausführen.
+   `issue-certs.sh dev` ausführen; TLS für `gitea.`, `coolify.` und `uptime.` verifizieren.
 2. Echten Login und echte Rechnungserzeugung auf PROD testen.
-3. Offsite-Backup (`BACKUP_REMOTE`) konfigurieren und Restore testen.
-4. Uptime-Kuma-Monitore reparieren und einen PROD-Monitor ergänzen.
-5. PROD-Reboot und DB-Migrationsprozess testen.
-6. PR-Vorschauen entscheiden bzw. eine separate, zustandslose Preview-App planen.
-7. 2FA in Coolify/Gitea aktivieren und Secrets im Passwortmanager ablegen.
+3. Offsite-Backup nachrüsten und Restore testen: `BACKUP_REMOTE` für das Plattform-Backup;
+   TEST-Portal- und PROD-Backup brauchen einen separaten Offsite-Schritt.
+4. Uptime-Kuma-Mail-Alert einrichten (SMTP-Auth ergänzen) und Testalarm senden – die Monitore
+   sind bereits 5/5 grün.
+5. Security-Check-Warnungen beheben: öffentliche Admin-Ports `2222/3000/3001/8000` sowie
+   `6001/6002/8088/8099` einschränken oder bewusst dokumentieren.
+6. PROD-Reboot und DB-Migrationsprozess testen.
+7. PR-Vorschauen entscheiden bzw. eine separate, zustandslose Preview-App planen.
+8. 2FA in Coolify/Gitea aktivieren, Secrets im Passwortmanager ablegen und Rollback-Fenster
+   terminieren.
 
 ## Leitplanken
 

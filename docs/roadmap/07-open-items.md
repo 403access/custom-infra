@@ -1,7 +1,8 @@
 # 07 – Offene Punkte nach der Test-Migration
 
-Status: `[~]` in Arbeit. PROD ist seit 07.12.2026 migriert; offen sind vor allem echte PROD-Tests,
-Offsite-Backup/Restore und Aufräumen nach dem Rollback-Fenster.
+Status: `[~]` in Arbeit. PROD ist seit 07.12.2026 migriert, die Uptime-Kuma-Monitore sind repariert
+und grün (5/5). Offen sind vor allem echte PROD-Tests, Offsite-Backup/Restore, der Mail-Alert, die
+Security-Check-Warnungen und das Aufräumen nach dem Rollback-Fenster.
 
 Ziel: Von der verifizierten Test-Migration zu einem belastbaren Test- und PROD-Betrieb. Diese Liste
 ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docusaurus-Doku.
@@ -11,6 +12,9 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 - [ ] **Wildcard-DNS in Netcup anlegen:** `*.servicetest.richard-fischer.de A 62.83.133.82`
   (oder die drei expliziten A-Records für `coolify`, `gitea`, `uptime`).
   Anleitung: [`docs-site/docs/operations/dns-wildcard.md`](../../docs-site/docs/operations/dns-wildcard.md)
+  - Stand 07.12.2026 erneut geprüft: `gitea.`, `coolify.`, `uptime.` und ein Testname unter
+    `*.servicetest…` lösen **nicht** auf. TLS existiert nur für `servicetest…` und
+    `bestellung…` (Let's Encrypt).
 - [ ] DNS autoritativ und rekursiv prüfen (`dig @root-dns.netcup.net …`, `dig …`, `getent hosts …`).
 - [ ] `sudo bash /opt/platform/deploy/ops/issue-certs.sh dev` ausführen und HTTPS für
   `coolify.`, `gitea.`, `uptime.` verifizieren.
@@ -28,18 +32,30 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
   sind für die zustandsbehaftete Compose-App deaktiviert. Für echte Vorschauen eine separate,
   zustandslose Preview-App mit eigenem Port/Domain, Seed-Datenbank und Routing bauen.
 - [ ] Alte Coolify-Compose-Service (`khn9…`) löschen, sobald der Rollback-Pfad nicht mehr benötigt
-  wird.
+  wird. Stand 07.12.2026: `app-khn9…` und `db-khn9…` existieren noch als gestoppte Container
+  (`Exited (0)`).
 
 ## 7.3 Betrieb, Sicherheit und Backups
 
-- [ ] `BACKUP_REMOTE` konfigurieren und einen Restore von Plattform- und Portal-Backup testen.
-- [ ] `portal-backup.timer` (02:45) und `platform-backup.timer` (02:30) prüfen; letzte Läufe mit
-  `sha256sum -c` verifizieren.
+- [ ] `BACKUP_REMOTE` für das **Plattform-Backup** (TEST) konfigurieren und einen Restore testen.
+  Wichtig: Nur `deploy/ops/backup.sh` unterstützt `BACKUP_REMOTE`; `deploy/portal/backup-portal.sh`
+  und das PROD-Backup-Skript haben keinen Offsite-Schritt.
+- [ ] Offsite-Schritt für `deploy/portal/backup-portal.sh` (TEST) ergänzen; das Skript kopiert
+  bisher nur lokal nach `/var/backups/portal`.
+- [x] `platform-backup.timer` (02:30) und `portal-backup.timer` (02:45) geprüft; beide sind
+  `enabled/active` und liefen am 07.12.2026. `sha256sum -c SHA256SUMS` ist für das letzte
+  Plattform- und Portal-Backup **OK**.
 - [ ] 2FA in Coolify/Gitea aktivieren; Secrets im Passwortmanager ablegen.
 - [ ] Entscheiden, ob Uptime Kuma öffentlich bleibt oder nur per VPN/Tunnel erreichbar sein soll.
+  Der Security-Check meldet Port `3001` aktuell als öffentlich erreichbar.
 - [ ] Nach einem Host-Rebuild/Cloud-Init prüfen, ob `/etc/hosts` den Alias `127.0.0.1 gitea` noch
-  enthält; `00-preflight.sh` ergänzt ihn.
-- [ ] Security-Check erneut ausführen: `sudo bash /opt/platform/deploy/ops/security-check.sh dev`.
+  enthält; `00-preflight.sh` ergänzt ihn. Stand 07.12.2026 ist der Alias vorhanden.
+- [x] Security-Check am 07.12.2026 auf TEST ausgeführt (`deploy/ops/security-check.sh dev`).
+  Ergebnis: 7× OK, 2 WARN (siehe nächster Punkt).
+- [ ] **Security-Check-Warnungen beheben:** Administrative Ports sind öffentlich erreichbar
+  (`2222`, `3000`, `3001`, `8000`); zusätzlich sind `6001`, `6002`, `8088`, `8099` unerwartet
+  öffentlich. Über Firewall/VPN einschränken oder bewusst dokumentieren (Gitea-SSH, Kuma,
+  Deploy-Receiver).
 - [ ] Host- und Integrationsänderungen reviewen:
   [`docs-site/docs/operations/host-changes.md`](../../docs-site/docs/operations/host-changes.md).
 
@@ -63,10 +79,14 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
 
 - [ ] Login mit einem echten PROD-Benutzer testen; Dokumente, Personalbereich und Rechnungen prüfen.
 - [ ] Eine echte Rechnung inkl. ZUGFeRD/X-Rechnung auf PROD erzeugen und archivieren.
-- [ ] Offsite-Backup für PROD konfigurieren (`BACKUP_REMOTE`) und einen vollständigen Restore in
-  einer leeren Umgebung testen.
+- [ ] **Offsite-Backup für PROD** nachrüsten und einen vollständigen Restore in einer leeren
+  Umgebung testen. `backup-mariadb-container.sh` hat **keinen** `BACKUP_REMOTE`-Schritt; dafür
+  einen rsync/rclone-Job ergänzen. Stand 07.12.2026: `backup-mariadb.timer` (01:30) läuft, die
+  Dateien liegen aber nur lokal in `/var/backups/mariadb`, ohne Prüfsummendatei.
 - [ ] Rollback-Fenster schließen: Staging-Daten (`/srv/fischer-portal-prod/staging-*`), alte
   Host-Releases und den deaktivierten `bestellportal`-Vhost erst nach Freigabe entfernen.
+- [ ] **Rollback-Fenster terminieren:** Enddatum und Verantwortlichen festlegen, damit die
+  Staging- und Alt-Daten nicht vergessen werden.
 - [ ] Entscheiden, ob `bestellung.richard-fischer.de` dauerhaft nur der 301 bleibt oder einen
   eigenen Vhost/Anwendungsteil bekommt.
 - [ ] Prüfen, ob die Status-Seite auf PROD alle Werte korrekt anzeigt (Dienste „im Container“,
@@ -75,10 +95,24 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
   der Coolify-Container, daher erscheinen Datenbank, Rechnungsdienst, Prüfdienste und PHP als
   `inactive`. Das container-aware Skript von PROD übernehmen.
 - [ ] Backup-Retention und Plattenverbrauch beobachten (`/var/backups/mariadb` wächst ~87 MB/Tag).
-- [ ] **Monitoring reparieren:** Uptime Kuma meldet Gitea und Coolify als down, weil die Monitore
-  auf `127.0.0.1` zeigen; außerdem gibt es keine Benachrichtigungskanäle. Monitor-URLs auf
-  `http://172.20.3.1:3000/api/healthz` und `http://172.20.3.1:8000/api/health` ändern, PROD
-  (`https://service.richard-fischer.de/`) aufnehmen, Mail-Alert einrichten und testen.
+- [ ] **Testalarm bei Deploy-Fehler:** Fehler des Receivers bzw. des PROD-Deploys an denselben
+  Mail-Kanal senden wie die Uptime-Monitore.
+- [ ] **DB und Rechnungsdienst überwachen:** Uptime-Kuma-Monitore für MariaDB und
+  `:8090/status` ergänzen, nicht nur die öffentliche Portal-Seite.
+- [x] **Monitoring repariert:** Uptime Kuma nutzt `http://host.docker.internal:…`
+  (Docker-Host-Gateway) statt `127.0.0.1`; `Portal TEST`/`Portal PROD` existieren und ein Apply
+  aktualisiert bestehende Monitore. Stand 07.12.2026: **5/5 grün** (Gitea, Coolify,
+  Coolify realtime, Portal TEST, Portal PROD). Screenshot aktualisiert in
+  [`docs/reports/2026-12-07-prod-status.md`](../reports/2026-12-07-prod-status.md).
+- [ ] **Mail-Alert für Uptime Kuma einrichten:** Es gibt **keine SMTP-Zugangsdaten in der Web-App**,
+  die man wiederverwenden könnte. Geprüft wurden TEST und PROD: `.env`-Dateien (nur Schlüsselnamen),
+  Portal-`config.php`, App-Code/Container-Env, Coolify-Env und das MariaDB-Schema – nirgends
+  SMTP-Host, -Benutzer oder -Passwort. Auf keinem Host läuft ein lokaler MTA (25/465/587/2525).
+  Der MX von `richard-fischer.de` zeigt auf Microsoft 365
+  (`richardfischer-de01i.mail.protection.outlook.com`), daher ist ein authentifizierter Relay
+  wahrscheinlich. Die Plattform-Konfiguration kennt aktuell **kein** `SMTP_USER`/`SMTP_PASSWORD`;
+  authentifiziertes SMTP muss erst implementiert werden. Benötigt: SMTP-Host/Port/TLS, Mailbox +
+  App-Passwort, Absenderadresse und Alarm-Empfänger.
 - [ ] **PROD-Reboot testen:** In einem Wartungsfenster neu starten und Container, Timer, nginx und
   öffentliche 200 danach prüfen.
 - [ ] **DB-Migrationsprozess festlegen:** Der Deploy-Pfad startet nur die App neu; für
@@ -97,5 +131,7 @@ Statusbericht mit Screenshots:
 - Ein Push auf `main` deployed automatisch und die öffentliche Seite bleibt gesund.
 - Ein echtes Portal-Login und eine echte Rechnungserzeugung funktionieren.
 - Backups liegen offsite und ein Restore ist getestet.
+- Die Uptime-Kuma-Monitore sind grün und ein Testalarm kommt per Mail an.
+- Der Security-Check läuft ohne WARN (oder verbleibende Ports sind bewusst dokumentiert).
 - PR-Vorschauen sind entweder bewusst separat umgesetzt oder bewusst als nicht benötigt dokumentiert.
 - PROD ist mit einem eigenen, freigegebenen Lauf migriert und verifiziert.
