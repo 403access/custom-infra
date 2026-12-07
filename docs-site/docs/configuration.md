@@ -1,6 +1,7 @@
 ---
-sidebar_position: 4
+sidebar_position: 5
 title: Konfiguration
+description: "Konfigurationsdateien, Umgebungsvariablen und Secrets der Plattform."
 ---
 
 # Konfiguration
@@ -9,20 +10,33 @@ Alle Einstellungen liegen in zwei Dateien:
 
 | Datei | Wo | Zweck |
 |---|---|---|
-| `config/environments/dev.env` | DEV | DEV-Stack und PROD-Ziel |
-| `config/environments/prod.env` | DEV und PROD | PROD-Stack |
+| `config/environments/dev.env` | TEST | TEST-Stack und PROD-Ziel |
+| `config/environments/prod.env` | TEST | PROD-Stack (wird bei der Provisionierung verwendet) |
 
 Die echten Dateien sind per `.gitignore` ausgeschlossen. Die Beispiele
-(`*.example.env`) sind vollständig kommentiert und enthalten nur Platzhalter.
+(`*.example.env`) sind vollständig kommentiert und enthalten nur Platzhalter. Auf den Hosts liegen
+die produktiven Werte unter `/opt/platform/config/environments/` mit Modus `0600`.
+
+Die aktuelle Belegung:
+
+| Variable | TEST | PROD |
+|---|---|---|
+| `PUBLIC_DOMAIN` | `servicetest.richard-fischer.de` | `service.richard-fischer.de` |
+| `SERVER_IP` | `62.83.133.82` | `159.195.210.155` |
+| `ENVIRONMENT` | `dev` | `prod` |
+| `SENTRY_ENABLED` | `false` | `false` |
+| `PROD_SSH_USER` | `fadmin` | – |
 
 ## Regeln
 
 1. `ENVIRONMENT` muss zur Datei und zum Zielserver passen.
-2. `DEPLOY_ORIGIN` ist immer `dev`. PROD akzeptiert Automatisierung nur von DEV.
+2. `DEPLOY_ORIGIN` ist immer `dev` (Environment-Wert von TEST). PROD akzeptiert Automatisierung
+   nur von TEST.
 3. `SERVER_IP` ist die feste Adresse; interne URLs werden daraus abgeleitet.
 4. `PUBLIC_DOMAIN` ist ein DNS-Suffix ohne Schema/Pfad. Subdomains:
    `gitea.`, `coolify.`, `uptime.`, `sentry.`.
-5. Ports müssen eindeutig sein. `80`, `443`, `8080` sind für den Coolify-Proxy reserviert.
+5. Ports müssen eindeutig sein. `80`/`443` gehören dem Host-nginx; Coolify 4.5.2 bringt keinen
+   eigenen Proxy mit. `8080` ist der interne Coolify-Webhook-Port.
 6. Secrets gehören in die Datei (Modus `0600`) oder in die Prozessumgebung.
 
 ## Wichtige Variablen
@@ -33,7 +47,7 @@ Die echten Dateien sind per `.gitignore` ausgeschlossen. Die Beispiele
 |---|---|---|
 | `ENVIRONMENT` | – | `dev` oder `prod` |
 | `DEPLOY_ORIGIN` | `dev` | immer `dev` |
-| `PUBLIC_DOMAIN` | – | DNS-Suffix, z. B. `platform.example.com` |
+| `PUBLIC_DOMAIN` | – | DNS-Suffix, z. B. `servicetest.richard-fischer.de` |
 | `PUBLIC_SCHEME` | `https` | URLs in Doku und Sentry |
 | `SERVER_IP` | – | feste Server-IP |
 | `TIMEZONE` | `UTC` | Zeitzone für alle Dienste |
@@ -81,7 +95,7 @@ Die echten Dateien sind per `.gitignore` ausgeschlossen. Die Beispiele
 
 | Variable | Default | Bedeutung |
 |---|---|---|
-| `SENTRY_ENABLED` | `true` | `false` lässt Sentry auf kleinen Hosts komplett aus |
+| `SENTRY_ENABLED` | `true` | `false` lässt Sentry auf kleinen Hosts komplett aus; aktuell auf TEST und PROD `false` |
 | `SENTRY_IMAGE` | `getsentry/sentry:24.12.0` | Release-Tag des Wrapper-Stacks |
 | `SENTRY_PORT` | `9000` | Web-Port |
 | `SENTRY_HOME` | `/opt/sentry-self-hosted` | Installationsverzeichnis |
@@ -112,7 +126,7 @@ Die echten Dateien sind per `.gitignore` ausgeschlossen. Die Beispiele
 | `BACKUP_KEEP` | `7` | Anzahl lokaler Backups |
 | `BACKUP_REMOTE` | leer | optionales rsync-Ziel |
 
-### PROD-Ziel (nur DEV)
+### PROD-Ziel (nur TEST)
 
 | Variable | Default | Bedeutung |
 |---|---|---|
@@ -129,3 +143,24 @@ Die echten Dateien sind per `.gitignore` ausgeschlossen. Die Beispiele
 - OAuth-Client-Secret und Webhook-Secret werden unter `/data/.platform/` mit Modus `0600`
   gespeichert, weil APIs sie nicht erneut ausgeben.
 - Rotation: [Secret-Rotation](workflows/secret-rotation).
+
+## PROD-Portal
+
+Der PROD-Stack wird nicht vollständig aus `prod.env` betrieben. Seine Laufzeitwerte liegen separat:
+
+| Datei / Variable | Zweck |
+|---|---|
+| `/srv/fischer-portal-prod/live.env` | App-, Datenbank- und Compose-Secrets (Modus `0600`) |
+| `/etc/fischer-prod-deploy.env` | Deploy-Key, PROD-Ziel, Gitea-Token und Webhook-Secret auf TEST |
+| `/srv/fischer-portal-prod/docker-compose.yml` | App + MariaDB, Port `127.0.0.1:8088` |
+| `/etc/nginx/sites-available/portal` | Öffentlicher Vhost für `service.richard-fischer.de` |
+
+`config/environments/prod.env` beschreibt weiterhin den Plattform-Stack, wird auf dem aktuellen
+PROD-Host aber nicht angewandt. Siehe [Produktion (PROD)](operations/production).
+
+## Sentry
+
+Sentry ist im Zielbild enthalten, aber auf dem aktuellen TEST-Host wegen des RAM-Bedarfs
+abgeschaltet (`SENTRY_ENABLED=false`). Solange der Wert `false` ist, werden keine
+Sentry-Container, kein Projekt und kein DSN erzeugt. Die zugehörigen Variablen bleiben in der
+Beispieldatei dokumentiert, damit eine spätere Aktivierung ohne Modelländerung möglich ist.

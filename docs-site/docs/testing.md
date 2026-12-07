@@ -1,6 +1,7 @@
 ---
-sidebar_position: 5
+sidebar_position: 6
 title: Testing
+description: "Testpyramide, Befehle und CI für Code, Workflows und Dokumentation."
 ---
 
 # Testing
@@ -23,6 +24,9 @@ bun run test:unit
 bun run test:integration
 bun run test:docs
 bun run typecheck
+
+# Dokumentationssite inkl. Link-Prüfung bauen
+bun run docs:build
 ```
 
 ## E2E
@@ -56,6 +60,8 @@ Der Test:
 3. vergleicht einen normalisierten Snapshot,
 4. stellt sicher, dass jeder Workflow einen eigenen Test hat.
 
+Auch das Architekturdiagramm ist registriert, damit es dieselbe Prüfung durchläuft.
+
 Snapshot aktualisieren:
 
 ```bash
@@ -65,4 +71,5 @@ UPDATE_SNAPSHOTS=1 bun test tests/docs
 ## CI
 
 `.github/workflows/ci.yml` führt Typecheck, alle Tests, die Config-Validierung und den
-Docusaurus-Build aus. Die CI braucht weder Docker noch Secrets.
+Docusaurus-Build aus. Die CI braucht weder Docker noch Secrets. Der separate
+`.github/workflows/docs.yml` baut die Doku und deployt sie zu GitHub Pages.

@@ -1,6 +1,7 @@
 ---
 sidebar_position: 10
 title: Kommandos & Zugänge
+description: "Geprüfte Betriebs-, Debug- und Zugriffskommandos für TEST und PROD."
 ---
 
 # Kommandos & Zugänge

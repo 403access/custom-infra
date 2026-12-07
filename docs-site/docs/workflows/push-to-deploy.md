@@ -1,86 +1,93 @@
 ---
 sidebar_position: 2
 title: Push bis Deploy
+description: "Push auf develop und main: Coolify-Build für TEST und Image-Transfer nach PROD."
 ---
 
 # Push bis Deploy
 
-Der Kern der Plattform: Ein Commit in Gitea startet über einen Webhook einen Build in Coolify und
-bringt die neue Version in den Betrieb. Uptime Kuma und Sentry beobachten das Ergebnis.
+Die Plattform hat zwei bewusste Deploy-Pfade: `develop` aktualisiert die TEST-Anwendung über
+Coolify, `main` baut das PROD-Image auf TEST und überträgt es per SSH nach PROD.
 
 ## Trigger
 
-Ein `git push` auf einen Branch, der in Coolify als Deploy-Branch konfiguriert ist.
+Ein `git push` auf einen der beiden geschützten Branches im Gitea-Repository
+`platform-admin/fischer-portal`.
 
-## Aktuelle Umsetzung (Testsystem)
-
-| Was | Wert |
-|---|---|
-| Repository | Gitea `platform-admin/fischer-portal` (privat), Branch `main` |
-| Anwendung | Coolify `Fischer Portal (Git)` (`unybh02lltjm3wfy6eig3bh0`) |
-| Build-Pack | `dockercompose` (Repo-Compose mit App + MariaDB) |
-| Auto-Deploy | aktiv; Gitea-Webhook `http://coolify:8080/webhooks/source/gitea/events` |
-| Vorschauen | **deaktiviert** (zustandsbehaftete App, siehe unten) |
-
-Verifiziert: ein Commit auf `main` wurde vom Gitea-Webhook an Coolify gemeldet, die Anwendung neu
-gebaut, der Container enthielt die neue Datei, und die öffentliche Seite antwortete mit `200`. Der
-Container-Healthcheck zeigt `running:healthy`.
-
-Zwei Betriebsdetails der Integration:
-
-- Die Gitea-Source nutzt ein Personal Access Token. Coolify verlangt für `isConnected()` zusätzlich
-  ein `refresh_token` und ein zukünftiges `expires_at`; der Provisioner setzt beides als Marker. Der
-  OAuth-Refresh wird dadurch nicht aufgerufen.
-- Die Host-Validierung nach dem Klonen läuft auf dem Host, wo der Docker-Name `gitea` nicht auflöst.
-  `00-preflight.sh` trägt deshalb `127.0.0.1 gitea` in `/etc/hosts` ein.
-
-## Pull Requests
-
-Gitea sendet auch `pull_request`-Events an Coolify. Coolify kann daraus eine Vorschau bauen, wenn die
-Anwendung `is_preview_deployments_enabled` hat und der PR gegen den konfigurierten Branch zielt.
-
-Für `Fischer Portal (Git)` sind Vorschauen bewusst **aus**. Die App ist zustandsbehaftet: fester
-Host-Port `127.0.0.1:8088`, gemeinsame MariaDB-Daten und gemeinsame Dokumentenverzeichnisse. Eine
-Preview-Instanz desselben Compose-Stacks würde mit der laufenden Instanz kollidieren. Für echte
-PR-Vorschauen braucht es eine separate, zustandslose Preview-Anwendung mit eigenem Port/Domain,
-eigener Seed-Datenbank und passendem Routing/Proxy.
+| Branch | Ziel | Mechanismus |
+|---|---|---|
+| `develop` | Fischer Portal auf TEST | Gitea → Coolify-Webhook → Build/Run |
+| `main` | Fischer Portal auf PROD | Gitea → Deploy-Receiver `:8099` → Build auf TEST → Compose-Restart |
 
 ## Ablauf
 
 ```mermaid
 flowchart LR
-  Dev[Developer] -->|git push| Gitea[Gitea]
-  Gitea -->|webhook push| Coolify[Coolify]
-  Coolify -->|git clone http://gitea:3000| Gitea
-  Coolify -->|docker build| Image[Image]
-  Image -->|deploy| App[Application]
-  App -->|health check| Kuma[Uptime Kuma]
-  App -->|errors| Sentry[Sentry]
+  Dev[Developer] -->|git push develop| Gitea[Gitea TEST]
+  Dev -->|git push main| Gitea
+  Gitea -->|webhook develop| Coolify[Coolify TEST]
+  Gitea -->|signed webhook main| Receiver[Deploy-Receiver :8099]
+  Coolify -->|build + deploy| TestApp[Application TEST]
+  Receiver -->|build image on TEST| Image[Container-Image]
+  Image -->|docker save + ssh| ProdApp[Portal PROD Compose]
+  TestApp -->|HTTP checks| Kuma[Uptime Kuma]
+  ProdApp -->|HTTP checks| Kuma
 ```
 
-1. Der Entwickler pusht auf Gitea.
-2. Gitea ruft den Coolify-Webhook mit dem Secret der Gitea-Source auf.
+### TEST: `develop`
+
+1. Der Entwickler pusht auf `develop`.
+2. Gitea ruft den Coolify-Webhook auf.
 3. Coolify klont das Repository über `http://gitea:3000` und baut das Image.
-4. Coolify startet den Container und registriert die Route im Proxy.
-5. Uptime Kuma prüft den Health-Endpunkt, Sentry nimmt Fehler entgegen.
+4. Coolify startet die App und registriert die Route.
+5. Uptime Kuma prüft den Health-Endpunkt.
+
+### PROD: `main`
+
+1. Der Entwickler pusht auf `main`.
+2. Gitea ruft den signierten Hook auf TEST auf (`http://62.83.133.82:8099/hooks/gitea`).
+3. `fischer-prod-webhook.service` prüft die HMAC-SHA256-Signatur und startet
+   `/usr/local/sbin/fischer-prod-deploy <commit>`.
+4. Das Skript baut `fischer-portal-app:<commit>-<zeit>` auf TEST, überträgt es per
+   `docker save | ssh docker load` nach PROD, taggt `fischer-portal-app:prod` und startet nur den
+   App-Container neu.
+5. Es wartet bis zu 120 s auf HTTP 200 auf `127.0.0.1:8088`. Bei einem Fehler wird
+   `fischer-portal-app:previous` zurückgerollt. Die Datenbank wird nicht angefasst.
+
+Deploys sind per `flock` serialisiert. PROD baut nie selbst.
+
+## Pull Requests
+
+Gitea sendet `pull_request`-Events, aber Vorschauen sind für die zustandsbehaftete App bewusst
+**deaktiviert**: Der Stack hat einen festen Host-Port (`127.0.0.1:8088`), eine gemeinsame MariaDB
+und gemeinsame Dokumentenverzeichnisse. Eine Preview-Instanz desselben Compose-Stacks würde mit der
+laufenden Instanz kollidieren. Für echte PR-Vorschauen braucht es eine separate, zustandslose
+Preview-Anwendung mit eigenem Port/Domain, Seed-Datenbank und Routing. Das ist ein offener Punkt.
 
 ## Checks
 
 ```bash
-# Webhook vorhanden?
+# TEST: Webhook vorhanden?
 curl -u "$GITEA_ADMIN_USER:$GITEA_ADMIN_PASSWORD" \
   "http://127.0.0.1:3000/api/v1/user/hooks?limit=50" | jq '.[].config.url'
 
-# Health der Anwendung
-curl -fsS https://<app>.<domain>/health
+# PROD: letzte Deploys beobachten
+ssh fadmin@62.83.133.82 'sudo journalctl -u fischer-prod-webhook -f'
 
-# Letzte Zustellung in Gitea: Einstellungen → Webhooks → Letzte Zustellungen (200)
+# PROD: Receiver-Gesundheit
+curl -sS http://127.0.0.1:8099/health
+
+# PROD: öffentliches Ergebnis
+curl -fsS -o /dev/null -w '%{http_code}\n' https://service.richard-fischer.de/
 ```
 
 ## Fehlerbilder
 
 | Symptom | Ursache | Lösung |
 |---|---|---|
-| Webhook 401 | Secret passt nicht zur Coolify-Source | `bun run src/cli/apply.ts --env dev --yes` |
-| Build scheitert an `git clone` | Gitea nicht im `coolify`-Netz | Container neu starten, Netz prüfen |
-| Deployment läuft, Health rot | App startet nicht | Logs in Coolify, Rollback siehe [Incident Response](incident-response) |
+| TEST-Webhook 401 | Secret passt nicht zur Coolify-Source | `bun run src/cli/apply.ts --env dev --yes` |
+| TEST-Build scheitert an `git clone` | Gitea nicht im `coolify`-Netz | Container/Netz prüfen, neu starten |
+| `main`-Push deployt nicht | Hook inaktiv, Receiver aus, UFW blockt `:8099` | Gitea-Hook, `journalctl -u fischer-prod-webhook`, UFW prüfen |
+| PROD-Deploy bricht ab | Image-Transfer, Platz oder SSH-Key | Journal, `/srv`-Platz, `/root/.ssh/fischer-prod-deploy` prüfen |
+| PROD öffentlich 502 | App-Container nicht healthy | `docker ps`, `curl 127.0.0.1:8088`, `nginx -t` |
+| Rollback nötig | neues Image fehlerhaft | `fischer-portal-app:previous` als `:prod` taggen und App neu erstellen |

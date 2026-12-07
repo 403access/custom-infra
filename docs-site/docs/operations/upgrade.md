@@ -1,6 +1,7 @@
 ---
 sidebar_position: 2
 title: Upgrade & Rollback
+description: "Upgrade- und Rollback-Abläufe für TEST-Dienste und das PROD-Portal."
 ---
 
 # Upgrade & Rollback
@@ -13,11 +14,45 @@ Alle Images sind gepinnt. Ein Neustart zieht keine Überraschungsversion. Update
 ## Reihenfolge
 
 1. **Backup** – immer zuerst.
-2. **DEV** aktualisieren und verifizieren.
-3. **PROD** über `setup.sh --env prod` von DEV aus aktualisieren.
+2. **TEST** aktualisieren und verifizieren.
+3. **PROD** nur über die freigegebene Pipeline oder – bei Plattformänderungen – von TEST aus
+   provisionieren.
 4. **Verifikation** auf beiden Umgebungen.
 
-## Gitea
+## PROD-App (Fischer Portal)
+
+Ein App-Update ist ein Push auf `main`:
+
+```bash
+git push origin main
+ssh fadmin@62.83.133.82 'sudo journalctl -u fischer-prod-webhook -f'
+```
+
+Erfolg: `deploy ok: fischer-portal-app:<commit>-<zeit>`. Der Deploy baut auf TEST, überträgt das
+Image nach PROD und startet nur den App-Container neu. Die Datenbank wird nicht angefasst.
+
+Rollback eines fehlerhaften App-Deploys:
+
+```bash
+ssh fadmin@159.195.210.155
+sudo docker tag fischer-portal-app:previous fischer-portal-app:prod
+sudo docker compose -p fischer-portal-prod \
+  -f /srv/fischer-portal-prod/docker-compose.yml \
+  --env-file /srv/fischer-portal-prod/live.env up -d --no-deps app
+```
+
+:::warning Datenbankmigrationen
+Der Deploy-Pfad führt **keine** Schema-Migrationen aus. Für Migrationen einen separaten Ablauf
+festlegen: Dump, Migration, Verifikation, Rollback. Das ist ein offener Punkt in der
+[Roadmap](../status).
+:::
+
+## Plattformdienste (TEST)
+
+Die Dienste Gitea, Coolify und Uptime Kuma laufen nur auf TEST. Ein Upgrade dort erfolgt bewusst
+und gepinnt:
+
+### Gitea
 
 ```bash
 # config/environments/dev.env
@@ -31,7 +66,7 @@ bun run verify:dev
 
 Gitea migriert die SQLite-Datenbank beim Start. Vorher Backup; ein Downgrade ist nicht supported.
 
-## Coolify
+### Coolify
 
 Coolify aktualisiert sich über seine UI oder den offiziellen Weg. `COOLIFY_AUTOUPDATE=false`
 verhindert unbeobachtete Updates. Nach dem Update:
@@ -40,11 +75,13 @@ verhindert unbeobachtete Updates. Nach dem Update:
 bun run verify:dev
 ```
 
-## Uptime Kuma
+### Uptime Kuma
 
 `KUMA_IMAGE` bleibt auf Major 2. Ein Major-Wechsel würde die Socket-API des Setups brechen.
 
-## Sentry
+### Sentry
+
+Sentry ist derzeit deaktiviert. Bei einer späteren Aktivierung:
 
 1. Backup.
 2. `SENTRY_IMAGE` auf den neuen Release-Tag setzen.
@@ -58,13 +95,14 @@ bun run verify:dev
 | Gitea | vorheriges Image pinnen, Backup zurückspielen |
 | Coolify | vorheriges Image in der UI/Compose, DB-Dump einspielen |
 | Kuma | vorheriges Image pinnen, SQLite aus Backup |
-| Sentry | vorherigen Tag auschecken, `install.sh`, Volumes aus Backup |
-| Anwendung | letztes gutes Image in Coolify neu deployen |
+| Sentry | vorherigen Tag auschecken, `install.sh`, Volumes aus Backup (nur wenn aktiviert) |
+| Anwendung TEST | letztes gutes Image in Coolify neu deployen |
+| Anwendung PROD | `fischer-portal-app:previous` als `:prod` taggen und App-Container neu erstellen |
 
 ## Nach jedem Upgrade
 
 ```bash
 bun run verify:dev
-bun run verify:prod
+curl -fsS -o /dev/null -w '%{http_code}\n' https://service.richard-fischer.de/
 E2E=1 E2E_ENV=dev bun run test:e2e
 ```

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://403access.github.io/custom-infra/sitemap.xml

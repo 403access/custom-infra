@@ -1,66 +1,79 @@
 ---
 sidebar_position: 3
 title: Security
+description: "Netzwerk-, SSH- und Secret-Härtung für TEST und PROD."
 ---
 
 # Security
 
 ## Netzwerk
 
+### TEST
+
 | Port | Dienst | Exposition |
 |---|---|---|
-| 80/443 | nginx-Edge-Proxy (Coolify-Proxy ist in 4.5.2 nicht installiert) | öffentlich |
-| 8000 | Coolify UI/API | VPN oder SSH-Tunnel |
-| 3000 | Gitea HTTP | intern / WAF |
-| 2222 | Gitea SSH | nur für Entwickler |
-| 3001 | Uptime Kuma | VPN oder SSH-Tunnel |
-| 9000 | Sentry | VPN oder WAF mit TLS |
-| 22 | SSH | nur Admin-Netze |
+| 80/443 | nginx-Edge-Proxy | öffentlich |
+| 8000 | Coolify UI/API | gefiltert, nur per SSH-Tunnel/VPN |
+| 3000 | Gitea HTTP | gefiltert, nur über nginx |
+| 2222 | Gitea SSH | öffentlich, nur Key-Auth |
+| 3001 | Uptime Kuma | gefiltert, nur per SSH-Tunnel/VPN |
+| 9000 | Sentry | deaktiviert |
+| 8099 | Deploy-Receiver | nur aus den Docker-Bridges `172.19.0.0/16` und `172.20.0.0/16` |
+| 6001/6002/3306 | Coolify Realtime / Datenbanken | gefiltert |
+
+### PROD
+
+| Port | Dienst | Exposition |
+|---|---|---|
+| 80/443 | Host-nginx | öffentlich |
+| 8088 | Portal-App | nur `127.0.0.1`, kein öffentlicher Port |
+| 3306 | MariaDB | nur im Compose-Netz, nicht veröffentlicht |
+| 22 | SSH | key-only für `fadmin` |
 
 ## Sichere Defaults
 
 - Gitea-Registrierung aus, Anmeldung erforderlich.
 - Coolify-Registrierung aus, erster Admin vom Installer erzeugt.
 - Kuma-Setup-Seite sofort geschlossen.
-- Sentry: Superuser nur für Administratoren, Projektzugriff über Teams.
+- Sentry: Superuser nur für Administratoren, Projektzugriff über Teams (wenn aktiviert).
 - Keine Docker-Socket-Mounts außer bei bewusst betriebenen Tools.
+- PROD-Portal und MariaDB sind nicht öffentlich exponiert.
 
 ## Secrets
 
 - Dateien mit Modus `0600`, Besitzer `root`.
 - Keine Secrets in Git, Tickets, Chats oder Logs.
 - `safeJson`/`redact` entfernen bekannte Werte und Token-Muster aus Ausgaben.
+- Wichtige Dateien: `/opt/platform/config/environments/*.env`, `/data/.platform/`,
+  `/srv/fischer-portal-prod/live.env`, `/etc/fischer-prod-deploy.env`.
 - Rotation: [Secret-Rotation](../workflows/secret-rotation).
 
 ## SSH
 
+Der menschliche Login ist auf beiden Hosts `fadmin` mit Key-Auth und passwortlosem `sudo` für die
+Deploy-Schritte. Der Deploy-Key für PROD liegt nur auf TEST unter
+`/root/.ssh/fischer-prod-deploy`; der private Key wird nie gelesen, kopiert oder ausgegeben.
+
 ```bash
-# Deploy-User auf PROD
-useradd -m -s /bin/bash deploy
-mkdir -p /home/deploy/.ssh && chmod 700 /home/deploy/.ssh
-# public key eintragen, dann:
-visudo -f /etc/sudoers.d/platform-deploy
-# deploy ALL=(root) NOPASSWD: /usr/bin/bash /opt/platform/deploy/setup.sh *
+# Deploy-Key auf TEST (nur per Pfad verwenden)
+sudo ls -l /root/.ssh/fischer-prod-deploy
 ```
 
-Der Deploy-User darf nur das Setup-Skript mit `sudo` ausführen, nicht beliebige Befehle.
+### TEST: Coolify-SSH
 
-### Testumgebung: Coolify-SSH
-
-Auf dem Testsystem gibt es keinen separaten `deploy`-User. Coolify provisioniert den localhost per
-SSH als `root`, aber **nur aus den Docker-Bridges** (`Match Address 172.18/19/20.0.0/16`,
-`PermitRootLogin prohibit-password`). Öffentliches root-Login bleibt deaktiviert; der menschliche
-Login ist `fadmin`. fail2ban ignoriert die Docker-Bereiche, UFW erlaubt Port 22 von dort. Details,
-Prüfbefehle und der Rückbau stehen in [Host- und Integrationsänderungen](host-changes).
-
-Für PROD ist weiterhin der eingeschränkte Deploy-User das Ziel; die Testumgebung ist bewusst
-pragmatischer.
+Auf TEST gibt es keinen separaten `deploy`-User. Coolify provisioniert den localhost per SSH als
+`root`, aber **nur aus den Docker-Bridges** (`Match Address 172.18/19/20.0.0/16`,
+`PermitRootLogin prohibit-password`). Öffentliches root-Login bleibt deaktiviert; fail2ban
+ignoriert die Docker-Bereiche, UFW erlaubt Port 22 von dort. Details, Prüfbefehle und der Rückbau
+stehen in [Host- und Integrationsänderungen](host-changes).
 
 ## Updates
 
 - Images pinnen, bewusst aktualisieren.
 - Sicherheitsupdates des Hosts automatisch einspielen.
-- Sentry-Release-Notes vor jedem Upgrade lesen.
+- Sentry-Release-Notes vor jedem Upgrade lesen (falls aktiviert).
+- PROD-App-Updates laufen ausschließlich über die `main`-Pipeline, nicht über manuelle
+  Container-Bastelei.
 
 ## Prüfen und härten
 
@@ -85,5 +98,6 @@ sudo bash deploy/ops/harden.sh --firewall
 - [ ] Alle Admin-Passwörter im Passwortmanager.
 - [ ] `config/environments/*.env` Modus `0600`.
 - [ ] Backup getestet und offsite kopiert.
-- [ ] `bun run verify:dev` und `verify:prod` grün.
-- [ ] E2E auf DEV grün.
+- [ ] `bun run verify:dev` grün und PROD-Portal öffentlich erreichbar.
+- [ ] E2E auf TEST grün.
+- [ ] 2FA in Coolify und Gitea aktiviert (offener Punkt).

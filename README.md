@@ -4,8 +4,8 @@ A deliberately small, reproducible platform for two **separate servers**:
 
 | Environment | Purpose | Who may deploy |
 | --- | --- | --- |
-| `dev` | Integration, previews and all deployment automation | Developers |
-| `prod` | Production workloads | **Only** the DEV server |
+| `dev` / TEST | Integration, builds and all deployment automation | Developers |
+| `prod` / PROD | Fischer Portal only | **Only** the TEST server |
 
 The stack contains only what is needed:
 
@@ -16,32 +16,41 @@ The stack contains only what is needed:
   `SENTRY_ENABLED=false` on hosts that cannot provide the ~8–16 GiB RAM the stack needs.
 
 The current TEST deployment is documented in
-[`docs/setup-report-2026-12-06.md`](docs/setup-report-2026-12-06.md).
+[`docs/setup-report-2026-12-06.md`](docs/setup-report-2026-12-06.md); the productive Fischer Portal
+on PROD is documented in [`docs/setup-report-2026-12-07-prod.md`](docs/setup-report-2026-12-07-prod.md)
+and [`docs/reports/2026-12-07-prod-status.md`](docs/reports/2026-12-07-prod-status.md).
+The live status and open items are also summarised in the Docusaurus site:
+[Status & offene Punkte](https://403access.github.io/custom-infra/docs/status).
 
 Everything is derived from the proven setup in `Projects/infra` and reduced to the smallest useful surface.
-The DEV/PROD split is the one intentional architectural change: production is never provisioned from a
-developer laptop or from production itself. The DEV server owns the deployment pipeline and connects to
-PROD over SSH.
+The TEST/PROD split is the one intentional architectural change: production is never provisioned
+from a developer laptop or from production itself. The TEST server owns the deployment pipeline and
+connects to PROD over SSH.
 
-## Quick start (on the DEV server)
+## Quick start (on the TEST server)
 
 ```bash
-git clone <this repository> platform && cd platform
+git clone https://github.com/403access/custom-infra.git platform && cd platform
 cp config/environments/dev.example.env  config/environments/dev.env
 cp config/environments/prod.example.env config/environments/prod.env
 $EDITOR config/environments/dev.env config/environments/prod.env
-bash deploy/setup.sh --env all
+bash deploy/setup.sh --env dev
 ```
 
-`setup.sh --env all` performs, in order:
+`setup.sh --env dev` performs, in order:
 
-1. preflight checks for both targets,
-2. local DEV stack (Gitea, Coolify, Uptime Kuma, Sentry),
-3. copy the deployment bundle to PROD over SSH and start the PROD stack there,
-4. OAuth app, webhooks, Coolify source, Uptime Kuma monitors, Sentry project/DSN,
-5. verification of every cross-system path.
+1. preflight checks and Docker bootstrap,
+2. local TEST stack (Gitea, Coolify, Uptime Kuma; Sentry only if enabled),
+3. OAuth app, webhooks, Coolify source and Uptime Kuma monitors,
+4. verification of every cross-system path.
 
-The command is idempotent. Re-running it converges both environments instead of duplicating resources.
+The command is idempotent. Re-running it converges the environment instead of duplicating resources.
+
+> **PROD is deliberately minimal.** Do **not** run `setup.sh --env all` against the current PROD
+> host. PROD runs only the Fischer Portal as a Compose stack, not the platform services. Use the
+> `main` pipeline for app deploys and see
+> [`docs-site/docs/operations/production.md`](docs-site/docs/operations/production.md) for the
+> PROD runbook.
 
 ## Development
 
@@ -60,8 +69,9 @@ deployed to GitHub Pages by [`.github/workflows/docs.yml`](.github/workflows/doc
 
 **https://403access.github.io/custom-infra/**
 
-Enable it once in the repository: **Settings → Pages → Build and deployment → Source:
-GitHub Actions**.
+GitHub Pages is configured with **Settings → Pages → Build and deployment → Source:
+GitHub Actions**. The site is built on every push to `main`; broken internal links and anchors fail
+the build.
 
 The roadmap and architecture decisions are versioned alongside the code:
 
@@ -76,6 +86,6 @@ config/            environment configuration (examples committed, real files ign
 deploy/            bash entrypoints, compose files and server steps
 src/               Bun + TypeScript orchestration, clients and desired-state model
 tests/             unit, contract/integration, e2e and documentation tests
-docs/              roadmap and architecture decision records
-docs-site/         Docusaurus site incl. Mermaid workflow diagrams
+docs/              roadmap, ADRs, setup reports and production status evidence
+docs-site/         Docusaurus site incl. Mermaid workflow diagrams and status page
 ```

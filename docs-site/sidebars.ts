@@ -4,6 +4,7 @@ const sidebars: SidebarsConfig = {
   mainSidebar: [
     "intro",
     "architecture",
+    "status",
     "installation",
     "configuration",
     {
@@ -26,12 +27,12 @@ const sidebars: SidebarsConfig = {
       label: "Betrieb",
       items: [
         "operations/backup",
+        "operations/production",
         "operations/dns-tls",
         "operations/dns-wildcard",
         "operations/upgrade",
         "operations/security",
         "operations/host-changes",
-        "operations/production",
         "operations/cheatsheet",
         "operations/verification",
         "operations/troubleshooting",
@@ -39,7 +40,18 @@ const sidebars: SidebarsConfig = {
     },
     "testing",
     "roadmap",
-    "adr/index",
+    {
+      type: "category",
+      label: "Architekturentscheidungen",
+      link: { type: "doc", id: "adr/index" },
+      items: [
+        "adr/kuma-outside-coolify",
+        "adr/separate-dev-prod",
+        "adr/declarative-desired-state",
+        "adr/self-hosted-sentry",
+        "adr/bun-typescript",
+      ],
+    },
   ],
 };
 

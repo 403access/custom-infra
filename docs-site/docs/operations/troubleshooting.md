@@ -1,6 +1,7 @@
 ---
 sidebar_position: 5
 title: Troubleshooting
+description: "Symptom-, Ursache- und Lösungstabellen für Setup, Dienste und PROD-Pipeline."
 ---
 
 # Troubleshooting
@@ -13,8 +14,8 @@ title: Troubleshooting
 | `declares ENVIRONMENT=…` | falsche Datei | Datei und `--env` angleichen |
 | `port … already in use` | fremder Prozess | Prozess beenden oder Port ändern |
 | `DOCKER_ADDRESS_POOL_BASE contains SERVER_IP` | Pool überlappt Server | freien Bereich wählen |
-| `PROD cannot provision itself` | direkter PROD-Aufruf | auf DEV ausführen |
-| `triggered by DEV` | Remote-Marker fehlt | `setup.sh --env all` auf DEV |
+| `PROD cannot provision itself` | direkter PROD-Aufruf | auf TEST ausführen |
+| `triggered by DEV` | Remote-Marker fehlt | `setup.sh --env prod` auf TEST |
 
 ## Gitea
 
@@ -46,12 +47,28 @@ title: Troubleshooting
 
 ## Sentry
 
+Sentry ist auf dem aktuellen TEST-Host deaktiviert (`SENTRY_ENABLED=false`). Fehlerbilder treten
+erst nach einer Aktivierung auf.
+
 | Symptom | Ursache | Lösung |
 |---|---|---|
 | `_health/` 502 | Web startet noch | 2–5 Minuten warten, Logs |
 | Kein Token | Bootstrap fehlgeschlagen | `/data/.platform/sentry-api-token.json` löschen, Apply |
 | 401 API | Token ungültig | Token rotieren |
 | Keine Events | DSN fehlt | DSN in App setzen |
+| Keine Sentry-Container | `SENTRY_ENABLED=false` | bewusst; nur auf Hosts mit genug RAM aktivieren |
+
+## PROD-Pipeline
+
+| Symptom | Prüfen |
+|---|---|
+| Push auf `main` deployt nicht | Gitea-Hook aktiv? `journalctl -u fischer-prod-webhook`; UFW `:8099` von `172.19.0.0/16` erlaubt? |
+| Receiver antwortet 401 | Hook-Secret in `/etc/fischer-prod-deploy.env` und im Gitea-Hook müssen identisch sein |
+| Deploy bricht ab | `journalctl -u fischer-prod-webhook`; SSH-Key `/root/.ssh/fischer-prod-deploy`; Platz in `/srv` |
+| Öffentlich 502 | App-Container gesund? `docker ps`; `curl 127.0.0.1:8088`; `nginx -t` |
+| Status-Seite leer | `portal-status.service` und Rechte auf `system.json` prüfen |
+| Backup schlägt fehl | DB-Container läuft? `backup-mariadb.service`-Journal; Platz in `/var/backups` |
+| Uptime Kuma zeigt Gitea/Coolify down | Monitore zeigen auf `127.0.0.1` statt auf die Docker-Bridge; siehe [Status](../status) |
 
 ## Allgemein
 

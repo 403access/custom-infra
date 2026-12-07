@@ -1,9 +1,16 @@
 ---
 sidebar_position: 7
 title: Wildcard-DNS für servicetest (Netcup)
+description: "Schritt-für-Schritt-Anleitung für Wildcard-DNS unter servicetest bei Netcup."
 ---
 
 # Wildcard-DNS für servicetest (Netcup)
+
+:::caution Aktueller Stand
+Der Wildcard-Record ist noch **nicht** angelegt. Bis dahin sind `gitea.`, `coolify.` und `uptime.`
+unter `servicetest.richard-fischer.de` nicht erreichbar. Details und Priorität:
+[Status & offene Punkte](../status).
+:::
 
 Diese Seite beschreibt die **eine Wildcard-Variante** für alle Subdomains unter
 `servicetest.richard-fischer.de`:

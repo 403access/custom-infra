@@ -1,16 +1,18 @@
 ---
 sidebar_position: 8
 title: Incident Response
+description: "Ablauf von Alarm und Triage über Rollback oder Hotfix bis zum Postmortem."
 ---
 
 # Incident Response
 
 Ein Alarm ist eine Einladung zur Triage, nicht zum sofortigen Neustart. Der Ablauf hält die
-Reihenfolge fest.
+Reihenfolge fest und unterscheidet zwischen dem Portal auf PROD und der Plattform auf TEST.
 
 ## Trigger
 
-Uptime Kuma oder Sentry meldet ein Problem.
+Uptime Kuma, eine öffentliche HTTP-Prüfung oder ein Sentry-Issue meldet ein Problem. Sentry ist
+derzeit deaktiviert; Alarme kommen aktuell nur von manuellen Checks oder Uptime Kuma.
 
 ## Ablauf
 
@@ -33,16 +35,36 @@ stateDiagram-v2
 4. **Verify** – Health, Monitors und Sentry prüfen.
 5. **Postmortem** – Ursache, Zeitlinie und Prävention dokumentieren.
 
+## PROD zuerst prüfen
+
+```bash
+# Öffentlich
+curl -fsS -o /dev/null -w '%{http_code}\n' https://service.richard-fischer.de/
+curl -fsS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://bestellung.richard-fischer.de/
+
+# App und Container
+curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8088/
+sudo docker ps --filter label=com.docker.compose.project=fischer-portal-prod
+sudo docker compose -p fischer-portal-prod \
+  -f /srv/fischer-portal-prod/docker-compose.yml \
+  --env-file /srv/fischer-portal-prod/live.env logs --tail 100 app
+
+# nginx und TLS
+sudo nginx -t
+sudo certbot certificates
+```
+
 ## Checks
 
 ```bash
 bun run verify:dev
-bun run verify:prod
+curl -fsS -o /dev/null -w '%{http_code}\n' https://service.richard-fischer.de/
+curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8088/
 
-# Letzte Coolify-Deployments
-docker logs coolify --tail 200 | grep -i deploy
+# Letzte PROD-Deploys
+ssh fadmin@62.83.133.82 'sudo journalctl -u fischer-prod-webhook --since "1 hour ago" --no-pager'
 
-# Kuma-Status
+# Kuma-Status (TEST)
 curl -fsS http://127.0.0.1:3001/
 ```
 
@@ -50,6 +72,8 @@ curl -fsS http://127.0.0.1:3001/
 
 | Symptom | Ursache | Lösung |
 |---|---|---|
-| Rollback nicht möglich | kein Image-Tag | vor dem Deploy taggen, siehe [Upgrade](../operations/upgrade) |
-| Alarm kommt nicht an | Mailpfad | Testmail, SMTP-Logs |
-| gleicher Fehler nach Rollback | Datenproblem | Migration/Restore prüfen |
+| Rollback nicht möglich | kein `previous`-Image | vor dem Deploy taggen; [Upgrade](../operations/upgrade) |
+| Alarm kommt nicht an | Mailpfad/Kanal | Testmail, SMTP-Logs |
+| Gleicher Fehler nach Rollback | Datenproblem | Migration/Restore prüfen |
+| PROD 502 | App-Container oder nginx | Compose-Status, `nginx -t`, Logs prüfen |
+| Deploy hängt | Receiver/SSH | `journalctl -u fischer-prod-webhook`, SSH-Key, `/srv`-Platz |

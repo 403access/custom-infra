@@ -1,12 +1,14 @@
 {
   "workflows": {
-    "push-to-deploy": "23c92c1abee54b7dc67727e3c740a9ec299770062072e6df12ffbccb0a3fe6ac",
-    "dev-to-prod": "754aefddc022a1665a129ff9aa93275f740da187457dd2a4f5ceda45136388c7",
-    "monitoring-alerting": "fc06e3d437232b7ebad5048607e236cdd05ce59e170b2957088f47b3650ed4f5",
+    "push-to-deploy": "ac650d0cc15ae69e73d750e49ad3b6d7465d9a8a6f2e2b0522f5e19d4951003b",
+    "dev-to-prod": "6cd6a4d0a0275771641adf77481ebc3b5199587a0773d57ec3318f20c1059348",
+    "monitoring-alerting": "37d0f7eb187faacb0437c15a2c9a6e459706f4b1e8c20560185a0d457bd7c775",
     "sentry-error-triage": "794ac2e010e1ebd7af8deb1349d96fe7b8846fb4b82208c0ad5983dec010b54a",
-    "backup-restore": "b0ee49b86be40cdda1b78a58923cfb13fa44ac01eb377c21a233c54457c8be02",
-    "onboarding-access": "4f2c8a290ee8999489bf5ebd163aec2d562ac712638d1d3cccdee15e87d104c4",
+    "backup-restore": "25c1264cc2ff2b1fce06a706e44fa00f6de016eb3c11231fae1d5ab53ca805f3",
+    "onboarding-access": "ea25e95b6925722a7f9c8b0dae50b3b1344960d7502c3b006e889a9df9e6fb0c",
     "incident-response": "0c7179da24c35211f6075043e54aa7ab8dc424b266767bde518e234e58e07f48",
-    "secret-rotation": "6f414373efcaff5cda864f90b6fcc13646c8509091131318789d907dd07375ac"
+    "secret-rotation": "8a9e99a7a7966c106effe7b02186f6eff04499c9ce7d670662d75c4f0d141b10",
+    "architecture": "77fb90107b1facc7655d146f0192b3af9203d84aedecfcf13beb0ad0c8c54ea0",
+    "production": "72489a38d1f903511d792030cb8032209bfd47cd26c953c3fe02bc1ea012d35e"
   }
 }

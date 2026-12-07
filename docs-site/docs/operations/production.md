@@ -1,33 +1,36 @@
 ---
 sidebar_position: 9
 title: Produktion (PROD)
+description: "Runbook für das produktive Fischer Portal: Architektur, Deploy, Rollback, Backups und Checks."
 ---
 
 # Produktion (PROD)
 
 Dieses Runbook beschreibt den produktiven Fischer-Portal-Betrieb seit dem Cutover am **07.12.2026**.
-PROD läuft bewusst minimal: Host-nginx als Edge, davor ein Docker-Compose-Stack aus Portal-App und
-MariaDB. Gitea, Coolify, Uptime Kuma und Sentry laufen nur auf TEST.
+PROD läuft bewusst minimal: Host-nginx als Edge, dahinter ein Docker-Compose-Stack aus Portal-App
+und MariaDB. Gitea, Coolify, Uptime Kuma und Sentry laufen nur auf TEST; Sentry ist dort derzeit
+deaktiviert.
 
 Ausführlicher Migrationsbericht:
 [`docs/setup-report-2026-12-07-prod.md`](https://github.com/403access/custom-infra/blob/main/docs/setup-report-2026-12-07-prod.md).
 
 ## Architektur
 
-```text
-Developer
-  │ git push main
-  ▼
-Gitea (TEST) ──push webhook──▶ Deploy-Receiver (TEST :8099)
-                                      │ build image on TEST
-                                      ▼
-                            docker save │ ssh docker load
-                                      ▼
-PROD Docker ──▶ Portal-App (127.0.0.1:8088) ──▶ MariaDB 11.4 (live-db)
-                                      ▲
-Internet ──▶ Host-nginx 80/443 ───────┘
-                 │ bestellung.*
-                 └──▶ 301 https://service.richard-fischer.de/bestellung/
+```mermaid
+flowchart TB
+  Dev[Developer] -->|git push main| Gitea[Gitea TEST]
+  Gitea -->|signed webhook| Receiver[Deploy-Receiver TEST :8099]
+  Receiver -->|build on TEST| Image[Container-Image]
+  subgraph PROD["PROD host · service.richard-fischer.de"]
+    Nginx[Host-nginx :80/:443]
+    App[Portal-App 127.0.0.1:8088]
+    DB[(MariaDB 11.4)]
+    Nginx -->|proxy| App
+    App --> DB
+    Alias[bestellung.richard-fischer.de] -->|301| Nginx
+  end
+  Image -->|docker save + ssh docker load| App
+  Internet[Internet] --> Nginx
 ```
 
 | Komponente | Wert |

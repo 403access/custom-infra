@@ -1,14 +1,15 @@
 ---
 sidebar_position: 6
-title: Host- und Integrationsänderungen (Test)
+title: Host- und Integrationsänderungen (TEST)
+description: "Host- und Integrationsänderungen außerhalb des Repositories auf TEST."
 ---
 
 # Host- und Integrationsänderungen (Test)
 
 Diese Seite sammelt Änderungen **außerhalb des Repositories**, die bei der Migration des Testsystems
 nötig waren. Einige davon sind in `setup.sh`/`00-preflight.sh` automatisiert, andere sind bewusste
-manuelle Eingriffe. Sie sind testserver-spezifisch; vor einem PROD-Rollout müssen sie bewusst geprüft
-und wiederholt werden.
+manuelle Eingriffe. Sie sind testserver-spezifisch; vor einem weiteren Plattform-Rollout müssen sie
+bewusst geprüft und wiederholt werden.
 
 ## Übersicht
 

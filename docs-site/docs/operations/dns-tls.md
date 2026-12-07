@@ -1,9 +1,16 @@
 ---
 sidebar_position: 5
 title: DNS und TLS
+description: "DNS-Namen, TLS-Ausstellung und nginx-Verhalten der Plattform-Subdomains."
 ---
 
 # DNS und TLS
+
+:::caution Aktueller Stand
+Die drei Plattform-Subdomains (`coolify.`, `gitea.`, `uptime.servicetest…`) sind noch **nicht**
+öffentlich auflösbar; die A-Records fehlen. Das Portal auf der Root-Domain ist davon nicht
+betroffen. Offener Punkt: [Status & offene Punkte](../status).
+:::
 
 Diese Seite beschreibt, was beim Hinzufügen der DNS-Einträge passiert, was sofort funktioniert und
 was danach noch zu tun ist.

@@ -63,6 +63,22 @@
       "diagram": 0,
       "description": "Neue Credentials werden zuerst aktiviert, per Apply verteilt und verifiziert; erst danach wird das alte Secret widerrufen.",
       "test": "tests/workflows/secret-rotation.test.ts"
+    },
+    {
+      "id": "architecture",
+      "title": "Architektur",
+      "file": "docs-site/docs/architecture.md",
+      "diagram": 0,
+      "description": "TEST betreibt Gitea, Coolify, Uptime Kuma und den Deploy-Receiver; PROD betreibt nur das Portal als Compose-Stack.",
+      "test": "tests/workflows/architecture.test.ts"
+    },
+    {
+      "id": "production",
+      "title": "Produktion (PROD)",
+      "file": "docs-site/docs/operations/production.md",
+      "diagram": 0,
+      "description": "Ein main-Push baut das Image auf TEST, überträgt es per SSH nach PROD und startet dort den Portal-Compose-Stack neu.",
+      "test": "tests/workflows/production.test.ts"
     }
   ]
 }
