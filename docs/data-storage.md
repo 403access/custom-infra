@@ -192,6 +192,7 @@ TEST uses the same container pattern, but via Coolify and Gitea `develop`:
 | File data | `/var/lib/bestellportal` on TEST |
 | Config | Coolify environment, `TESTSYSTEM=true` |
 | Backups | `portal-backup.timer` → `/var/backups/portal/<timestamp>/` with `db.sql.gz`, `files.tar.gz`, `service.tar.gz`, `SHA256SUMS`, retention 7 |
+| PR previews | `/srv/fischer-portal-stack/db-pr-<id>` and `/var/lib/bestellportal-pr-<id>`, isolated and disposable |
 | Legacy backup | `backup-mariadb.timer` still exists but the host MariaDB is disabled; it now only produces file archives, not a DB dump |
 
 The TEST portal has its own copy of the database and files. It is not shared with PROD.

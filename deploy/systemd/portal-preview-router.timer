@@ -1,0 +1,10 @@
+[Unit]
+Description=Fischer Portal: refresh PR preview nginx routes
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=10s
+Unit=portal-preview-router.service
+
+[Install]
+WantedBy=timers.target

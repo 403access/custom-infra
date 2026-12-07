@@ -233,3 +233,5 @@ Eine Sammlung der geprüften Betriebs-, Debug- und Prüfkommandos steht unter
 
 Welche Daten wo liegen und wie sie vor/nach der Migration gespeichert wurden:
 [Datenhaltung & Datenfluss](data-storage).
+
+Automatische Vorschauen für Pull Requests: [PR-Vorschauen (Coolify)](previews).

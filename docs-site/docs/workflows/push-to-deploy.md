@@ -57,13 +57,15 @@ flowchart LR
 
 Deploys sind per `flock` serialisiert. PROD baut nie selbst.
 
-## Pull Requests
+## Pull Requests und Vorschauen
 
-Gitea sendet `pull_request`-Events, aber Vorschauen sind für die zustandsbehaftete App bewusst
-**deaktiviert**: Der Stack hat einen festen Host-Port (`127.0.0.1:8088`), eine gemeinsame MariaDB
-und gemeinsame Dokumentenverzeichnisse. Eine Preview-Instanz desselben Compose-Stacks würde mit der
-laufenden Instanz kollidieren. Für echte PR-Vorschauen braucht es eine separate, zustandslose
-Preview-Anwendung mit eigenem Port/Domain, Seed-Datenbank und Routing. Das ist ein offener Punkt.
+Pull Requests nach `develop` erzeugen automatisch eine isolierte Coolify-Preview unter
+`http://pr-<ID>.servicetest.richard-fischer.de`. Die Preview erhält einen zufälligen Host-Port,
+eine eigene Datenbank und ein eigenes Dateiverzeichnis; der Host-nginx routet die Domain über
+`portal-preview-router`. Details: [PR-Vorschauen](../operations/previews).
+
+Pull Requests nach `main` sind Release-PRs. Sie erhalten keine zusätzliche Preview, weil derselbe
+Stand bereits über `develop` auf TEST läuft.
 
 ## Checks
 

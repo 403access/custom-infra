@@ -27,9 +27,16 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
   echter Beleg fehlt noch).
 - [x] Push-to-Deploy bestätigen: `develop` → Coolify/TEST und `main` → Receiver/PROD, jeweils mit
   öffentlicher 200-Verifikation (PROD-Pipeline am 07.12.2026 viermal geprüft).
-- [ ] **PR-Vorschauen entscheiden:** Der Gitea-Hook sendet `pull_request`-Events, aber Vorschauen
-  sind für die zustandsbehaftete Compose-App deaktiviert. Für echte Vorschauen eine separate,
-  zustandslose Preview-App mit eigenem Port/Domain, Seed-Datenbank und Routing bauen.
+- [x] **PR-Vorschauen aktiviert:** Pull Requests nach `develop` erzeugen eine isolierte
+  Coolify-Preview unter `http://pr-<ID>.servicetest.richard-fischer.de` mit eigenem Port,
+  eigener DB/Dateien und Preview-Admin. Router und Doku:
+  [`docs-site/docs/operations/previews.md`](../../docs-site/docs/operations/previews.md).
+- [ ] **Wildcard-TLS für PR-Vorschauen:** `*.servicetest.richard-fischer.de` hat DNS, aber noch
+  kein Wildcard-Zertifikat. Bis dahin sind Previews HTTP. DNS-01/Netcup-API oder ein
+  Wildcard-Zertifikat nachrüsten.
+- [ ] **PRs nach `main`:** Vorschauen werden aktuell für PRs nach `develop` erzeugt. Release-PRs
+  nach `main` nutzen den bereits auf TEST geprüften Stand. Falls auch für `main`-PRs eine eigene
+  Preview gewünscht ist, eine zweite Preview-App oder einen separaten Router-Pfad planen.
 - [ ] Alte Coolify-Compose-Service (`khn9…`) löschen, sobald der Rollback-Pfad nicht mehr benötigt
   wird. Stand 07.12.2026: `app-khn9…` und `db-khn9…` existieren noch als gestoppte Container
   (`Exited (0)`).
@@ -132,5 +139,5 @@ Statusbericht mit Screenshots:
 - Backups liegen offsite und ein Restore ist getestet.
 - Die Uptime-Kuma-Monitore sind grün und ein Testalarm kommt per Mail an.
 - Der Security-Check läuft ohne WARN (oder verbleibende Ports sind bewusst dokumentiert).
-- PR-Vorschauen sind entweder bewusst separat umgesetzt oder bewusst als nicht benötigt dokumentiert.
+- PR-Vorschauen sind für `develop` umgesetzt und dokumentiert; Wildcard-TLS ist offen.
 - PROD ist mit einem eigenen, freigegebenen Lauf migriert und verifiziert.

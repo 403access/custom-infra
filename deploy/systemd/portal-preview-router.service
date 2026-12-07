@@ -1,0 +1,8 @@
+[Unit]
+Description=Fischer Portal: PR preview routes for nginx
+After=docker.service nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/portal-preview-router

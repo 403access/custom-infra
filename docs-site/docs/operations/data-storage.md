@@ -201,6 +201,7 @@ TEST nutzt dasselbe Container-Muster, aber über Coolify und Gitea `develop`:
 | Dateien | `/var/lib/bestellportal` auf TEST |
 | Konfiguration | Coolify-Environment, `TESTSYSTEM=true` |
 | Backups | `portal-backup.timer` → `/var/backups/portal/<zeitstempel>/` mit `db.sql.gz`, `files.tar.gz`, `service.tar.gz`, `SHA256SUMS`, Aufbewahrung 7 |
+| PR-Previews | `/srv/fischer-portal-stack/db-pr-<ID>` und `/var/lib/bestellportal-pr-<ID>`, isoliert und wegwerfbar |
 | Legacy-Backup | `backup-mariadb.timer` existiert noch, aber die Host-MariaDB ist deaktiviert; es entstehen nur noch Datei-Archive, kein DB-Dump |
 
 Das TEST-Portal hat eine eigene Kopie von Datenbank und Dateien. Es teilt nichts mit PROD.
