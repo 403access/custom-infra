@@ -1,5 +1,10 @@
 # Setup report – Fischer platform (PROD)
 
+> **Update 2026-12-07:** The canonical Gitea repository is now
+> `Richard-Fischer/fischer-portal` (private, full history, `main` → PROD, `develop` → TEST).
+> The former `platform-admin/fischer-portal` is archived. Details below describe the state at the
+> time of the cutover.
+
 Date: 2026-12-07, ~00:45–01:35 CET
 Scope: back up the live production host, run the portal in a staging copy, cut the live portal over to
 Docker Compose, and install the `git push main → PROD` pipeline.

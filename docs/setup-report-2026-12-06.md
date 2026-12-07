@@ -1,5 +1,8 @@
 # Setup report – Fischer platform (TEST)
 
+> **Update 2026-12-07:** The canonical Gitea repository is now
+> `Richard-Fischer/fischer-portal`; the former `platform-admin/fischer-portal` is archived.
+
 Date: 2026-12-06, ~22:45–23:55 CET
 Scope: deploy the `custom-infra` stack to the **test** server only, then migrate the existing Fischer
 Portal into Coolify on that server.

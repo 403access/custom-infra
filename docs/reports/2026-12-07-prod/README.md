@@ -4,7 +4,7 @@ These screenshots show the authenticated TEST services used by the Fischer platf
 
 | File | Service | URL through the tunnel |
 |---|---|---|
-| `screenshots/06-service-gitea.png` | Gitea repository `platform-admin/fischer-portal`, branch `main` | `http://127.0.0.1:13000` |
+| `screenshots/06-service-gitea.png` | Gitea repository at capture time (`platform-admin/fischer-portal`); the canonical repo is now `Richard-Fischer/fischer-portal` | `http://127.0.0.1:13000` |
 | `screenshots/07-service-coolify.png` | Coolify dashboard, project `Platform` | `http://127.0.0.1:18000` |
 | `screenshots/08-service-uptime-kuma.png` | Uptime Kuma dashboard and current monitor state | `http://127.0.0.1:13001` |
 | `screenshots/09-portal-dashboard.png` | Portal dashboard after login | `https://servicetest.richard-fischer.de/` |

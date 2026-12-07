@@ -97,7 +97,7 @@ explizite A-Record geändert werden – der Wildcard greift dafür nicht.
 
 ## Deploy: Push auf `main`
 
-1. Push auf `main` im Gitea-Repo `platform-admin/fischer-portal`.
+1. Push auf `main` im Gitea-Repo `Richard-Fischer/fischer-portal`.
 2. Der Push-Hook ruft `http://62.83.133.82:8099/hooks/gitea` auf.
 3. `fischer-prod-webhook.service` prüft die HMAC-Signatur und startet
    `/usr/local/sbin/fischer-prod-deploy <commit>`.
@@ -212,7 +212,7 @@ Erwartet: 200, 301 auf `/bestellung/`, zwei `healthy`-Container, 78 Tabellen.
 
 | Symptom | Prüfen |
 |---|---|
-| Push auf `main` deployt nicht | Gitea-Hook id 3 aktiv? `journalctl -u fischer-prod-webhook`; UFW `:8099` von `172.19.0.0/16` erlaubt? |
+| Push auf `main` deployt nicht | Gitea-Hook im neuen Repo aktiv? `journalctl -u fischer-prod-webhook`; UFW `:8099` von `172.19.0.0/16` erlaubt? |
 | Receiver antwortet 401 | Hook-Secret in `/etc/fischer-prod-deploy.env` und im Gitea-Hook müssen identisch sein |
 | Deploy bricht ab | `journalctl -u fischer-prod-webhook`; SSH-Key `/root/.ssh/fischer-prod-deploy`, PROD-Platz in `/srv` |
 | Öffentlich 502 | App-Container gesund? `docker ps`; `curl 127.0.0.1:8088`; `nginx -t` |

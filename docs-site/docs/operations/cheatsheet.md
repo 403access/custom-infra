@@ -27,7 +27,7 @@ ausgeben – nur einzelne, redigierte Schlüssel oder Längen prüfen.
 | Deployment | Coolify-App `Fischer Portal (Git)` (`unybh02lltjm3wfy6eig3bh0`), Branch `develop` | Compose `fischer-portal-prod`, Image `fischer-portal-app:prod` |
 | Deploy-Empfänger | `fischer-prod-webhook.service`, `:8099` | – |
 | Deploy-Key | `/root/.ssh/fischer-prod-deploy` | autorisiert für `fadmin` |
-| Repo | Gitea `platform-admin/fischer-portal` | `main` = Produktion, `develop` = TEST |
+| Repo | Gitea `Richard-Fischer/fischer-portal` | `main` = Produktion, `develop` = TEST |
 
 Lokaler SSH-Aufruf (Key nur per Pfad):
 
@@ -86,7 +86,7 @@ ausgeben):
 ```bash
 set -a; . /opt/platform/config/environments/dev.env; set +a
 curl -sS -u "$GITEA_ADMIN_USER:$GITEA_ADMIN_PASSWORD" \
-  'http://127.0.0.1:3000/api/v1/repos/platform-admin/fischer-portal/hooks?limit=10' |
+  'http://127.0.0.1:3000/api/v1/repos/Richard-Fischer/fischer-portal/hooks?limit=10' |
   python3 -c 'import json,sys; [print(h["id"],h["active"],h["events"],h["config"]["url"]) for h in json.load(sys.stdin)]'
 ```
 
@@ -175,15 +175,19 @@ ein Reboot startet das Portal ohne manuelle Schritte.
 
 ## Git-Stand auf TEST
 
+Der Deploy-Checkout liegt unter `/srv/fischer-portal-src` und wird vom Receiver verwaltet. Für
+manuelle Pushes einen eigenen Klon verwenden:
+
 ```bash
-cd /srv/fischer-portal-git
+git clone https://gitea.servicetest.richard-fischer.de/Richard-Fischer/fischer-portal.git
+cd fischer-portal
 git fetch origin
 for b in main develop; do
   printf '%-8s %s %s\n' "$b" "$(git rev-parse --short origin/$b)" "$(git log -1 --format=%s origin/$b)"
 done
 ```
 
-Push aus dem Gitea-Arbeitsbaum, ohne den Token im Klartext zu zeigen:
+Push aus diesem Klon, ohne den Token im Klartext zu zeigen:
 
 ```bash
 set -a; . /opt/platform/config/environments/dev.env; set +a

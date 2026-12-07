@@ -12,7 +12,7 @@ Coolify, `main` baut das PROD-Image auf TEST und überträgt es per SSH nach PRO
 ## Trigger
 
 Ein `git push` auf einen der beiden geschützten Branches im Gitea-Repository
-`platform-admin/fischer-portal`.
+`Richard-Fischer/fischer-portal`.
 
 | Branch | Ziel | Mechanismus |
 |---|---|---|

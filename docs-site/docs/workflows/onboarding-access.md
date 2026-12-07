@@ -56,7 +56,7 @@ curl -fsS -u "$GITEA_ADMIN_USER:$GITEA_ADMIN_PASSWORD" \
   http://127.0.0.1:3000/api/v1/user
 
 # Clone
-git clone http://gitea:3000/platform-admin/fischer-portal.git
+git clone http://gitea:3000/Richard-Fischer/fischer-portal.git
 
 # Sentry-Mitglieder (nur wenn aktiviert)
 curl -H "Authorization: Bearer $SENTRY_API_TOKEN" \

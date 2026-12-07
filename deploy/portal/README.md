@@ -4,7 +4,7 @@ The portal is now a **Git-backed Coolify application**, not a standalone compose
 
 | Item | Value |
 |---|---|
-| Gitea repo | `platform-admin/fischer-portal` (private, branch `main`) |
+| Gitea repo | `Richard-Fischer/fischer-portal` (private, branch `main`) |
 | Coolify app | `Fischer Portal (Git)` / `unybh02lltjm3wfy6eig3bh0` |
 | Build pack | `dockercompose` (`docker-compose.yml` in the repo) |
 | Image | `fischer-portal-app:latest` |
@@ -31,7 +31,7 @@ Coolify provides `MARIADB_PASSWORD` and `MARIADB_ROOT_PASSWORD`; the compose fil
 
 ## Flow
 
-1. Commit and push to `main` in `platform-admin/fischer-portal`.
+1. Commit and push to `main` in `Richard-Fischer/fischer-portal`.
 2. Gitea sends the `push` webhook to Coolify.
 3. Coolify clones the repo, builds `fischer-portal-app:latest`, starts app + MariaDB and waits for the
    container health check.

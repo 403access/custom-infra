@@ -6,7 +6,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const SECRET = process.env.WEBHOOK_SECRET ?? "";
-const REPO = process.env.DEPLOY_REPO ?? "platform-admin/fischer-portal";
+const REPO = process.env.DEPLOY_REPO ?? "Richard-Fischer/fischer-portal";
 const BRANCH = process.env.DEPLOY_BRANCH ?? "main";
 const SCRIPT = process.env.DEPLOY_SCRIPT ?? "/usr/local/sbin/fischer-prod-deploy";
 const PORT = Number(process.env.WEBHOOK_PORT ?? 8099);

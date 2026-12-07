@@ -9,7 +9,7 @@
 //   KUMA_URL, KUMA_USER, KUMA_PASSWORD
 //
 // Optional:
-//   GITEA_REPO_URL   default: <GITEA_URL>/platform-admin/fischer-portal
+//   GITEA_REPO_URL   default: <GITEA_URL>/Richard-Fischer/fischer-portal
 //   PLAYWRIGHT_CHANNEL default: chrome (use "chromium" for Playwright's bundled browser)
 //
 // The script never prints credentials. It writes only the screenshot and a few
@@ -41,7 +41,7 @@ const kumaUrl = process.env.KUMA_URL ?? "http://127.0.0.1:13001";
 const services = {
   gitea: {
     login: `${giteaUrl}/user/login`,
-    target: process.env.GITEA_REPO_URL ?? `${giteaUrl}/platform-admin/fischer-portal`,
+    target: process.env.GITEA_REPO_URL ?? `${giteaUrl}/Richard-Fischer/fischer-portal`,
     user: required("GITEA_USER"),
     pass: required("GITEA_PASSWORD"),
     userSel: "#user_name",
