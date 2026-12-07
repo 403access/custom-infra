@@ -7,9 +7,12 @@ These screenshots show the authenticated TEST services used by the Fischer platf
 | `screenshots/06-service-gitea.png` | Gitea repository `platform-admin/fischer-portal`, branch `main` | `http://127.0.0.1:13000` |
 | `screenshots/07-service-coolify.png` | Coolify dashboard, project `Platform` | `http://127.0.0.1:18000` |
 | `screenshots/08-service-uptime-kuma.png` | Uptime Kuma dashboard and current monitor state | `http://127.0.0.1:13001` |
+| `screenshots/09-portal-dashboard.png` | Portal dashboard after login | `https://servicetest.richard-fischer.de/` |
+| `screenshots/10-portal-system.png` | Portal System page (backups, disk, services) | `https://servicetest.richard-fischer.de/system` |
+| `screenshots/11-portal-versionen.png` | Portal release notes / versions | `https://servicetest.richard-fischer.de/versionen` |
 
-The portal screenshots (`01`–`03`) are taken directly over the public HTTPS URLs and do not need a
-tunnel.
+The portal screenshots (`01`–`03` and `09`–`11`) are taken directly over the public HTTPS
+URLs and do not need a tunnel.
 
 ## Why a tunnel
 
@@ -65,6 +68,45 @@ dependency if needed, and writes the three PNGs into `screenshots/`.
 Coolify shows a one-time welcome wizard even though the project already exists. The script clicks
 **Skip setup** to reach the dashboard; this only dismisses the wizard, it does not change the
 project or its deployments.
+
+## Portal screenshots
+
+The portal login page is public, but the authenticated pages need a session. TEST stores only
+Argon2id password hashes, so there is no plaintext portal password to "grab". For a one-off capture,
+create a temporary admin account on **TEST only**, take the screenshots, then delete it.
+
+```bash
+# on the machine that runs the browser
+PW="$(openssl rand -hex 16)"
+HASH="$(php -r 'echo password_hash($argv[1], PASSWORD_ARGON2ID);' "$PW")"
+
+# on TEST: create a temporary admin in the branch scope (bypasses the 2FA prompt)
+printf "INSERT INTO users (username, display_name, password_hash, admin, filiale_id, aktiv, must_change_pw, zwei_faktor) VALUES ('screenshot-admin', 'Screenshot Test', '%s', 1, 'aach', 1, 0, 0);\n" "$HASH" |
+  ssh fadmin@62.83.133.82 \
+    'sudo -n docker exec -i db-unybh02lltjm3wfy6eig3bh0-20261207T000220 sh -c '\''mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" bestellportal'\'''
+
+# capture
+PORTAL_URL=https://servicetest.richard-fischer.de \
+PORTAL_USER=screenshot-admin \
+PORTAL_PASSWORD="$PW" \
+bun capture-portal-screenshots.mjs screenshots
+
+# cleanup
+printf "DELETE FROM login_attempts WHERE username = 'screenshot-admin';\nDELETE FROM users WHERE username = 'screenshot-admin';\n" |
+  ssh fadmin@62.83.133.82 \
+    'sudo -n docker exec -i db-unybh02lltjm3wfy6eig3bh0-20261207T000220 sh -c '\''mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" bestellportal'\'''
+```
+
+The `filiale_id` assignment is only there to avoid the mandatory 2FA setup for non-branch accounts;
+`admin=1` keeps the admin pages reachable. **Never run this against PROD.** The account is deleted
+after the capture.
+
+`/verwaltung` and `/protokoll` are deliberately not captured: they contain real employee names,
+login timestamps and audit data. The dashboard, System page and release notes are enough for the
+report and contain no personal data.
+
+The TEST System page still uses the host-based status script, so it shows container services as
+`inactive`. PROD uses the container-aware script and reports `im Container`.
 
 ## Notes
 

@@ -97,6 +97,28 @@ monitor in the list. This is the evidence for the monitoring item in section 9.
 
 ![Uptime Kuma dashboard](2026-12-07-prod/screenshots/08-service-uptime-kuma.png)
 
+### 3.7 TEST portal – authenticated dashboard
+
+The portal was opened with a temporary TEST admin account, then the account was deleted. The
+dashboard shows the `TESTSYSTEM` banner, the full cockpit list and version 1.31.0.
+
+![Portal dashboard](2026-12-07-prod/screenshots/09-portal-dashboard.png)
+
+### 3.8 TEST portal – System page
+
+The System page reads the status JSON and renders disk, backup, database and service state. This is
+the **TEST** instance: it still uses the host-based status script, so the container services show
+`inactive`. PROD uses the container-aware script and reports `im Container`.
+
+![Portal System page](2026-12-07-prod/screenshots/10-portal-system.png)
+
+### 3.9 TEST portal – release notes
+
+The version page reads `CHANGELOG.md`; the live portal reports version 1.31.0 with the full release
+history.
+
+![Portal versions](2026-12-07-prod/screenshots/11-portal-versionen.png)
+
 ---
 
 ## 4. What is live now
@@ -236,7 +258,7 @@ The exact commands are in
 
 | # | Item | Why it matters | Next step |
 |---|---|---|---|
-| 1 | **Real login and end-to-end portal test on PROD** | Only the anonymous login page was verified. Documents, personal area and permissions are untested on the live stack. | Have a real user log in and walk through the normal workflow. Do not create destructive test data in live PROD. |
+| 1 | **Real login and end-to-end portal test on PROD** | Authenticated pages were verified on TEST (screenshots 09–11), but the live PROD stack has only had the anonymous login page checked. Documents, personal area and permissions are untested on PROD. | Have a real user log in on PROD and walk through the normal workflow. Do not create destructive test data in live PROD. |
 | 2 | **Real invoice test (ZUGFeRD/X-Rechnung)** | The invoice service answers on `:8090`, but no real document has been generated on the new stack. | Generate one approved real invoice, check the PDF/XML and archive path, then remove only if the business allows it. Alternatively repeat in the staging copy. |
 | 3 | **Offsite backup + restore test** | All backups currently live on the same host. A host loss loses production and its backups. | Configure `BACKUP_REMOTE`/restic/rclone, copy at least the daily DB dump and file archives, then restore the DB and files into an empty environment and verify login. |
 | 4 | **Monitoring is partially broken** | Uptime Kuma currently reports Gitea and Coolify as **down** (`ECONNREFUSED 127.0.0.1:3000/8000` from inside the container; see screenshot 08), Coolify itself shows **“No notifications enabled”**, and **no notification channel exists**. PROD has no monitor at all. | Fix the two monitor URLs to `http://172.20.3.1:3000/api/healthz` and `http://172.20.3.1:8000/api/health`; add `https://service.richard-fischer.de/`; configure email alerts; send a test alert. |
@@ -293,6 +315,7 @@ A full rollback is possible but requires copying post-cutover database writes ba
 | This report | `docs/reports/2026-12-07-prod-status.md` |
 | Screenshots | `docs/reports/2026-12-07-prod/screenshots/` |
 | Screenshot capture code | `docs/reports/2026-12-07-prod/capture-service-screenshots.mjs` + wrapper + README |
+| Portal capture code | `docs/reports/2026-12-07-prod/capture-portal-screenshots.mjs` |
 
 Relevant commits:
 
