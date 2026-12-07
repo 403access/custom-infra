@@ -71,6 +71,9 @@ ist die maßgebliche TODO-Liste; die ausführlichen Runbooks stehen in der Docus
   eigenen Vhost/Anwendungsteil bekommt.
 - [ ] Prüfen, ob die Status-Seite auf PROD alle Werte korrekt anzeigt (Dienste „im Container“,
   Sicherungsläufe, Ordnergrößen).
+- [ ] **TEST-Systemseite korrigieren:** Auf TEST prüft das Status-Skript noch systemd-Dienste statt
+  der Coolify-Container, daher erscheinen Datenbank, Rechnungsdienst, Prüfdienste und PHP als
+  `inactive`. Das container-aware Skript von PROD übernehmen.
 - [ ] Backup-Retention und Plattenverbrauch beobachten (`/var/backups/mariadb` wächst ~87 MB/Tag).
 - [ ] **Monitoring reparieren:** Uptime Kuma meldet Gitea und Coolify als down, weil die Monitore
   auf `127.0.0.1` zeigen; außerdem gibt es keine Benachrichtigungskanäle. Monitor-URLs auf
