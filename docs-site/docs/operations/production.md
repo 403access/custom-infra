@@ -183,3 +183,6 @@ Gitea-Token und Webhook-Secret, Altlasten nach dem Rollback-Fenster entfernen.
 
 Eine Sammlung der geprüften Betriebs-, Debug- und Prüfkommandos steht unter
 [Kommandos & Zugänge](cheatsheet).
+
+Welche Daten wo liegen und wie sie vor/nach der Migration gespeichert wurden:
+[Datenhaltung & Datenfluss](data-storage).

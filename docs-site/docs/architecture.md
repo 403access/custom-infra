@@ -124,7 +124,8 @@ verändert.
 | `/srv/fischer-portal-prod/live.env` | App- und Datenbank-Secrets (Modus `0600`) |
 | `/var/backups/mariadb` | tägliche DB- und Dateisicherungen |
 
-Details: [Backup](operations/backup) und [Produktion (PROD)](operations/production).
+Details: [Backup](operations/backup), [Produktion (PROD)](operations/production) und
+[Datenhaltung & Datenfluss](operations/data-storage).
 
 ## Architekturentscheidungen
 
