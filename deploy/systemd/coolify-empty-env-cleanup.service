@@ -1,0 +1,8 @@
+[Unit]
+Description=Coolify: remove invalid empty environment rows
+After=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/clean-coolify-empty-env

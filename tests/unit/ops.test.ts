@@ -55,6 +55,33 @@ describe("operations scripts", () => {
     expect(script).toContain("rollback finished");
   });
 
+  test("Coolify empty environment cleanup is conservative and timed", () => {
+    const script = read("deploy/ops/clean-coolify-empty-env.sh");
+    expect(script).toContain("SERVICE_NAME_");
+    expect(script).toContain("Crypt::decrypt");
+    expect(script).toContain("Crypt::encrypt");
+    expect(script).toContain("left untouched");
+    expect(read("deploy/systemd/coolify-empty-env-cleanup.service")).toContain(
+      "clean-coolify-empty-env",
+    );
+    expect(read("deploy/systemd/coolify-empty-env-cleanup.timer")).toContain(
+      "OnUnitActiveSec=30s",
+    );
+  });
+
+  test("preview check covers HTTPS, certificate, containers and map", () => {
+    const script = read("deploy/ops/check-preview.sh");
+    for (const needle of [
+      "%{http_code}",
+      "subjectAltName",
+      "pullRequestId",
+      "portal-preview-ports.map",
+      "<title>",
+    ]) {
+      expect(script).toContain(needle);
+    }
+  });
+
   test("SMTP setup covers only Gitea, Uptime Kuma and Coolify", () => {
     const script = read("deploy/ops/configure-smtp.sh");
     expect(script).toContain("--password-stdin");

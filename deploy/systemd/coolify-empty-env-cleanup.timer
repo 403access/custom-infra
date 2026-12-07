@@ -1,0 +1,10 @@
+[Unit]
+Description=Coolify: periodic empty-environment cleanup
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+Unit=coolify-empty-env-cleanup.service
+
+[Install]
+WantedBy=timers.target
