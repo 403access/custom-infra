@@ -6,10 +6,10 @@ description: "Aktueller Betriebsstand von TEST und PROD, Verifikationsergebnisse
 
 # Status & offene Punkte
 
-**Stand:** 07.12.2026, 02:00 CET  
-**Kurzfassung:** PROD ist live und gesund. TEST ist verifiziert. Offen sind vor allem echte
-PROD-Tests, DNS/TLS für die Plattform-Subdomains, Offsite-Backup/Restore und die Reparatur der
-Uptime-Kuma-Monitore.
+**Stand:** 07.12.2026  
+**Kurzfassung:** PROD ist live und gesund. TEST ist verifiziert, die Uptime-Kuma-Monitore sind
+repariert und **5/5 grün**. Offen sind vor allem echte PROD-Tests, DNS/TLS für die
+Plattform-Subdomains, Offsite-Backup/Restore, der Mail-Alert und die Security-Check-Warnungen.
 
 ## Umgebungen
 
@@ -33,8 +33,8 @@ Uptime-Kuma-Monitore.
 | TEST Coolify | App `Fischer Portal (Git)`, Branch `develop`, Deployments grün |
 | TEST Deploy-Receiver | `fischer-prod-webhook.service`, aktiv, `:8099/health` → `ok` |
 | PROD Pipeline | `main`-Push → Build auf TEST → `docker save \| ssh docker load` → Compose-Restart |
-| PROD Backups | täglich 01:30 nach `/var/backups/mariadb`; 30 Tagesläufe + 5 Pre-Deploy-Dumps |
-| Uptime Kuma | Monitore für Gitea/Coolify sind falsch konfiguriert; keine Benachrichtigungen |
+| PROD Backups | täglich 01:30 nach `/var/backups/mariadb`; 30 Tagesläufe + 5 Pre-Deploy-Dumps, nur lokal |
+| Uptime Kuma | **5/5 Monitore grün** (Gitea, Coolify, Coolify realtime, Portal TEST, Portal PROD); kein Mail-Kanal |
 
 ## Verifikation (07.12.2026)
 
@@ -48,6 +48,9 @@ Uptime-Kuma-Monitore.
 | Container | App und DB `healthy` |
 | Rechnungsdienst im Container | `/status` erreichbar auf `:8090` |
 | Deploy-Pipeline | viermal verifiziert, inkl. Rollback-Pfad |
+| Uptime Kuma | 5/5 Monitore online, inkl. `Portal PROD` (200) |
+| Backups | TEST: letzte Plattform- und Portal-Backups mit `sha256sum -c` OK; PROD nur lokal |
+| Security-Check TEST | 7× OK, 2× WARN (öffentliche Admin-Ports) |
 | TLS | gültig bis 2027-02-16 |
 
 ### PROD-Login
@@ -62,7 +65,7 @@ Uptime-Kuma-Monitore.
 
 ![Coolify-Dashboard](/img/reports/07-service-coolify.png)
 
-### Uptime Kuma – aktueller Monitoring-Gap
+### Uptime Kuma – fünf Monitore online
 
 ![Uptime-Kuma-Dashboard](/img/reports/08-service-uptime-kuma.png)
 
@@ -75,10 +78,13 @@ Die maßgebliche, detaillierte Checkliste steht in
 
 - [ ] Echten Login mit einem PROD-Benutzer testen (Dokumente, Personalbereich, Rechnungen).
 - [ ] Eine echte Rechnung inkl. ZUGFeRD/X-Rechnung auf PROD erzeugen und archivieren.
-- [ ] Offsite-Backup (`BACKUP_REMOTE`) konfigurieren und einen vollständigen Restore in einer
-      leeren Umgebung testen.
-- [ ] Uptime-Kuma-Mail-Alert einrichten und mit einer Testmail prüfen. Die Monitore sind repariert
-      (fünf online, inkl. `Portal PROD`); offen ist nur der Alarmkanal.
+- [ ] Offsite-Backup nachrüsten und einen vollständigen Restore in einer leeren Umgebung testen:
+      `BACKUP_REMOTE` für das Plattform-Backup; TEST-Portal- und PROD-Backup brauchen einen
+      separaten Offsite-Schritt.
+- [ ] Security-Check-Warnungen beheben: öffentliche Admin-Ports `2222/3000/3001/8000` sowie
+      `6001/6002/8088/8099` einschränken oder bewusst dokumentieren.
+- [ ] Uptime-Kuma-Mail-Alert einrichten (SMTP-Auth ergänzen) und mit einer Testmail prüfen. Die
+      Monitore sind repariert (fünf online, inkl. `Portal PROD`); offen ist nur der Alarmkanal.
 - [ ] PROD-Reboot in einem Wartungsfenster testen.
 
 ### Priorität 2 – Plattform und Zugriff
@@ -91,12 +97,17 @@ Die maßgebliche, detaillierte Checkliste steht in
 - [ ] DB-Migrationsprozess für PROD festlegen und testen. Der App-Deploy führt keine Migrationen
       aus.
 - [ ] Alten Coolify-Compose-Service (`khn9…`) und den deaktivierten `bestellportal`-Vhost nach
-      Ablauf des Rollback-Fensters entfernen.
+      Ablauf des Rollback-Fensters entfernen. Stand 07.12.2026: `app-khn9…`/`db-khn9…` existieren
+      noch als gestoppte Container.
 
 ### Priorität 3 – Aufräumen und Beobachten
 
 - [ ] TEST-Systemseite auf das container-aware Status-Skript von PROD umstellen.
+- [ ] PROD-Statusseite im Browser mit einem echten Benutzer prüfen (Dienste, Sicherungen, Ordnergrößen).
 - [ ] Backup-Retention und Plattenverbrauch beobachten (`/var/backups/mariadb` wächst ~87 MB/Tag).
+- [ ] Testalarm bei Deploy-/Receiver-Fehler an denselben Mail-Kanal senden.
+- [ ] Uptime-Kuma-Monitore für MariaDB und den Rechnungsdienst (`:8090/status`) ergänzen.
+- [ ] Rollback-Fenster terminieren (Enddatum und Verantwortlichen festlegen).
 - [ ] PR-Vorschauen entscheiden oder eine separate, zustandslose Preview-App planen.
 - [ ] Entscheiden, ob `bestellung.richard-fischer.de` dauerhaft nur der 301 bleibt.
 
