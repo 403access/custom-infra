@@ -74,9 +74,10 @@ PROD selbst bleibt unverändert: eigener Compose-Stack, eigene DB, eigene Volume
 
 ## Offen (Phase 6–7)
 
-1. **DNS:** `servicetest.richard-fischer.de` von `62.83.133.82` auf `159.195.210.155`
-   (Admin/Netcup).
-2. **TLS:** nach DNS-Umstellung `certbot --nginx -d servicetest.richard-fischer.de` auf PROD.
+1. **DNS (erledigt):** `servicetest.richard-fischer.de` zeigt jetzt auf
+   `159.195.210.155` (Netcup, TTL 24 h).
+2. **TLS (erledigt):** Certbot-Zertifikat für `servicetest.richard-fischer.de`
+   ausgestellt (gültig bis 2027-03-08), HTTP→HTTPS-Redirect aktiv.
 3. **End-to-End-Webhook:** erster echter Push auf `develop`/`main`; der manuelle
    Coordinator-Pfad ist bereits erfolgreich getestet.
 4. **Stilllegung `servicetest`:** finales Backup, Container stoppen, Deploy-Key
