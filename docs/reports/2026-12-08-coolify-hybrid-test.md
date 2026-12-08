@@ -71,17 +71,24 @@ bleibt der bestehende Build-Pfad; Coolify deployt nur das fertige Image.
 | PROD 8088 | unverändert, HTTP 200 |
 | Registry-Digest | `sha256:f50b64c39e4878688793a6bb861fc61d6df7e3fec7bfe11aa9ec55fc5900f269` |
 
+## TEST-Cutover (erledigt)
+
+Der Coolify-Service nutzt jetzt die echten Testdaten und Port 8089:
+
+- App-Daten: `/srv/fischer-portal-test/data`
+- DB: `/srv/fischer-portal-test/live-db` (+ `live-db-init`)
+- Der alte Receiver-Stack `fischer-portal-test` wurde gestoppt und entfernt.
+- Das Build-Skript baut für TEST nur noch und pusht; der Coordinator triggert Coolify.
+- Nachweis: App healthy, Image `sha256:7f2156…`, 78 Tabellen, `8089` 200, `8088` 200.
+
 ## Offen
 
-1. **TEST-Cutover:** Der öffentliche TEST (`servicetest`, nginx → 8089) läuft
-   weiterhin auf dem Receiver-Stack. Der Coolify-Service läuft parallel auf 8091.
-   Cutover: nginx auf 8091 zeigen und den Receiver-Deploy für TEST einstellen,
-   oder das Coolify-Service-Port auf 8089 umstellen (dann alten Container stoppen).
-2. **PROD:** Coolify-Service mit `:prod` und einer app-only-Compose (bestehende
+1. **PROD:** Coolify-Service mit `:prod` und einer app-only-Compose (bestehende
    DB/netzwerkseitig anbinden), damit der PROD-Vertrag (nur App-Container,
-   DB unangetastet) erhalten bleibt. Erst nach TEST-Cutover.
-3. **Aufräumen:** PR #10 (`deploy/coolify/test.yml`) und der Deploy-Key
-   `coolify-fischer-portal` werden für den Hybrid nicht benötigt.
+   DB unangetastet) erhalten bleibt.
+2. **Aufräumen:** Die alten Named Volumes des Proof-Stacks, PR #10
+   (`deploy/coolify/test.yml`) und der Deploy-Key `coolify-fischer-portal`
+   werden nicht mehr benötigt (PR/Key bereits entfernt).
 4. **Token-Rotation:** Die ersten Coolify-API-Tokens wurden durch Shell-Parsing
    (`|`) bzw. durch Terminalausgabe kompromittiert; das aktive Token wurde neu
    erstellt und in Single Quotes gespeichert.
