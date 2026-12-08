@@ -20,14 +20,17 @@ ausgeben – nur einzelne, redigierte Schlüssel oder Längen prüfen.
 
 | | TEST | PROD |
 |---|---|---|
-| Host | `servicetest` / `62.83.133.82` | `service` / `159.195.210.155` |
-| SSH-User | `fadmin` | `fadmin` |
+| Plattform | `intern` (Gitea/Coolify) | `intern` |
 | Portal-URL | `https://servicetest.richard-fischer.de` | `https://service.richard-fischer.de` |
-| Portal-Port intern | Coolify-App | `127.0.0.1:8088` |
-| Deployment | Coolify-App `Fischer Portal (Git)` (`unybh02lltjm3wfy6eig3bh0`), Branch `develop` | Compose `fischer-portal-prod`, Image `fischer-portal-app:prod` |
-| Deploy-Empfänger | `fischer-prod-webhook.service`, `:8099` | – |
-| Deploy-Key | `/root/.ssh/fischer-prod-deploy` | autorisiert für `fadmin` |
-| Repo | Gitea `Richard-Fischer/fischer-portal` | `main` = Produktion, `develop` = TEST |
+| Portal-Host | PROD (`159.195.210.155`) | PROD (`159.195.210.155`) |
+| Portal-Port intern | `127.0.0.1:8089` (Coolify-Service) | `127.0.0.1:8088` (Coolify-Service) |
+| Deployment | Coolify-Service `fischer-portal-test-coolify` | Coolify-Service `fischer-portal-prod-coolify` |
+| Build/Deploy | Receiver → Build auf PROD → Registry → Coolify | dito |
+| Deploy-Empfänger | `fischer-deploy-webhook.service` (intern, `:8099`) | dito |
+| Repo | Gitea `Richard-Fischer/fischer-portal` | `main` = PROD, `develop` = TEST |
+
+Der alte `servicetest`-VPS (`62.83.133.82`) ist stillgelegt; TEST läuft auf PROD.
+Die Plattform (Gitea, Coolify, Uptime, Doku) liegt auf `intern`.
 
 :::warning Branch-Schutz
 `main` ist geschützt: direkte Pushes werden von Gitea abgelehnt, Force-Push ist deaktiviert.
