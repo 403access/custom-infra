@@ -86,7 +86,7 @@ flowchart TB
 | Root-/sudo-Zugang auf `intern` (derzeit nur `devuser`, kein `sudo`) | Betreiber | offen |
 | Docker + Compose auf `intern` | Betreiber | offen |
 | Portweiterleitung `80/443` (optional `2222`) auf `192.168.16.10` | Netzwerk/Netcup/Proxmox | offen |
-| DNS-Einträge für die Plattform-Subdomains | Netcup-Zone | offen |
+| Wildcard-DNS `*.intern.richard-fischer.de` | Netcup-Zone | offen |
 | Swap auf dem PROD-Host (aktuell keiner) | Betreiber | offen |
 | Dedizierter Deploy-Key `intern → PROD` | Betreiber | offen |
 | Wartungsfenster für Phase 4/5 | Betreiber | offen |
@@ -95,12 +95,13 @@ flowchart TB
 
 | Name | Ziel | Zweck |
 |---|---|---|
-| `gitea.intern.richard-fischer.de` | `185.46.129.177` | Gitea |
-| `coolify.intern.richard-fischer.de` | `185.46.129.177` | Coolify |
-| `uptime.intern.richard-fischer.de` | `185.46.129.177` | Uptime Kuma |
-| `infra.intern.richard-fischer.de` | `185.46.129.177` | Dokumentation |
+| `*.intern.richard-fischer.de` | `185.46.129.177` | Gitea, Coolify, Uptime Kuma, Doku und künftige Subdomains |
 | `servicetest.richard-fischer.de` | `159.195.210.155` | TEST-Portal (auf PROD-Host) |
 | `service.richard-fischer.de` | `159.195.210.155` | PROD (unverändert) |
+
+Ein einzelner Wildcard-Eintrag genügt. Das TLS-Zertifikat bleibt ein Multi-SAN-Zertifikat für
+`gitea`, `coolify`, `uptime` und `infra` (HTTP-01); ein Wildcard-Zertifikat würde DNS-01 und
+Netcup-API-Zugang erfordern.
 
 24 Stunden vor der Umstellung die TTL der betroffenen Einträge auf **300 s** senken.
 
@@ -246,7 +247,7 @@ synthetischen Wert.
 - **Exit:** Login, Clone/Push, Webhooks und Monitors funktionieren.
 
 ### Phase 3 – Plattform-DNS umstellen
-- `gitea.`, `coolify.`, `uptime.`, `infra.` auf `185.46.129.177` zeigen lassen.
+- Wildcard `*.intern.richard-fischer.de` auf `185.46.129.177` zeigen lassen.
 - Zertifikate ausstellen, externe Erreichbarkeit prüfen.
 - `servicetest` bleibt vorerst parallel erreichbar.
 - **Exit:** alle Plattform-Dienste extern grün.
