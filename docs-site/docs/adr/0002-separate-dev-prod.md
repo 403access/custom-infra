@@ -10,6 +10,10 @@ description: "ADR 0002: Getrennte DEV- und PROD-Server, Deployment nur von DEV."
 
 Akzeptiert.
 
+> Teilweise abgelöst durch [ADR 0006](consolidate-test-onto-prod-host): TEST und PROD
+> bleiben getrennt, aber das Testsystem liegt künftig auf dem PROD-Host und die Plattform auf
+> `intern`.
+
 ## Kontext
 
 Die bestehende Installation nutzt einen Server. Gefordert ist eine echte Trennung, damit

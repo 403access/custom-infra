@@ -16,6 +16,7 @@ Dokumentation ohne externe Links vollständig bleibt.
 | [0003](declarative-desired-state) | Deklarativer Desired State | Dry-Run, Idempotenz, Testbarkeit |
 | [0004](self-hosted-sentry) | Self-hosted Sentry als Wrapper | funktional vollständig, mehr Container; derzeit deaktiviert |
 | [0005](bun-typescript) | Bun + TypeScript für Projektwerkzeuge | schnelle, typisierte Tests ohne Docker |
+| [0006](consolidate-test-onto-prod-host) | TEST neben PROD, Plattform nach intern | ein Host weniger; TEST teilt sich den PROD-Host |
 
 ## Warum kein GitOps-Operator?
 

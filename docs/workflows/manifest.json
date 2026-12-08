@@ -95,6 +95,14 @@
       "diagram": 1,
       "description": "Vom PR-Merge über den signierten Webhook und den Build auf TEST bis zum Container-Neustart auf PROD samt Healthcheck und Image-Rollback.",
       "test": "tests/workflows/production.test.ts"
+    },
+    {
+      "id": "migration-test-consolidation",
+      "title": "Migration: Testserver zusammenführen",
+      "file": "docs-site/docs/operations/migration-test-consolidation.md",
+      "diagram": 0,
+      "description": "Plattform nach intern, TEST als eigener Compose-Stack neben PROD und Stilllegung von servicetest.",
+      "test": "tests/workflows/migration-test-consolidation.test.ts"
     }
   ]
 }

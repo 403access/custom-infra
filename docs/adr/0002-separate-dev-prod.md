@@ -3,6 +3,10 @@
 ## Status
 Akzeptiert.
 
+> Teilweise abgelöst durch [ADR 0006](0006-consolidate-test-onto-prod-host.md): TEST und PROD
+> bleiben getrennt, aber das Testsystem liegt künftig auf dem PROD-Host und die Plattform auf
+> `intern`.
+
 ## Kontext
 Die bestehende Installation nutzt einen Server. Gefordert ist eine echte Trennung, damit
 Integrationstests und fehlerhafte Deployments die Produktion nicht beeinflussen. Gleichzeitig soll

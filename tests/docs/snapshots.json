@@ -11,6 +11,7 @@
     "secret-rotation": "8a9e99a7a7966c106effe7b02186f6eff04499c9ce7d670662d75c4f0d141b10",
     "architecture": "0099596519b5e14f2a2ecb5a5d57543107a54cdcfb4a2a83a91bf974f104d5dd",
     "production": "04edd48041892fa04d2903251fafc597511e579cbaa7994f68fe1ea9baf7833c",
-    "production-deploy-sequence": "7ab394b8712bad78d92f8319eec4825c51731a10c756ea95b87d2bca3cf288e7"
+    "production-deploy-sequence": "7ab394b8712bad78d92f8319eec4825c51731a10c756ea95b87d2bca3cf288e7",
+    "migration-test-consolidation": "af29ef0b65fc1551c604b2c2f04f79bb3cf8524b2fde396623c5a281c59c6dcd"
   }
 }
