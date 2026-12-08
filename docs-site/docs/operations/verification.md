@@ -23,7 +23,7 @@ betreibt diese Dienste nicht; dort gelten die Portal-Checks unten. Der Befehl w�
 Plattform-Ports erwarten und ist deshalb hier nicht Teil des Runbooks.
 :::
 
-`verify` prüft auf TEST:
+`verify` prüft auf intern:
 
 1. Gitea `/api/healthz`
 2. Coolify `/api/health`

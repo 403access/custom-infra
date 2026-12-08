@@ -1,94 +1,101 @@
 ---
 sidebar_position: 2
 title: Architektur
-description: "Komponenten, Vertrauensgrenzen und Deploymentpfade der getrennten TEST- und PROD-Umgebungen."
+description: "Komponenten, Vertrauensgrenzen und Deploymentpfade: Plattform auf intern, TEST und PROD auf dem PROD-Host."
 ---
 
 # Architektur
 
-Die Plattform besteht aus zwei bewusst unterschiedlichen Umgebungen: **TEST** betreibt die
-Plattformdienste und baut die Artefakte, **PROD** betreibt ausschließlich das Fischer Portal.
+Die Plattform ist konsolidiert: **intern** betreibt Gitea, Coolify, Uptime Kuma, Doku und den
+Deploy-Receiver. **TEST und PROD** laufen beide auf dem PROD-Host; auch die Builds laufen dort.
+Öffentlich erreichbar ist nur SSH; Web-UIs und die Gitea-API gehen über VPN oder SSH-Tunnel.
 
 ## Komponenten
 
 ```mermaid
 flowchart TB
-  subgraph DEV["TEST · servicetest.richard-fischer.de · 62.83.133.82"]
-    direction TB
+  subgraph INTERN["intern · Plattform · 185.46.129.177 / 192.168.16.10"]
     DG[Gitea 1.24]
     DC[Coolify 4.5.2]
     DK[Uptime Kuma 2]
     DR[Deploy-Receiver<br/>:8099]
-    DP[Platform CLI<br/>Bun + TypeScript]
-    DS[Sentry<br/>optional, derzeit aus]
+    DH[Deploy-Historie<br/>deploys.intern]
+    DD[Doku]
   end
-  subgraph PROD["PROD · service.richard-fischer.de · 159.195.210.155"]
-    direction TB
+  subgraph PROD["PROD-Host · service.richard-fischer.de · 159.195.210.155"]
     PN[Host-nginx<br/>:80 / :443]
-    PA[Fischer Portal<br/>Compose: App + MariaDB 11.4]
+    PT[TEST · Portal-Coolify-Service<br/>127.0.0.1:8089]
+    PP[PROD · Portal-Coolify-Service<br/>127.0.0.1:8088]
+    PD[(PROD MariaDB<br/>live-db)]
+    PR[Registry<br/>127.0.0.1:5000]
   end
-  Dev[Developer] -->|git push develop| DG
-  Dev -->|PR merge main| DG
-  DG -->|webhook develop| DC
-  DG -->|webhook main| DR
-  DC -->|build + run| PT[Portal TEST]
-  DR -->|build on TEST<br/>docker save + ssh| PA
-  DP -->|SSH / Provisionierung| PN
-  PN -->|proxy 127.0.0.1:8088| PA
+  Dev[Developer] -->|push develop/main| DG
+  DG -->|Hook 6: push / pull_request| DR
+  DR -->|git archive per SSH| PR
+  DR -->|fischer-build-deploy| PR
+  DR -->|Coolify-API| DC
+  DC -->|deploy| PT
+  DC -->|deploy| PP
+  PP --- PD
+  PN -->|proxy 8089| PT
+  PN -->|proxy 8088| PP
   DK -.->|HTTP checks| DG
-  DK -.->|HTTP checks| DC
   DK -.->|HTTP checks| PT
-  PT -.->|errors, wenn aktiv| DS
+  DK -.->|HTTP checks| PP
 ```
 
 | Umgebung | Dienste | Öffentlicher Einstieg |
 |---|---|---|
-| TEST | Gitea, Coolify, Uptime Kuma, Deploy-Receiver; Portal als Coolify-App | `servicetest.richard-fischer.de` (Portal); Plattform-Subdomains per HTTPS (Wildcard-TLS) |
-| PROD | Host-nginx, Portal-App und MariaDB als Compose-Stack | `service.richard-fischer.de`, `bestellung.richard-fischer.de` (301) |
+| intern | Gitea, Coolify, Uptime Kuma, Deploy-Receiver, Doku, Deploy-Historie | nur SSH; Web-UIs per VPN/SSH-Tunnel |
+| PROD-Host | nginx, TEST- und PROD-Coolify-Service, lokale Registry | `servicetest.richard-fischer.de` (TEST), `service.richard-fischer.de` / `bestellung.richard-fischer.de` (PROD) |
 
-Sentry ist Teil des Zielbilds, auf dem aktuellen TEST-Host aber wegen des RAM-Bedarfs mit
-`SENTRY_ENABLED=false` deaktiviert. Gitea, Coolify, Uptime Kuma und Sentry laufen **nicht** auf
-PROD.
+Der alte Testserver `servicetest` (62.83.133.82) ist stillgelegt. Sentry bleibt optional und ist
+derzeit deaktiviert.
 
 ## Vertrauensgrenzen
 
 | Grenze | Regel |
 |---|---|
-| Internet → Plattform | Nur die öffentlichen nginx-Endpunkte auf 80/443. Admin-Ports (Gitea SSH 2222, Coolify 8000, Kuma 3001, Sentry 9000, Datenbanken) sind gefiltert oder nur per VPN/SSH-Tunnel erreichbar. |
-| Internet → PROD | Nur Host-nginx auf 80/443. Die Portal-App lauscht ausschließlich auf `127.0.0.1:8088`; MariaDB ist nicht veröffentlicht. |
-| TEST → PROD | Ausschließlich SSH mit dem Deploy-User `fadmin` und einem dedizierten Key. Der Key liegt nur auf TEST, nicht auf Entwickler-Laptops. |
-| Anwendung → Sentry | Schreibzugriff nur über den projektbezogenen DSN. Kein Admin-Token in Anwendungen. |
+| Internet → intern | Nur SSH (Port 22). Gitea/Coolify/Uptime/Doku nur per VPN oder SSH-Tunnel. |
+| Internet → PROD | Nur Host-nginx auf 80/443. Die Portal-Container lauschen ausschließlich auf `127.0.0.1:8088`/`:8089`; MariaDB ist nicht veröffentlicht. |
+| intern → PROD | Ausschließlich SSH mit dem Deploy-User `fischerdeploy` (Build-Skript, Preview-Skripte) und die Coolify-API für Deployments. |
+| PROD → intern | **Nicht erlaubt.** PROD empfängt nur; der Coolify-Sentinel auf PROD kann die interne Coolify-URL daher nicht erreichen (bewusst deaktiviert/out of sync). |
 | Orchestrator → Dienste | Getrennte Tokens pro System, minimale Rechte, Rotation dokumentiert. |
 | Backups | Netcup-Provider-Backup; enthält Secrets und wird wie Produktionsdaten behandelt. |
 
 ## Deploymentpfade
 
-Es gibt zwei getrennte Wege. Ein Push auf `develop` aktualisiert TEST, ein Pull-Request-Merge
-nach `main` aktualisiert PROD. Direkte Pushes auf `main` sind gesperrt.
+Ein Push auf `develop` aktualisiert TEST, ein Pull-Request-Merge nach `main` aktualisiert PROD.
+Direkte Pushes auf `main` sind gesperrt. Gitea-Hook 6 ruft den Receiver auf intern auf; der Receiver
+baut auf dem PROD-Host, pusht in die lokale Registry und stößt den passenden Coolify-Service an.
 
-### TEST: `develop` → Coolify
+### TEST und PROD: Build auf PROD, Deploy über Coolify
 
-1. Ein Commit wird auf `develop` in Gitea gepusht.
-2. Gitea ruft den Coolify-Webhook auf.
-3. Coolify klont das Repository über `http://gitea:3000`, baut das Image und startet die App.
-4. Uptime Kuma prüft den Health-Endpunkt.
+1. Commit auf `develop` bzw. Merge nach `main` in Gitea.
+2. Hook 6 (push) ruft den Deploy-Receiver auf intern (`:8099`) mit HMAC auf.
+3. Der Coordinator holt den Commit aus dem lokalen Gitea und streamt ein `git archive` per SSH
+   zum PROD-Host.
+4. `fischer-build-deploy` baut `fischer-portal-app:<target>` auf PROD, pusht nach
+   `127.0.0.1:5000` und aktualisiert `:previous`.
+5. Der Coordinator ruft die Coolify-API auf; Coolify zieht das Image und deployt
+   `fischer-portal-test-coolify` (`8089`) bzw. `fischer-portal-prod-coolify` (`8088`).
+6. Die Deploy-Historie unter `deploys.intern.richard-fischer.de` zeigt Ziel, Commit, Build und
+   Coolify-Status.
 
-### PROD: `main` → Receiver → Compose
-
-1. Ein Pull Request wird nach `main` gemergt.
-2. Der Repository-Hook ruft den signierten Deploy-Receiver auf TEST (`:8099`) auf.
-3. Der Receiver startet `fischer-prod-deploy`. Das Skript baut das Image auf TEST und überträgt es
-   per `docker save | ssh docker load` nach PROD.
-4. PROD taggt das Image als `fischer-portal-app:prod` und startet nur den App-Container neu.
-5. Das Skript prüft `http://127.0.0.1:8088/` und rollt bei einem Fehler auf
-   `fischer-portal-app:previous` zurück.
-
-Die Datenbank wird bei einem App-Deploy nie angefasst. Details:
+Die PROD-Datenbank (`fischer-portal-prod-db-1`, `/srv/fischer-portal-prod/live-db`) und
+`/var/lib/bestellportal` werden dabei nicht angefasst. Details:
 [Produktion (PROD)](operations/production).
+
+### Pull Requests: isolierte Previews
+
+PRs nach `develop` lösen `pull_request` an Hook 6 aus. Der Receiver baut den PR-Head auf PROD,
+startet einen isolierten Stack (eigene DB/Dateien, eigener Port), stellt ein HTTP-01-Zertifikat
+aus und routet `https://pr-<ID>.servicetest.richard-fischer.de`. Beim Schließen wird aufgeräumt.
+Details: [PR-Vorschauen](operations/previews).
 
 ## Provisionierung und Idempotenz
 
-Die Plattform auf TEST wird aus der Konfiguration als **Desired State** berechnet:
+Die Plattform auf intern wird aus der Konfiguration als **Desired State** berechnet:
 
 ```text
 Config → Desired State → Plan → Apply → Verify
@@ -98,30 +105,31 @@ Jede Ressource hat eine stabile Identität (Name/Slug). `apply` erzeugt fehlende
 aktualisiert abweichende und löscht nichts ohne explizites `--prune`. Ein abgebrochener Lauf ist
 gefahrlos wiederholbar.
 
-PROD wird **nicht** von einem Laptop und nicht von PROD selbst provisioniert. Der
-Provisionierungsweg führt von TEST über SSH; der App-Deploy läuft ausschließlich über die
-`main`-Pipeline. `deploy/setup.sh` prüft `ENVIRONMENT` und `DEPLOY_ORIGIN`, bevor es etwas
-verändert.
+PROD wird **nicht** von einem Laptop und nicht von PROD selbst provisioniert. Der Weg führt von
+intern über SSH zum PROD-Host. PROD baut nie aus Git; es empfängt Source-Archive und Images.
 
 ## Persistenz
 
-### TEST
+### intern
 
 | Dienst | Host-Pfad | Inhalt |
 |---|---|---|
 | Gitea | `/data/gitea` | Repositories, SQLite, LFS, Avatare |
-| Coolify | `/data/coolify` | Quellcode, Datenbank, Redis, Proxy-Zertifikate |
+| Coolify | `/data/coolify` | Quellcode, Datenbank, Redis, Proxy-Konfiguration |
 | Uptime Kuma | `/data/uptime-kuma` | SQLite, Uploads |
-| Sentry | Docker-Volumes `sentry_*` | Postgres, Redis, Kafka, ClickHouse, Attachments (nur wenn aktiviert) |
-| Orchestrator | `/data/.platform` | OAuth-Secret, Source-ID, API-Token (Modus `0600`) |
+| Deploy | `/var/lib/fischer-deploy`, `/opt/fischer-deploy` | Historie, Receiver, Coordinator |
+| Doku | Coolify-Service auf 8090 | `infra.intern…` |
 
-### PROD
+### PROD-Host
 
 | Pfad | Inhalt |
 |---|---|
-| `/var/lib/bestellportal` | Dokumente, Bilder, Rechnungen, Sessions, Status |
-| `/srv/fischer-portal-prod/live-db` | MariaDB-Datenverzeichnis des Compose-Stacks |
-| `/srv/fischer-portal-prod/live.env` | App- und Datenbank-Secrets (Modus `0600`) |
+| `/var/lib/bestellportal` | PROD-Dokumente, Bilder, Rechnungen, Sessions, Status |
+| `/srv/fischer-portal-prod/live-db` | MariaDB-Datenverzeichnis PROD |
+| `/srv/fischer-portal-prod/live.env` | PROD-Secrets (Modus `0600`) |
+| `/srv/fischer-portal-test/{data,live-db,live-db-init}` | TEST-Daten |
+| `/srv/fischer-registry` | lokale Registry (`127.0.0.1:5000`) |
+| `/srv/fischer-portal-preview/pr-<ID>` | Preview-Daten (wegwerfbar) |
 
 Die Server werden vollständig über das Backup des Netcup-Administrators gesichert. Es gibt kein
 lokales Backup-Verzeichnis und keine Backup-Timer im Projekt. Details:
@@ -133,9 +141,10 @@ lokales Backup-Verzeichnis und keine Backup-Timer im Projekt. Details:
 Die ADRs liegen versioniert im Repository und sind hier gespiegelt:
 
 | ADR | Entscheidung |
-|---|---|
+|---|---|---|
 | [0001](adr/kuma-outside-coolify) | Uptime Kuma läuft außerhalb von Coolify. |
 | [0002](adr/separate-dev-prod) | Getrennte DEV/PROD-Server; Deployment nur von DEV. |
 | [0003](adr/declarative-desired-state) | Deklarativer Desired State statt imperativer Einzelskripte. |
 | [0004](adr/self-hosted-sentry) | Self-hosted Sentry als offizieller Wrapper-Stack (derzeit optional/deaktiviert). |
 | [0005](adr/bun-typescript) | Bun + TypeScript für Projektwerkzeuge und Tests. |
+| [0006](adr/consolidate-test-onto-prod-host) | Plattform nach intern; TEST und Builds auf den PROD-Host; servicetest stillgelegt. |

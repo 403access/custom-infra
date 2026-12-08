@@ -48,14 +48,15 @@ Netcup-Administrator übergeben.
 4. Security-Check-Warnungen beheben: öffentliche Admin-Ports `2222/3000/3001/8000` sowie
    `6001/6002/8088/8099` einschränken oder bewusst dokumentieren.
 5. PROD-Reboot und DB-Migrationsprozess testen.
-6. PR-Vorschauen sind aktiv (Coolify-Preview + HTTP-01); nach Coolify-Updates Test-PR fahren.
+6. PR-Vorschauen sind aktiv (receiver-basiert, HTTP-01 pro Preview); nach Änderungen am Receiver/Router einen Test-PR fahren.
 7. 2FA in Coolify/Gitea aktivieren, Secrets im Passwortmanager ablegen und Rollback-Fenster
    terminieren.
 
 ## Leitplanken
 
 1. TEST und PROD bleiben getrennte Server.
-2. PROD wird ausschließlich von TEST aus provisioniert; App-Deploys laufen über `main`.
+2. PROD wird ausschließlich von intern aus provisioniert; App-Deploys laufen über Receiver und
+   Coolify.
 3. Ein Befehl pro Umgebung, ein Befehl für beide.
 4. Keine Secrets im Repository.
 5. Jeder Workflow in der Doku hat einen Test.

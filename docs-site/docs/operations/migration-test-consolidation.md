@@ -12,9 +12,10 @@ description: "Runbook: Plattform nach intern umziehen, TEST neben PROD betreiben
 Ziel: Die Plattform inklusive aller Git-Repositories zieht nach `intern.richard-fischer.de`, das
 Testsystem läuft künftig neben PROD auf dem PROD-Host, und `servicetest` wird stillgelegt.
 
-:::warning Arbeitsanweisung
-Dies ist ein Plan, kein ausgeführter Zustand. Befehle sind Beispiele – Pfade, Container-Namen und
-Versionen vor jeder Ausführung prüfen. Keine Secrets in dieses Repository schreiben.
+:::info Status
+Dieses Runbook wurde am 08.12.2026 ausgeführt: Plattform auf intern, TEST und PROD als
+Coolify-Services auf dem PROD-Host, `servicetest` stillgelegt. Die Rollback- und Migrationsabschnitte
+sind historisch; der alte VPS ist heruntergefahren.
 :::
 
 ## Zielbild

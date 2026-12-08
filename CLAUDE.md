@@ -4,13 +4,16 @@ Project instructions for coding agents working in `custom-infra`.
 
 ## What this repository is
 
-This is the platform repository: Gitea, Coolify, Uptime Kuma, Sentry, the PROD Compose stack and
-the runbooks. The Fischer Portal application lives in the **Gitea** repository
+This is the platform repository: the intern platform stack (Gitea, Coolify, Uptime Kuma, Sentry,
+deploy receiver), the Coolify-backed TEST and PROD services on the PROD host, and the runbooks.
+The Fischer Portal application lives in the **Gitea** repository
 `Richard-Fischer/fischer-portal`, not here.
 
-- `develop` → TEST via Coolify.
-- PR merge to `main` → PROD automatically: Gitea webhook → receiver on TEST → image build on TEST →
-  `docker save | ssh docker load` → app container restart.
+- `develop` → TEST: receiver on intern streams the commit to PROD; PROD builds the image, pushes it
+  to the local registry `127.0.0.1:5000`, and Coolify deploys `fischer-portal-test-coolify`.
+- PR merge to `main` → PROD automatically through the same pipeline with
+  `fischer-portal-prod-coolify` and the `:prod` image tag.
+- PR previews deploy isolated stacks at `pr-<id>.servicetest…` and are removed when the PR closes.
 - A merge in the GitHub repository `403access/custom-infra` only runs CI and publishes the docs.
   It does **not** deploy PROD.
 

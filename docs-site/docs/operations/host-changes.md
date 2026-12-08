@@ -1,10 +1,10 @@
 ---
 sidebar_position: 6
-title: Host- und Integrationsänderungen (TEST)
-description: "Host- und Integrationsänderungen außerhalb des Repositories auf TEST."
+title: Host- und Integrationsänderungen (intern)
+description: "Host- und Integrationsänderungen außerhalb des Repositories auf intern."
 ---
 
-# Host- und Integrationsänderungen (Test)
+# Host- und Integrationsänderungen (intern)
 
 Diese Seite sammelt Änderungen **außerhalb des Repositories**, die bei der Migration des Testsystems
 nötig waren. Einige davon sind in `setup.sh`/`00-preflight.sh` automatisiert, andere sind bewusste
@@ -116,16 +116,12 @@ systemctl disable --now mariadb php8.4-fpm \
 Daten unter `/var/lib/mysql`, `/srv/bestellportal` und `/var/lib/bestellportal` bleiben erhalten.
 Rollback: siehe `docs/setup-report-2026-12-06.md` im Repository.
 
-## 6. Alte Compose-Service und neue Anwendung
+## 6. Alte Compose-Services und aktuelle Anwendung
 
-- Die erste Migration war ein Coolify-**Service** `khn9xjfzwbivbafi3itys3d9`. Er ist gestoppt und
-  bleibt als Rollback-Pfad erhalten.
-- Die laufende Anwendung ist `Fischer Portal (Git)` / `unybh02lltjm3wfy6eig3bh0`.
-- State-Dateien: `coolify-service.json` (alt), `coolify-application.json` (neu). Das
-  container-aware Status-Skript nutzt die Compose-Labels.
-
-Nur eine der beiden Instanzen darf gleichzeitig laufen, da beide dieselbe MariaDB- und
-Datei-Ablage nutzen.
+- Die früheren Coolify-Service/Apps (`khn9…`, `Fischer Portal (Git)` `unybh…`) sind entfernt.
+- Aktuell: TEST `fischer-portal-test-coolify`, PROD `fischer-portal-prod-coolify`; der Build läuft
+  auf PROD, das Image kommt aus der lokalen Registry.
+- Die Deploy-Historie steht unter `deploys.intern…`; alte State-Dateien sind historisch.
 
 ## 7. Backups (Netcup)
 

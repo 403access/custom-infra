@@ -7,7 +7,8 @@ description: "Ablauf von Alarm und Triage über Rollback oder Hotfix bis zum Pos
 # Incident Response
 
 Ein Alarm ist eine Einladung zur Triage, nicht zum sofortigen Neustart. Der Ablauf hält die
-Reihenfolge fest und unterscheidet zwischen dem Portal auf PROD und der Plattform auf TEST.
+Reihenfolge fest und unterscheidet zwischen dem Portal auf PROD und der Plattform auf `intern`
+(Gitea/Coolify/Uptime).
 
 ## Trigger
 
@@ -44,10 +45,11 @@ curl -fsS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://bestellung.ri
 
 # App und Container
 curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8088/
-sudo docker ps --filter label=com.docker.compose.project=fischer-portal-prod
-sudo docker compose -p fischer-portal-prod \
-  -f /srv/fischer-portal-prod/docker-compose.yml \
-  --env-file /srv/fischer-portal-prod/live.env logs --tail 100 app
+sudo docker ps --format '{{.Names}}\t{{.Status}}' | grep -E 'app-n8jzy5b4|fischer-portal-prod-db-1'
+sudo docker logs --tail 100 app-n8jzy5b4eewedw1vgoh9frpu
+
+# Build-/Deploy-Log
+tail -100 /var/log/fischer-build-deploy.log
 
 # nginx und TLS
 sudo nginx -t
@@ -61,10 +63,10 @@ bun run verify:dev
 curl -fsS -o /dev/null -w '%{http_code}\n' https://service.richard-fischer.de/
 curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8088/
 
-# Letzte PROD-Deploys
-ssh fadmin@62.83.133.82 'sudo journalctl -u fischer-prod-webhook --since "1 hour ago" --no-pager'
+# Letzte Deploys (auf intern, als root)
+journalctl -u fischer-deploy-webhook --since "1 hour ago" --no-pager
 
-# Kuma-Status (TEST)
+# Kuma-Status (intern)
 curl -fsS http://127.0.0.1:3001/
 ```
 
@@ -76,4 +78,4 @@ curl -fsS http://127.0.0.1:3001/
 | Alarm kommt nicht an | Mailpfad/Kanal | Testmail, SMTP-Logs |
 | Gleicher Fehler nach Rollback | Datenproblem | Migration/Restore prüfen |
 | PROD 502 | App-Container oder nginx | Compose-Status, `nginx -t`, Logs prüfen |
-| Deploy hängt | Receiver/SSH | `journalctl -u fischer-prod-webhook`, SSH-Key, `/srv`-Platz |
+| Deploy hängt | Receiver/SSH | `journalctl -u fischer-deploy-webhook` (intern), Build-Log (PROD), `/srv`-Platz |

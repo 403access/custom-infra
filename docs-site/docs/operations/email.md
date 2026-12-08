@@ -16,11 +16,11 @@ Die Plattform nutzt SMTP nur für drei Dienste:
 
 Es wird **kein** systemweiter Mailserver (Postfix, Exim, …) installiert und **kein** SMTP-Port
 geöffnet. Die Dienste sprechen den SMTP-Server direkt mit den hinterlegten Zugangsdaten an.
-Sentry bleibt außen vor (auf TEST und PROD derzeit deaktiviert).
+Sentry bleibt außen vor (auf intern und PROD derzeit deaktiviert).
 
 ## Aktivieren
 
-Auf dem TEST-Server im Plattform-Verzeichnis (`/opt/platform`):
+Auf intern im Plattform-Verzeichnis (`/opt/platform`):
 
 ```bash
 sudo bash deploy/ops/configure-smtp.sh --env dev --user platform@richard-fischer.de

@@ -45,7 +45,7 @@ Produktivportal überwacht.
 | Coolify | `http://host.docker.internal:8000/api/health` | HTTP | ok |
 | Coolify realtime | Port 6001 | Port | ok |
 | Portal TEST | `https://servicetest.richard-fischer.de/` | HTTP | ok |
-| Portal PROD | `https://service.richard-fischer.de/` | HTTP | ok, auf TEST via `KUMA_EXTRA_URLS` |
+| Portal PROD | `https://service.richard-fischer.de/` | HTTP | ok, auf intern via `KUMA_EXTRA_URLS` |
 | Sentry | `http://host.docker.internal:9000/_health/` | HTTP | deaktiviert |
 
 `host.docker.internal` wird im Compose-File über

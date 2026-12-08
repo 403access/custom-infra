@@ -6,14 +6,14 @@ description: "Geprüfte Betriebs-, Debug- und Zugriffskommandos für TEST und PR
 
 # Kommandos & Zugänge
 
-Diese Seite sammelt die Kommandos, die beim Aufbau und Betrieb von TEST/PROD tatsächlich gebraucht
-wurden. Sie ergänzt das Runbook [Produktion (PROD)](production).
+Diese Seite sammelt die Kommandos, die beim Aufbau und Betrieb von Plattform, TEST und PROD
+tatsächlich gebraucht wurden. Sie ergänzt das Runbook [Produktion (PROD)](production).
 
 :::warning Secrets
 Das private SSH-Key wird **nie** gelesen, kopiert oder ausgegeben. Es wird ausschließlich per
-`ssh -i <pfad>` verwendet. Env-Dateien mit Passwörtern (`live.env`, `staging.env`,
-`/etc/fischer-prod-deploy.env`, `/opt/platform/config/environments/dev.env`) nicht ungefiltert
-ausgeben – nur einzelne, redigierte Schlüssel oder Längen prüfen.
+`ssh -i <pfad>` verwendet. Env-Dateien mit Passwörtern (`live.env`, `test.env`,
+`/etc/fischer-deploy.env`) nicht ungefiltert ausgeben – nur einzelne, redigierte Schlüssel oder
+Längen prüfen.
 :::
 
 ## Zugänge und Inventar
@@ -41,70 +41,61 @@ pushbar und deployt TEST automatisch.
 Lokaler SSH-Aufruf (Key nur per Pfad):
 
 ```bash
+# intern (Plattform)
+KEY=host-report/keys/intern_ed25519
+KNOWN=host-report/keys/intern_known_hosts
+ssh -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+  -o UserKnownHostsFile="$KNOWN" devuser@intern.richard-fischer.de
+
+# PROD (Betrieb)
 KEY=credentials/fischer-entwickler_ed25519
 KNOWN=credentials/known_hosts.txt
-
 ssh -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
-  -o UserKnownHostsFile="$KNOWN" -o UpdateHostKeys=no -o ServerAliveInterval=30 \
-  fadmin@62.83.133.82
-
-ssh -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
-  -o UserKnownHostsFile="$KNOWN" -o UpdateHostKeys=no -o ServerAliveInterval=30 \
-  fadmin@159.195.210.155
+  -o UserKnownHostsFile="$KNOWN" fadmin@159.195.210.155
 ```
 
-Root-Kommandos auf den Hosts laufen über `sudo -n bash -s` bzw. `sudo -n <cmd>`. Der Deploy-User
-`fadmin` hat kein interaktives Passwort-Sudo.
+Auf intern werden Root-Kommandos über `su -` ausgeführt (devuser hat kein sudo). Auf PROD nutzt
+`fadmin` `sudo -n`.
 
-## Lokaler Zugriff ohne öffentlichen Port
+## Lokaler Zugriff
 
-```bash
-# PROD-App direkt (nur 127.0.0.1:8088 auf PROD)
-ssh -N -L 8088:127.0.0.1:8088 fadmin@159.195.210.155
-
-# damalige Staging-Kopie (inzwischen gestoppt)
-ssh -N -L 8089:127.0.0.1:8089 fadmin@159.195.210.155
-```
-
-Danach `http://127.0.0.1:8088/` bzw. `http://127.0.0.1:8089/` im Browser öffnen. Der öffentliche
-Port 8088 ist nicht exponiert; nginx bleibt der einzige Edge.
+Web-UIs auf intern (Gitea, Coolify, Uptime, Doku) über VPN oder SSH-Tunnel auf
+`devuser@intern.richard-fischer.de`; die Ports sind dieselben wie früher (Gitea 3000, Coolify 8000,
+Uptime 3001, Doku 8090). Die Portal-Ports `8088`/`8089` liegen nur auf dem PROD-Host und sind dort
+per `curl`/`docker` zu prüfen; PROD erlaubt keine TCP-Forwards.
 
 ## Deploy und Webhook
 
 ```bash
-# aktuellen main deployen
-ssh fadmin@62.83.133.82 'sudo /usr/local/sbin/fischer-prod-deploy'
+# auf intern (root): deployen
+/usr/local/sbin/fischer-deploy prod <sha>
+/usr/local/sbin/fischer-deploy test <sha>
 
-# bestimmten Commit deployen
-ssh fadmin@62.83.133.82 'sudo /usr/local/sbin/fischer-prod-deploy <sha>'
+# Logs
+journalctl -u fischer-deploy-webhook -f        # intern
+tail -f /var/log/fischer-build-deploy.log      # PROD
 
-# Deploy live beobachten
-ssh fadmin@62.83.133.82 'sudo journalctl -u fischer-prod-webhook -f'
+# Historie
+# http://deploys.intern.richard-fischer.de/ (per VPN/SOCKS)
 
-# letzte Deploys
-ssh fadmin@62.83.133.82 'sudo journalctl -u fischer-prod-webhook --since "1 hour ago" --no-pager | tail -60'
-
-# Receiver-Gesundheit (TEST, lokal und aus dem Gitea-Container)
+# Receiver-Gesundheit (intern, lokal und aus dem Gitea-Container)
 curl -sS http://127.0.0.1:8099/health
-docker exec gitea sh -c 'wget -qO- -T 5 http://172.20.0.1:8099/health'
+docker exec gitea sh -c 'wget -qO- http://host.docker.internal:8099/health'
 ```
 
-Gitea-Hook prüfen (Credentials liegen in `/opt/platform/config/environments/dev.env`; nicht
-ausgeben):
+Gitea-Hook prüfen (auf intern als root; Token aus `/etc/fischer-deploy.env`, nicht ausgeben):
 
 ```bash
-set -a; . /opt/platform/config/environments/dev.env; set +a
-curl -sS -u "$GITEA_ADMIN_USER:$GITEA_ADMIN_PASSWORD" \
-  'http://127.0.0.1:3000/api/v1/repos/Richard-Fischer/fischer-portal/hooks?limit=10' |
-  python3 -c 'import json,sys; [print(h["id"],h["active"],h["events"],h["config"]["url"]) for h in json.load(sys.stdin)]'
+set -a; . /etc/fischer-deploy.env; set +a
+curl -sS -H "Authorization: token $GITEA_TOKEN" \
+  'http://127.0.0.1:3000/api/v1/repos/Richard-Fischer/fischer-portal/hooks' |
+  jq -r '.[] | "\(.id) active=\(.active) events=\(.events|join(",")) url=\(.config.url)"'
 ```
 
-Wichtig: Gitea blockiert Webhook-Ziele außerhalb von `webhook.ALLOWED_HOST_LIST`. Der Hook zeigt
-deshalb auf die öffentliche TEST-IP (`http://62.83.133.82:8099/hooks/gitea`), nicht auf
-`172.20.0.1`. UFW erlaubt `:8099` nur aus den Docker-Bridges `172.19.0.0/16` und `172.20.0.0/16`.
+Gitea erreicht den Receiver über `host.docker.internal:8099`; UFW erlaubt `:8099` nur aus
+`172.16.0.0/12`.
 
 ```bash
-# UFW-Regeln für den Receiver
 sudo ufw status | grep 8099
 ```
 
@@ -118,12 +109,14 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://service.richard-fischer.de/ass
 curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://bestellung.richard-fischer.de/
 
 # Container und App
-sudo docker ps --format '{{.Names}}\t{{.Status}}\t{{.Image}}' | grep fischer-portal-prod
+sudo docker ps --format '{{.Names}}\t{{.Status}}\t{{.Image}}' | grep -E 'app-n8jzy5b4|fischer-portal-prod-db-1'
 curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8088/
-sudo docker inspect fischer-portal-prod-app-1 --format 'image={{.Config.Image}} started={{.State.StartedAt}}'
-sudo docker compose -p fischer-portal-prod \
-  -f /srv/fischer-portal-prod/docker-compose.yml \
-  --env-file /srv/fischer-portal-prod/live.env logs --tail 100 app
+
+# App-Logs (Coolify-Container)
+sudo docker logs --tail 100 app-n8jzy5b4eewedw1vgoh9frpu
+
+# Rechnungsdienst im App-Container
+sudo docker exec app-n8jzy5b4eewedw1vgoh9frpu curl -sS --max-time 10 http://127.0.0.1:8090/status
 
 # Datenbank
 DB=$(sudo docker ps -q --filter label=com.docker.compose.project=fischer-portal-prod \
@@ -168,13 +161,15 @@ Erwartet auf PROD: `nginx` und `docker` `enabled/active`, alle `mariadb`/`php8.4
 `disabled/inactive`. Die Compose-Container haben `restart: unless-stopped`, Docker ist enabled –
 ein Reboot startet das Portal ohne manuelle Schritte.
 
-## Git-Stand auf TEST
+## Git-Stand und manuelle Pushes
 
 Der Deploy-Checkout liegt unter `/srv/fischer-portal-src` und wird vom Receiver verwaltet. Für
-manuelle Pushes einen eigenen Klon verwenden:
+manuelle Pushes einen eigenen Klon über den Token/Tunnel verwenden:
 
 ```bash
-git clone https://gitea.servicetest.richard-fischer.de/Richard-Fischer/fischer-portal.git
+ssh -N -L 127.0.0.1:13000:127.0.0.1:3000 devuser@intern.richard-fischer.de
+TOKEN="$(cat ~/.config/gitea/intern-token)"
+git clone "http://oauth2:$TOKEN@127.0.0.1:13000/Richard-Fischer/fischer-portal.git"
 cd fischer-portal
 git fetch origin
 for b in main develop; do
@@ -182,31 +177,23 @@ for b in main develop; do
 done
 ```
 
-Push aus diesem Klon, ohne den Token im Klartext zu zeigen:
+Push aus diesem Klon, ohne den Token im Klartext auszugeben:
 
 ```bash
-set -a; . /opt/platform/config/environments/dev.env; set +a
 umask 077
-printf 'http://%s:%s@127.0.0.1:3000\n' "$GITEA_ADMIN_USER" "$GITEA_ADMIN_PASSWORD" > /tmp/gitea-creds
+printf 'http://oauth2:%s@127.0.0.1:13000\n' "$(cat ~/.config/gitea/intern-token)" > /tmp/gitea-creds
 git config credential.helper 'store --file=/tmp/gitea-creds'
 git push origin develop
 git config --unset credential.helper
 rm -f /tmp/gitea-creds
 ```
 
-## Staging (historisch)
+## Testsystem (PROD-Host)
 
-Die Staging-Kopie lief auf `127.0.0.1:8089` mit einer Kopie der Live-DB und der Live-Daten. Sie ist
-nach dem Cutover gestoppt; die Daten liegen unter `/srv/fischer-portal-prod/staging-*` und
-`staging.env` (0600). Zum erneuten Hochfahren:
-
-```bash
-cd /srv/fischer-portal-prod
-sudo docker compose -p fischer-portal-staging \
-  -f docker-compose.yml --env-file staging.env up -d
-```
-
-Danach per SSH-Tunnel `8089` öffnen. **Nie** mit echten Daten destruktiv testen.
+TEST läuft als Coolify-Service `fischer-portal-test-coolify` auf `127.0.0.1:8089` und ist über
+`https://servicetest.richard-fischer.de` erreichbar. Eine separate Staging-Kopie gibt es nicht
+mehr. Der Service liest `/srv/fischer-portal-test/{test.env,data,live-db}`; die Daten sind
+synthetisch. **Nie** mit echten Daten destruktiv testen.
 
 ## Nützliche Einzelprüfungen
 

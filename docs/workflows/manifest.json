@@ -5,7 +5,7 @@
       "title": "Push bis Deploy",
       "file": "docs-site/docs/workflows/push-to-deploy.md",
       "diagram": 0,
-      "description": "Ein Commit in Gitea löst über einen signierten Webhook einen Coolify-Build aus und bringt die neue Version in den Betrieb.",
+      "description": "Push auf develop/main: Receiver auf intern baut auf PROD, pusht in die Registry und Coolify deployt TEST bzw. PROD.",
       "test": "tests/workflows/push-to-deploy.test.ts"
     },
     {
@@ -13,7 +13,7 @@
       "title": "Merge auf main: Deploy-Sequenz",
       "file": "docs-site/docs/workflows/push-to-deploy.md",
       "diagram": 1,
-      "description": "PR-Merge auf main, HMAC-geprüfter Webhook, Build auf TEST, Image-Transfer nach PROD, Healthcheck und automatischer Image-Rollback.",
+      "description": "PR-Merge auf main, HMAC-geprüfter Hook 6, Build auf PROD, Registry-Push, Coolify-Deploy und Image-Rollback.",
       "test": "tests/workflows/push-to-deploy.test.ts"
     },
     {
@@ -29,7 +29,7 @@
       "title": "DEV nach PROD",
       "file": "docs-site/docs/workflows/dev-to-prod.md",
       "diagram": 0,
-      "description": "Der DEV-Server ist die einzige Quelle für Produktionsänderungen und überträgt das Bundle per SSH auf den getrennten PROD-Server.",
+      "description": "Der Receiver auf intern baut auf PROD und deployt per Coolify; PROD empfängt nur (one-way).",
       "test": "tests/workflows/dev-to-prod.test.ts"
     },
     {
@@ -77,7 +77,7 @@
       "title": "Architektur",
       "file": "docs-site/docs/architecture.md",
       "diagram": 0,
-      "description": "TEST betreibt Gitea, Coolify, Uptime Kuma und den Deploy-Receiver; PROD betreibt nur das Portal als Compose-Stack.",
+      "description": "Plattform auf intern; TEST und PROD als Coolify-Services auf dem PROD-Host; Builds auf PROD mit lokaler Registry.",
       "test": "tests/workflows/architecture.test.ts"
     },
     {
@@ -85,7 +85,7 @@
       "title": "Produktion (PROD)",
       "file": "docs-site/docs/operations/production.md",
       "diagram": 0,
-      "description": "Ein main-Push baut das Image auf TEST, überträgt es per SSH nach PROD und startet dort den Portal-Compose-Stack neu.",
+      "description": "Ein main-Push baut das Image auf PROD, pusht in die lokale Registry und deployt den Coolify-Service; die DB bleibt unverändert.",
       "test": "tests/workflows/production.test.ts"
     },
     {
@@ -93,7 +93,7 @@
       "title": "PROD-Deploy-Sequenz",
       "file": "docs-site/docs/operations/production.md",
       "diagram": 1,
-      "description": "Vom PR-Merge über den signierten Webhook und den Build auf TEST bis zum Container-Neustart auf PROD samt Healthcheck und Image-Rollback.",
+      "description": "Vom PR-Merge über Hook 6, Build auf PROD und Registry bis zum Coolify-Deploy des PROD-Service samt Healthcheck und Image-Rollback.",
       "test": "tests/workflows/production.test.ts"
     },
     {

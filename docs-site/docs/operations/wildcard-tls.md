@@ -7,9 +7,9 @@ description: "DNS-01-Wildcard-Zertifikat für servicetest.richard-fischer.de und
 # Wildcard-TLS für servicetest
 
 :::info Status
-**Nicht verwendet.** Für PR-Vorschauen wurde die Variante mit einem eigenen HTTP-01-Zertifikat pro
-Preview gewählt; das Wildcard-Zertifikat ist nicht nötig. Diese Seite bleibt als Alternative
-dokumentiert.
+**Nicht verwendet und historisch.** Für PR-Vorschauen wird ein eigenes HTTP-01-Zertifikat pro
+Preview gewählt; die Plattform liegt auf `intern`, `*.servicetest` dient nur noch Previews auf PROD.
+Diese Seite bleibt als Alternative dokumentiert.
 :::
 
 Ziel: ein einzelnes Let's-Encrypt-Zertifikat für
@@ -32,7 +32,7 @@ deshalb braucht der Certbot-Lauf Schreibzugriff auf diese Zone.
 
 | Voraussetzung | Prüfen |
 |---|---|
-| DNS-Wildcard zeigt auf TEST | `dig +short test.servicetest.richard-fischer.de A` → `62.83.133.82` |
+| DNS-Wildcard zeigt auf PROD | `dig +short test.servicetest.richard-fischer.de A` → `159.195.210.155` |
 | Netcup-API-Zugang | `/root/.netcup-api` existiert, Modus `0600`, drei Variablen |
 | Port 80/443 erreichbar | `curl -I https://servicetest.richard-fischer.de/` |
 | Certbot/venv | `python3 -m venv` verfügbar; `python3-venv` ggf. nachinstallieren |
@@ -199,19 +199,22 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-## Coolify auf HTTPS umstellen
+## Previews auf HTTPS prüfen
 
-In Coolify für die App `Fischer Portal (Git)`:
+Die Previews laufen receiver-basiert (`fischer-preview-deploy` auf intern). In der
+Standardvariante erzeugt der Receiver pro PR ein eigenes HTTP-01-Zertifikat; bei der
+Wildcard-Variante würde stattdessen das oben gezeigte Wildcard-Zertifikat verwendet. In beiden
+Fällen gilt:
 
 | Einstellung | Wert |
 |---|---|
-| `preview_url_template` | `https://pr-{{pr_id}}.{{domain}}` |
-| Preview-Env `COOKIE_SECURE` | `true` |
-| Preview-Env `APP_PORTS` | `127.0.0.1::80` (unverändert) |
-| Preview-Env `PREVIEW_SEED` | `true` (unverändert) |
+| URL-Template | `https://pr-{{pr_id}}.servicetest.richard-fischer.de` |
+| `COOKIE_SECURE` | `true` |
+| `APP_PORTS` | `127.0.0.1::80` |
+| `PREVIEW_SEED` | `true` |
 
-Danach einen neuen PR bzw. einen `synchronized`-Push erzeugen. Bestehende Previews werden beim
-nächsten Deploy neu aufgebaut.
+Danach einen neuen PR öffnen oder einen `synchronized`-Push erzeugen; der Receiver baut die
+Preview neu auf.
 
 ## Optional: bestehende Vhosts konsolidieren
 
@@ -320,7 +323,7 @@ Netcup-CCP anlegen, Propagation abwarten, dann bestätigen. Die Erneuerung ist d
 | `NXDOMAIN`/falscher Name | Wildcard-DNS fehlt | `dig` gegen Netcup, Record prüfen |
 | nginx startet nicht | Zertifikatspfad oder Map fehlt | `nginx -t`, Pfade und Map-Datei prüfen |
 | Preview 502 | App-Container/Seed noch nicht bereit | Container-Logs und Health abwarten |
-| Preview 503 | Router-Map leer | `portal-preview-router` und Container-Label prüfen |
+| Preview 503 | Preview-Stack fehlt oder ist gestoppt | `ls /srv/fischer-portal-preview/pr-<ID>`; Receiver-Log auf intern |
 | Login über HTTPS schlägt fehl | `COOKIE_SECURE`/Template noch HTTP | Coolify-Preview-Env und Template prüfen |
 
 ## Verwandte Seiten

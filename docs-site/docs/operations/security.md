@@ -44,24 +44,26 @@ description: "Netzwerk-, SSH- und Secret-Härtung für TEST und PROD."
 - Dateien mit Modus `0600`, Besitzer `root`.
 - Keine Secrets in Git, Tickets, Chats oder Logs.
 - `safeJson`/`redact` entfernen bekannte Werte und Token-Muster aus Ausgaben.
-- Wichtige Dateien: `/opt/platform/config/environments/*.env`, `/data/.platform/`,
-  `/srv/fischer-portal-prod/live.env`, `/etc/fischer-prod-deploy.env`.
+- Wichtige Dateien: `/etc/fischer-deploy.env`, `/srv/fischer-portal-prod/live.env`,
+  `/srv/fischer-portal-test/test.env`, `~/.config/gitea/intern-token`.
 - Rotation: [Secret-Rotation](../workflows/secret-rotation).
 
 ## SSH
 
-Der menschliche Login ist auf beiden Hosts `fadmin` mit Key-Auth und passwortlosem `sudo` für die
-Deploy-Schritte. Der Deploy-Key für PROD liegt nur auf TEST unter
-`/root/.ssh/fischer-prod-deploy`; der private Key wird nie gelesen, kopiert oder ausgegeben.
+Der menschliche Login ist getrennt: intern `devuser` (Root über `su -`), PROD `fadmin` mit
+Key-Auth und passwortlosem `sudo`. Der Deploy-User `fischerdeploy` auf PROD darf nur
+`/usr/local/sbin/fischer-build-deploy` und die Preview-Skripte per sudo ausführen. Der Deploy-Key
+liegt nur auf intern unter `/root/.ssh/fischer-deploy`; der private Key wird nie gelesen, kopiert
+oder ausgegeben.
 
 ```bash
-# Deploy-Key auf TEST (nur per Pfad verwenden)
-sudo ls -l /root/.ssh/fischer-prod-deploy
+# Deploy-Key auf intern (nur per Pfad verwenden)
+sudo ls -l /root/.ssh/fischer-deploy
 ```
 
-### TEST: Coolify-SSH
+### Coolify-SSH (intern)
 
-Auf TEST gibt es keinen separaten `deploy`-User. Coolify provisioniert den localhost per SSH als
+Auf intern gibt es keinen separaten `deploy`-User. Coolify provisioniert den localhost per SSH als
 `root`, aber **nur aus den Docker-Bridges** (`Match Address 172.18/19/20.0.0/16`,
 `PermitRootLogin prohibit-password`). Öffentliches root-Login bleibt deaktiviert; fail2ban
 ignoriert die Docker-Bereiche, UFW erlaubt Port 22 von dort. Details, Prüfbefehle und der Rückbau

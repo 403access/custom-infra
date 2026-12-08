@@ -15,8 +15,8 @@ Alle Images sind gepinnt. Ein Neustart zieht keine Überraschungsversion. Update
 
 1. **Netcup-Backup** – vor riskanten Änderungen einen frischen Snapshot beim Administrator
    anfordern. `deploy/ops/upgrade.sh` legt selbst kein Backup mehr an.
-2. **TEST** aktualisieren und verifizieren.
-3. **PROD** nur über die freigegebene Pipeline oder – bei Plattformänderungen – von TEST aus
+2. **intern** aktualisieren und verifizieren.
+3. **PROD** nur über die freigegebene Pipeline oder – bei Plattformänderungen – von intern aus
    provisionieren.
 4. **Verifikation** auf beiden Umgebungen.
 
@@ -27,13 +27,17 @@ Ein App-Update ist ein Pull Request nach `main`:
 ```bash
 git push origin develop
 # danach in Gitea: Pull Request develop -> main mergen
-ssh fadmin@62.83.133.82 'sudo journalctl -u fischer-prod-webhook -f'
+# auf intern: Receiver-Log
+journalctl -u fischer-deploy-webhook -f
+# auf PROD: Build-Log
+tail -f /var/log/fischer-build-deploy.log
 ```
 
 `main` ist geschützt; ein direkter `git push origin main` wird abgelehnt.
 
-Erfolg: `deploy ok: fischer-portal-app:<commit>-<zeit>`. Der Deploy baut auf TEST, überträgt das
-Image nach PROD und startet nur den App-Container neu. Die Datenbank wird nicht angefasst.
+Erfolg: `build+push complete` und ein `:prod`-Deploy über Coolify. Der Build läuft auf PROD, das
+Image geht in die lokale Registry, Coolify erstellt nur den App-Container neu. Die Datenbank wird
+nicht angefasst.
 
 Rollback eines fehlerhaften App-Deploys:
 
@@ -51,9 +55,9 @@ festlegen: Dump, Migration, Verifikation, Rollback. Das ist ein offener Punkt in
 [Roadmap](../status).
 :::
 
-## Plattformdienste (TEST)
+## Plattformdienste (intern)
 
-Die Dienste Gitea, Coolify und Uptime Kuma laufen nur auf TEST. Ein Upgrade dort erfolgt bewusst
+Die Dienste Gitea, Coolify und Uptime Kuma laufen nur auf intern. Ein Upgrade dort erfolgt bewusst
 und gepinnt:
 
 ### Gitea

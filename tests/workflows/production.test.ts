@@ -21,7 +21,7 @@ test("production runbook diagram is documented, registered and explained", () =>
   const diagram = extractMermaidBlocks(markdown)[entry!.diagram];
   expect(diagram, "production diagram is missing").toBeDefined();
 
-  for (const token of ["gitea", "receiver", "docker save", "mariadb", "nginx", "portal"]) {
+  for (const token of ["gitea", "receiver", "registry", "mariadb", "nginx", "portal"]) {
     expect(diagram!.toLowerCase()).toContain(token);
   }
 
@@ -35,7 +35,7 @@ test("production deploy sequence and data behaviour are documented", () => {
   const markdown = assertDiagram("production-deploy-sequence", [
     "gitea",
     "receiver",
-    "docker save",
+    "registry",
     "mariadb",
     "127.0.0.1:8088",
     "previous",

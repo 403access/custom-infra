@@ -18,10 +18,10 @@ Englische Fassung:
 | | Vorher (Legacy-PROD) | Nachher PROD | Nachher TEST |
 |---|---|---|---|
 | Code | Release-Verzeichnis + `current`-Symlink | Image `fischer-portal-app:prod` | Coolify-Image aus `develop` |
-| Web-Einstieg | Host-nginx → PHP-FPM-Socket | Host-nginx → `127.0.0.1:8088` → App-Container | Host-nginx → Coolify-App |
+| Web-Einstieg | Host-nginx → PHP-FPM-Socket | Host-nginx → `127.0.0.1:8088` → App-Container | Host-nginx → `127.0.0.1:8089` → App-Container |
 | PHP / nginx | Host-Dienste | Im App-Container | Im App-Container |
 | Datenbank | Host-MariaDB | MariaDB-11.4-Container | MariaDB-11.4-Container |
-| DB-Daten | `/var/lib/mysql` | `/srv/fischer-portal-prod/live-db` | `/srv/fischer-portal-stack/db` |
+| DB-Daten | `/var/lib/mysql` | `/srv/fischer-portal-prod/live-db` | `/srv/fischer-portal-test/live-db` |
 | DB-Zugriff | Unix-Socket | Docker-Netz `db:3306` | Docker-Netz `db:3306` |
 | Dateien | `/var/lib/bestellportal` | Gleicher Pfad, Bind-Mount | Gleicher Pfad, Bind-Mount |
 | Konfiguration | Statische `config.php` | Env → generierte `config.php` | Env → generierte `config.php` |
@@ -123,7 +123,7 @@ fischer-portal-prod-app-1
 
 | Bereich | Nachher (PROD) |
 |---|---|
-| Code | Image `fischer-portal-app:prod`, auf TEST aus Gitea `main` gebaut; PROD baut nicht |
+| Code | Image `fischer-portal-app:prod`, auf PROD gebaut und in der lokalen Registry `127.0.0.1:5000` getaggt |
 | Web/PHP | Im App-Container; Host-nginx ist nur Edge-Proxy |
 | Datenbank | `mariadb:11.4`-Container, Datenbank `bestellportal` |
 | DB-Zugriff | Docker-Netz: `DB_HOST=db`, `DB_PORT=3306`; kein Host-MySQL-Port exponiert |
@@ -137,7 +137,7 @@ fischer-portal-prod-app-1
 | Rechnungsdienst | Im App-Container, `127.0.0.1:8090` |
 | Status-Daten | Container-aware `portal-status.py` liest Docker-Container und schreibt `status/system.json` |
 | Backups | Netcup-Provider-Backup durch den Administrator; keine lokalen Backup-Skripte oder Timer |
-| Deployment | Gitea `main` → Webhook → Build auf TEST → Image-Transfer → App-Container-Neustart; DB/Dateien unberührt |
+| Deployment | Gitea `main` → Receiver (intern) → Build auf PROD → Registry → Coolify-Deploy; DB/Dateien unberührt |
 
 ### Laufzeit-Konfiguration
 
@@ -195,13 +195,13 @@ TEST nutzt dasselbe Container-Muster, aber über Coolify und Gitea `develop`:
 
 | Bereich | TEST |
 |---|---|
-| Code | Coolify-App `Fischer Portal (Git)`, Branch `develop`, Image von Coolify gebaut |
-| DB-Daten | `/srv/fischer-portal-stack/db`, gemountet auf `/var/lib/mysql` |
-| Initialer DB-Inhalt | `/srv/fischer-portal-stack/db-init` |
-| Dateien | `/var/lib/bestellportal` auf TEST |
+| Code | Coolify-Service `fischer-portal-test-coolify`, Branch `develop`, Build auf PROD, Image aus Registry |
+| DB-Daten | `/srv/fischer-portal-test/live-db`, gemountet auf `/var/lib/mysql` |
+| Initialer DB-Inhalt | `/srv/fischer-portal-test/live-db-init` |
+| Dateien | `/srv/fischer-portal-test/data` (gemountet auf `/var/lib/bestellportal`) |
 | Konfiguration | Coolify-Environment, `TESTSYSTEM=true` |
 | Backups | Netcup-Provider-Backup durch den Administrator; keine lokalen Backup-Skripte oder Timer |
-| PR-Previews | `/srv/fischer-portal-stack/db-pr-<ID>` und `/var/lib/bestellportal-pr-<ID>`, isoliert und wegwerfbar |
+| PR-Previews | `/srv/fischer-portal-preview/pr-<ID>/db` und `/var/lib/bestellportal-pr-<ID>`, isoliert und wegwerfbar |
 
 Das TEST-Portal hat eine eigene Kopie von Datenbank und Dateien. Es teilt nichts mit PROD.
 

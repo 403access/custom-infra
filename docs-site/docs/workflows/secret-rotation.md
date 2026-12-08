@@ -39,19 +39,18 @@ sequenceDiagram
 
 | Secret | Datei / Ort | Rotation über |
 |---|---|---|
-| Gitea-/Coolify-/Kuma-Admin | `/opt/platform/config/environments/dev.env` | `setup.sh --env dev` |
-| Gitea Personal Access Token | `/data/.platform/` | Apply / Gitea-UI |
-| Gitea-Webhook-Secret | Gitea-Hook + Coolify-Source | Apply |
-| PROD Deploy-Key | `/root/.ssh/fischer-prod-deploy` (TEST) | neuer Key, `authorized_keys` auf PROD |
-| PROD Webhook-Secret | `/etc/fischer-prod-deploy.env` + Gitea-Hook | beide Seiten aktualisieren, Receiver neu starten |
-| PROD DB/App-Secrets | `/srv/fischer-portal-prod/live.env` | Compose mit neuem Env neu erstellen |
+| Gitea-/Coolify-/Kuma-Admin | Passwortmanager / jeweilige UI | UI |
+| Gitea Personal Access Token | `~/.config/gitea/intern-token` | Gitea-UI / Agent-Token neu erzeugen |
+| Gitea-Webhook-Secret | `/etc/fischer-deploy.env` + Gitea-Hook 6 | beide Seiten angleichen, Receiver neu starten |
+| Deploy-Key intern → PROD | `/root/.ssh/fischer-deploy` (intern) | neuer Key, `authorized_keys` bei `fischerdeploy` auf PROD |
+| PROD DB/App-Secrets | `/srv/fischer-portal-prod/live.env` bzw. Coolify-Env | Coolify-Service mit neuem Env neu deployen |
 
 ## Checks
 
 ```bash
 # Dateirechte
 stat -c '%a %n' config/environments/*.env
-sudo stat -c '%a %n' /srv/fischer-portal-prod/live.env /etc/fischer-prod-deploy.env
+sudo stat -c '%a %n' /srv/fischer-portal-prod/live.env /etc/fischer-deploy.env
 
 # Keine Secrets im Plan
 bun run src/cli/plan.ts --env all --json | grep -iE 'password|token|secret' || echo "clean"
@@ -66,6 +65,6 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://service.richard-fischer.de/
 | Symptom | Ursache | Lösung |
 |---|---|---|
 | Webhook 401 | altes Secret noch aktiv | Apply erneut, Secret in Gitea prüfen |
-| PROD-Deploy 401 | Hook-Secret nur auf einer Seite geändert | `/etc/fischer-prod-deploy.env` und Gitea-Hook angleichen |
+| PROD-Deploy 401 | Hook-Secret nur auf einer Seite geändert | `/etc/fischer-deploy.env` und Gitea-Hook angleichen |
 | Sentry 401 | Token nicht übernommen | `/data/.platform/sentry-api-token.json` löschen, Apply (nur wenn aktiviert) |
 | Login defekt | Passwort falsch geschrieben | Datei prüfen, Apply |

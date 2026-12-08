@@ -14,8 +14,8 @@ description: "Symptom-, Ursache- und Lösungstabellen für Setup, Dienste und PR
 | `declares ENVIRONMENT=…` | falsche Datei | Datei und `--env` angleichen |
 | `port … already in use` | fremder Prozess | Prozess beenden oder Port ändern |
 | `DOCKER_ADDRESS_POOL_BASE contains SERVER_IP` | Pool überlappt Server | freien Bereich wählen |
-| `PROD cannot provision itself` | direkter PROD-Aufruf | auf TEST ausführen |
-| `triggered by DEV` | Remote-Marker fehlt | `setup.sh --env prod` auf TEST |
+| `PROD cannot provision itself` | direkter PROD-Aufruf | auf intern ausführen |
+| `triggered by DEV` | Remote-Marker fehlt | `setup.sh --env prod` auf intern |
 
 ## Gitea
 
@@ -47,7 +47,7 @@ description: "Symptom-, Ursache- und Lösungstabellen für Setup, Dienste und PR
 
 ## Sentry
 
-Sentry ist auf dem aktuellen TEST-Host deaktiviert (`SENTRY_ENABLED=false`). Fehlerbilder treten
+Sentry ist auf dem aktuellen intern-Host deaktiviert (`SENTRY_ENABLED=false`). Fehlerbilder treten
 erst nach einer Aktivierung auf.
 
 | Symptom | Ursache | Lösung |
@@ -62,9 +62,9 @@ erst nach einer Aktivierung auf.
 
 | Symptom | Prüfen |
 |---|---|
-| PR-Merge auf `main` deployt nicht | Gitea-Hook aktiv? `journalctl -u fischer-prod-webhook`; UFW `:8099` von `172.19.0.0/16` erlaubt? |
-| Receiver antwortet 401 | Hook-Secret in `/etc/fischer-prod-deploy.env` und im Gitea-Hook müssen identisch sein |
-| Deploy bricht ab | `journalctl -u fischer-prod-webhook`; SSH-Key `/root/.ssh/fischer-prod-deploy`; Platz in `/srv` |
+| PR-Merge auf `main` deployt nicht | Gitea-Hook 6 aktiv? `journalctl -u fischer-deploy-webhook` (intern); UFW `:8099`? |
+| Receiver antwortet 401 | Hook-Secret in `/etc/fischer-deploy.env` und im Gitea-Hook müssen identisch sein |
+| Deploy bricht ab | `journalctl -u fischer-deploy-webhook`; Build-Log `/var/log/fischer-build-deploy.log`; Platz in `/srv` |
 | Öffentlich 502 | App-Container gesund? `docker ps`; `curl 127.0.0.1:8088`; `nginx -t` |
 | Status-Seite leer | `portal-status.service` und Rechte auf `system.json` prüfen |
 | Restore nötig | Provider-Aufgabe | Netcup-Administrator mit Host und Wiederherstellungspunkt beauftragen |

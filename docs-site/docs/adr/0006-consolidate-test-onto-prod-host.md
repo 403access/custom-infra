@@ -71,7 +71,7 @@ Gefordert ist:
 - Swap auf dem PROD-Host ergänzen; Kapazität beobachten und bei Bedarf RAM erhöhen.
 - Builds ohne Docker-Socket, ohne `--privileged`; Image-Digest vor dem PROD-Rollout prüfen.
 - Neuer, dedizierter Deploy-Key `intern → PROD`; der alte Key
-  `fischer-prod-deploy@servicetest` wird nach dem Cutover entfernt.
+  `fischer-prod-deploy@servicetest` wurde beim Cutover entfernt.
 - HMAC-Secret, Tokens und Deploy-Keys nach der Migration rotieren.
 
 ## Bezug

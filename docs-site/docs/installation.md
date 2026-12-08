@@ -1,15 +1,14 @@
 ---
 sidebar_position: 4
 title: Installation
-description: "Installation und Inbetriebnahme der Plattform auf TEST und des Portals auf PROD."
+description: "Installation und Inbetriebnahme der Plattform auf intern und der Portale auf dem PROD-Host."
 ---
 
 # Installation
 
 :::note Aktueller Stand
-Die Plattform wurde am 06.12.2026 auf **TEST** installiert und am 07.12.2026 um das produktive
-Portal auf **PROD** ergänzt. TEST und PROD sind getrennte Hosts; PROD betreibt nur das Portal.
-Die konkreten Läufe sind in den
+Die Plattform läuft seit dem 08.12.2026 auf **intern**; TEST und PROD laufen als Coolify-Services
+auf dem **PROD-Host**. Der alte Testserver ist stillgelegt. Die konkreten Läufe sind in den
 [Setup-Berichten](https://github.com/403access/custom-infra/tree/main/docs) dokumentiert.
 :::
 
@@ -17,15 +16,15 @@ Die konkreten Läufe sind in den
 
 | Was | Detail |
 |---|---|
-| TEST-Server | Debian/Ubuntu, systemd, feste IP, `sudo`, Docker-fähig; aktuell 2 vCPU / 3.8 GiB |
-| PROD-Server | Debian/Ubuntu, Host-nginx auf 80/443, Docker + Compose; aktuell 4 vCPU / 7.8 GiB |
-| TEST → PROD | SSH-Key des Deploy-Users `fadmin`, passwortloses `sudo` für die Deploy-Schritte |
-| DNS | `servicetest.richard-fischer.de` und `service.richard-fischer.de`; Plattform-Subdomains über die Wildcard `*.servicetest…`, siehe [DNS und TLS](operations/dns-tls) |
-| Firewall | nur 80/443 öffentlich; Admin-Ports per VPN/SSH-Tunnel |
+| Plattform-Server | Debian/Ubuntu, systemd, feste IP, `sudo`, Docker-fähig; aktuell `intern` 2 vCPU / 3.8 GiB |
+| PROD-Server | Debian/Ubuntu, Host-nginx auf 80/443, Docker; aktuell `service` 4 vCPU / 7.8 GiB |
+| intern → PROD | SSH-Key des Deploy-Users `fischerdeploy`, passwortloses `sudo` nur für Build/Preview |
+| DNS | `servicetest.`/`service.`/`bestellung.` auf den PROD-Host; `*.intern` für die Plattform, `*.servicetest` für Previews; siehe [DNS und TLS](operations/dns-tls) |
+| Firewall | öffentlich nur SSH und 80/443 der Portale; Plattform-UIs und Admin-Ports per VPN/SSH-Tunnel |
 | Mail (optional) | Relay für Uptime-Kuma-Alarme |
-| Sentry | nur auf Hosts mit ~8–16 GiB RAM; auf dem aktuellen TEST-Host deaktiviert |
+| Sentry | nur auf Hosts mit ~8–16 GiB RAM; auf dem aktuellen intern-Host deaktiviert |
 
-## 1. Repository auf TEST bereitstellen
+## 1. Repository auf intern bereitstellen
 
 ```bash
 sudo mkdir -p /opt/platform
@@ -49,7 +48,7 @@ Pflichtwerte:
 - `GITEA_ADMIN_EMAIL`, `GITEA_ADMIN_PASSWORD`
 - `COOLIFY_ROOT_EMAIL`, `COOLIFY_ROOT_PASSWORD`
 - `KUMA_ADMIN_PASSWORD`
-- auf TEST: `PROD_SSH_HOST`, `PROD_SSH_USER`, `PROD_DEPLOY_PATH`
+- auf intern: `PROD_SSH_HOST`, `PROD_SSH_USER`, `PROD_DEPLOY_PATH`
 - Sentry nur bei `SENTRY_ENABLED=true`: `SENTRY_ADMIN_EMAIL`, `SENTRY_ADMIN_PASSWORD`
 
 Validieren:
@@ -58,7 +57,7 @@ Validieren:
 bun run validate:config --env all
 ```
 
-## 3. TEST installieren
+## 3. Plattform auf intern installieren
 
 ```bash
 sudo bash deploy/setup.sh --env dev
@@ -79,19 +78,20 @@ Der Befehl ist idempotent. Ein zweiter Lauf meldet „keine Änderungen“ statt
 
 ## 4. PROD bereitstellen
 
-PROD wird **nicht** vom Laptop provisioniert. Der Provisionierungsweg führt von TEST über SSH.
-Für das Portal existiert zusätzlich die `main`-Pipeline: Ein Pull-Request-Merge nach `main` baut
-das Image auf TEST und überträgt es per `docker save | ssh docker load` nach PROD.
+PROD wird **nicht** vom Laptop provisioniert. Der Provisionierungsweg führt von intern über SSH.
+Für die Portale existiert zusätzlich die Pipeline: Ein Pull-Request-Merge nach `main` (bzw.
+`develop` für TEST) lässt intern den Commit nach PROD streamen; PROD baut das Image, pusht in die
+lokale Registry und Coolify deployt den App-Container.
 
 ```bash
-# von TEST aus, nur für die Provisionierung
+# von intern aus, nur für die Plattform-Provisionierung
 sudo bash deploy/setup.sh --env prod
 ```
 
 :::warning PROD ist bewusst minimal
-Auf PROD laufen keine Plattformdienste. Gitea, Coolify, Uptime Kuma und Sentry bleiben auf TEST.
-Der produktive Stack besteht aus Host-nginx, Portal-App und MariaDB 11.4. Details und Rollback:
-[Produktion (PROD)](operations/production).
+Auf PROD laufen keine Plattformdienste. Gitea, Coolify, Uptime Kuma und Sentry bleiben auf intern.
+Der PROD-Host betreibt Host-nginx, die Coolify-Services für TEST/PROD und MariaDB 11.4. Details
+und Rollback: [Produktion (PROD)](operations/production).
 :::
 
 ## 5. Ergebnis prüfen
@@ -100,7 +100,7 @@ Der produktive Stack besteht aus Host-nginx, Portal-App und MariaDB 11.4. Detail
 bun run verify:dev
 ```
 
-Erwartet: alle konfigurierten TEST-Dienste `OK` und der Webhook vorhanden. Sentry wird nur geprüft,
+Erwartet: alle konfigurierten Dienste `OK` und der Webhook vorhanden. Sentry wird nur geprüft,
 wenn `SENTRY_ENABLED=true`. `verify:prod` ist nur für eine vollständige Plattform auf PROD gedacht
 und für den aktuellen minimalen PROD-Host nicht anwendbar.
 
@@ -114,8 +114,8 @@ curl -fsS -o /dev/null -w '%{http_code} %{redirect_url}\n' https://bestellung.ri
 ## Teil-Läufe
 
 ```bash
-sudo bash deploy/setup.sh --env dev              # nur TEST
-sudo bash deploy/setup.sh --env prod             # von TEST: PROD remote
+sudo bash deploy/setup.sh --env dev              # Plattform auf intern
+sudo bash deploy/setup.sh --env prod             # von intern: PROD remote
 sudo bash deploy/setup.sh --env prod --dry-run   # nur Plan
 sudo bash deploy/setup.sh --env all --skip-verify
 ```
@@ -127,4 +127,5 @@ sudo bash deploy/setup.sh --env all --skip-verify
    [Backup (Netcup)](operations/backup).
 3. Firewall prüfen: [Security](operations/security).
 4. Uptime-Kuma-Monitore prüfen (5/5 grün); Mail-Alert noch einrichten.
-5. Wildcard-DNS/TLS für die Plattform-Subdomains nachziehen: [DNS und TLS](operations/dns-tls).
+5. Wildcard-DNS für `*.intern` (Plattform) und `*.servicetest` (Previews) prüfen:
+   [DNS und TLS](operations/dns-tls).

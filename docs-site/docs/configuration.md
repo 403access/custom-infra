@@ -6,32 +6,36 @@ description: "Konfigurationsdateien, Umgebungsvariablen und Secrets der Plattfor
 
 # Konfiguration
 
-Alle Einstellungen liegen in zwei Dateien:
+Das Repository nutzt `config/environments/{dev,prod}.env` für die Plattform-Provisionierung.
+Der Portal-Deploy/Receiver nutzt zusätzlich `/etc/fischer-deploy.env` auf intern; die
+Portal-Services lesen ihre Werte aus der Coolify-Environment.
 
 | Datei | Wo | Zweck |
 |---|---|---|
-| `config/environments/dev.env` | TEST | TEST-Stack und PROD-Ziel |
-| `config/environments/prod.env` | TEST | PROD-Stack (wird bei der Provisionierung verwendet) |
+| `config/environments/dev.env` | intern/Repo | Plattform-Provisionierung TEST |
+| `config/environments/prod.env` | intern/Repo | Plattform-Provisionierung (historisch) |
 
 Die echten Dateien sind per `.gitignore` ausgeschlossen. Die Beispiele
-(`*.example.env`) sind vollständig kommentiert und enthalten nur Platzhalter. Auf den Hosts liegen
-die produktiven Werte unter `/opt/platform/config/environments/` mit Modus `0600`.
+(`*.example.env`) sind vollständig kommentiert und enthalten nur Platzhalter. Die produktiven
+Werte liegen auf intern in `/etc/fischer-deploy.env` (Deploy/Receiver, `0600`) und in der
+Coolify-Environment; die Plattform-Provisionierung nutzt die Repo-Dateien
+`config/environments/*.env` auf intern.
 
 Die aktuelle Belegung:
 
 | Variable | TEST | PROD |
 |---|---|---|
 | `PUBLIC_DOMAIN` | `servicetest.richard-fischer.de` | `service.richard-fischer.de` |
-| `SERVER_IP` | `62.83.133.82` | `159.195.210.155` |
+| `SERVER_IP` | `159.195.210.155` | `159.195.210.155` |
 | `ENVIRONMENT` | `dev` | `prod` |
 | `SENTRY_ENABLED` | `false` | `false` |
-| `PROD_SSH_USER` | `fadmin` | – |
+| `PROD_SSH_USER` | `fischerdeploy` | – |
 
 ## Regeln
 
 1. `ENVIRONMENT` muss zur Datei und zum Zielserver passen.
-2. `DEPLOY_ORIGIN` ist immer `dev` (Environment-Wert von TEST). PROD akzeptiert Automatisierung
-   nur von TEST.
+2. `DEPLOY_ORIGIN` ist immer `dev` (Environment-Wert der Plattform). PROD akzeptiert
+   Automatisierung nur von intern.
 3. `SERVER_IP` ist die feste Adresse; interne URLs werden daraus abgeleitet.
 4. `PUBLIC_DOMAIN` ist ein DNS-Suffix ohne Schema/Pfad. Subdomains:
    `gitea.`, `coolify.`, `uptime.`, `sentry.`.
@@ -156,12 +160,12 @@ Der PROD-Stack wird nicht vollständig aus `prod.env` betrieben. Seine Laufzeitw
 | Datei / Variable | Zweck |
 |---|---|
 | `/srv/fischer-portal-prod/live.env` | App-, Datenbank- und Compose-Secrets (Modus `0600`) |
-| `/etc/fischer-prod-deploy.env` | Deploy-Key, PROD-Ziel, Gitea-Token und Webhook-Secret auf TEST |
-| `/srv/fischer-portal-prod/docker-compose.yml` | App + MariaDB, Port `127.0.0.1:8088` |
+| `/etc/fischer-deploy.env` | Deploy-Key, PROD-Ziel, Gitea-Token und Webhook-Secret auf intern |
+| `/srv/fischer-portal-prod/docker-compose.yml` | Fallback: App + MariaDB, Port `127.0.0.1:8088` |
 | `/etc/nginx/sites-available/portal` | Öffentlicher Vhost für `service.richard-fischer.de` |
 
-`config/environments/prod.env` beschreibt weiterhin den Plattform-Stack, wird auf dem aktuellen
-PROD-Host aber nicht angewandt. Siehe [Produktion (PROD)](operations/production).
+Der reguläre PROD-Betrieb läuft über den Coolify-Service `fischer-portal-prod-coolify`; die
+Compose-Datei bleibt als Fallback. Siehe [Produktion (PROD)](operations/production).
 
 ## Sentry
 

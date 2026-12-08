@@ -6,9 +6,10 @@ description: "Zugänge und Onboarding für Gitea, Coolify, TEST und PROD."
 
 # Onboarding & Zugriff
 
-Neue Entwickler sollen schnell arbeitsfähig sein, ohne zu viele Rechte zu erhalten. Der Zugriff
-auf TEST und PROD ist getrennt; PROD-Deploys laufen über die Pipeline, nicht über lokale
-Zugangsdaten.
+Neue Entwickler sollen schnell arbeitsfähig sein, ohne zu viele Rechte zu erhalten. Die Plattform
+(Gitea, Coolify) läuft auf `intern`; TEST und PROD laufen auf dem PROD-Host. Öffentlich ist nur SSH;
+Web-UIs und die Gitea-API gehen über VPN oder SSH-Tunnel. PROD-Deploys laufen über die Pipeline,
+nicht über lokale Zugangsdaten.
 
 ## Trigger
 
@@ -39,24 +40,26 @@ flowchart TD
 
 | System | TEST | PROD |
 |---|---|---|
-| SSH | `fadmin@62.83.133.82` | `fadmin@159.195.210.155` |
-| Gitea | `https://gitea.servicetest.richard-fischer.de` (nach DNS/TLS) | – |
-| Coolify | `https://coolify.servicetest.richard-fischer.de` (nach DNS/TLS) | – |
+| SSH | `devuser@intern.richard-fischer.de` (Key); PROD nur `fischerdeploy` für Builds | `fadmin@159.195.210.155` (nur Betrieb) |
+| Gitea | `http://gitea.intern.richard-fischer.de` (VPN/Tunnel) | – |
+| Coolify | `http://coolify.intern.richard-fischer.de` (VPN/Tunnel) | – |
 | Portal | `https://servicetest.richard-fischer.de` | `https://service.richard-fischer.de` |
-| Deploy | Coolify-App `develop` | `main`-Pipeline |
+| Deploy | Coolify-Service `fischer-portal-test-coolify` | Coolify-Service `fischer-portal-prod-coolify` |
+| Gitea-API | Token `~/.config/gitea/intern-token`, Tunnel `127.0.0.1:13000` | – |
 
-Der PROD-Deploy-Key liegt ausschließlich auf TEST unter `/root/.ssh/fischer-prod-deploy`. Er wird
-nie an Entwickler ausgegeben.
+Der Deploy-Key `fischerdeploy@intern` liegt nur auf intern (`/root/.ssh/fischer-deploy`) und wird
+nie an Entwickler ausgegeben. Der alte `servicetest`-VPS ist stillgelegt.
 
 ## Checks
 
 ```bash
-# Gitea-Login
-curl -fsS -u "$GITEA_ADMIN_USER:$GITEA_ADMIN_PASSWORD" \
-  http://127.0.0.1:3000/api/v1/user
+# Gitea/API über den Tunnel (oder gitea-pr.sh)
+ssh -N -L 127.0.0.1:13000:127.0.0.1:3000 devuser@intern.richard-fischer.de
+curl -fsS -H "Authorization: token $(cat ~/.config/gitea/intern-token)" \
+  http://127.0.0.1:13000/api/v1/user
 
-# Clone
-git clone http://gitea:3000/Richard-Fischer/fischer-portal.git
+# Clone (HTTP+Token über den Tunnel oder SSH-Jump)
+git clone "http://oauth2:$(cat ~/.config/gitea/intern-token)@127.0.0.1:13000/Richard-Fischer/fischer-portal.git"
 
 # Sentry-Mitglieder (nur wenn aktiviert)
 curl -H "Authorization: Bearer $SENTRY_API_TOKEN" \
@@ -67,8 +70,8 @@ curl -H "Authorization: Bearer $SENTRY_API_TOKEN" \
 
 | Symptom | Ursache | Lösung |
 |---|---|---|
-| Clone 403 | kein Zugriff auf das Repo | Org-Mitgliedschaft prüfen |
+| Clone 403 | kein Zugriff/Token-Scope | Repo-Mitgliedschaft und `write:repository` prüfen |
 | Coolify leer | Team nicht zugewiesen | Coolify → Team → Members |
-| Gitea-Subdomain nicht erreichbar | DNS/TLS fehlt | [DNS und TLS](../operations/dns-tls) |
-| PROD-Zugriff verweigert | Key liegt nur auf TEST | Deploy über die Pipeline, nicht direkt |
+| Gitea/Coolify nicht erreichbar | DNS/TLS/VPN/Tunnel fehlt | [DNS und TLS](../operations/dns-tls), Tunnel prüfen |
+| PROD-Zugriff verweigert | Key liegt nur auf intern | Deploy über die Pipeline, nicht direkt |
 | Sentry 403 | Sentry deaktiviert oder Rolle zu niedrig | Aktivierung prüfen, Team-Rolle anpassen |

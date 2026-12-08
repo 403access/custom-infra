@@ -9,7 +9,7 @@ test("main merge deploy sequence is documented", () => {
   const markdown = assertDiagram("main-deploy-sequence", [
     "gitea",
     "receiver",
-    "docker save",
+    "registry",
     "127.0.0.1:8088",
     "previous",
   ]);
