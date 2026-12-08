@@ -129,7 +129,8 @@ beitritt. Die DB `fischer-portal-prod-db-1` bleibt unverändert.
 1. **Admin:** VPN/Split-DNS für `*.intern`, alte `*.servicetest`-DNS-Einträge
    löschen, Netcup-Vertrag für den alten VPS kündigen.
 2. **Webhook-End-to-End:** echter Push auf `develop`/`main` (der manuelle
-   Coordinator-Pfad ist für TEST und PROD verifiziert).
+   Coordinator-Pfad ist für TEST und PROD verifiziert; der PR-Webhook für
+   Previews ist ebenfalls verifiziert).
 3. **Token-Rotation:** Die ersten Coolify-API-Tokens wurden durch Shell-Parsing
    (`|`) bzw. durch Terminalausgabe kompromittiert; das aktive Token wurde neu
    erstellt und in Single Quotes gespeichert.
