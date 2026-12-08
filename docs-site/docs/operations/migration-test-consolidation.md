@@ -6,7 +6,7 @@ description: "Runbook: Plattform nach intern umziehen, TEST neben PROD betreiben
 
 # Migration – Testserver zusammenführen
 
-**Stand:** 08.12.2026 · **Status:** Phase 0–5 umgesetzt; Coolify-Hybrid für TEST läuft (Build auf PROD, lokale Registry, Coolify-Tracking), TEST-Cutover erledigt; `servicetest` mit DNS/TLS live, alter VPS stillgelegt; offen: PROD-Cutover, Webhook-End-to-End und VPN/Split-DNS/Netcup-Aufräumen (Admin)
+**Stand:** 08.12.2026 · **Status:** Phase 0–5 umgesetzt; TEST und PROD laufen als Coolify-Services (Build auf PROD, lokale Registry, Coolify-Tracking), Cutover erledigt; `servicetest` mit DNS/TLS live, alter VPS stillgelegt; offen: Webhook-End-to-End und VPN/Split-DNS/Netcup-Aufräumen (Admin)
 **Bezug:** [ADR 0006](../adr/consolidate-test-onto-prod-host)
 
 Ziel: Die Plattform inklusive aller Git-Repositories zieht nach `intern.richard-fischer.de`, das

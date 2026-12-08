@@ -1,6 +1,6 @@
 # PROD-Cutover auf Coolify – Plan und Rollback
 
-**Stand:** 08.12.2026 · **Status:** vorbereitet, nicht ausgeführt
+**Stand:** 08.12.2026 · **Status:** ausgeführt und verifiziert
 **Hosts:** `intern` (Coolify/Receiver), PROD (`159.195.210.155`)
 **Bezug:** [ADR 0006](../adr/0006-consolidate-test-onto-prod-host.md) ·
 [Runbook](consolidate-test-server.md) ·
@@ -65,6 +65,17 @@ networks:
 - `DB_PASSWORD` in Coolify setzen (Wert aus `/srv/fischer-portal-prod/live.env`).
 - `TESTSYSTEM=false`, `COOKIE_SECURE=true`.
 - `/var/lib/bestellportal` bleibt das reale Datenverzeichnis.
+
+## Ergebnis (08.12.2026)
+
+- Coolify-Service `fischer-portal-prod-coolify` (`n8jzy5b4…`) läuft; App
+  `app-n8jzy5b4…` healthy auf `8088`.
+- DB `fischer-portal-prod-db-1` unverändert (78 Tabellen).
+- Öffentlich: `https://service.richard-fischer.de/` 200.
+- Erster Build über den neuen Pfad: `222ea27e03c4`; `:prod`/`:previous` in der
+  Registry; Deploy-Historie `prod build=ok coolify=ok`.
+- Der alte App-Container `fischer-portal-prod-app-1` ist gestoppt und bleibt als
+  Fallback liegen; alte Compose-Datei und `live.env` bleiben unverändert.
 
 ## Ablauf
 

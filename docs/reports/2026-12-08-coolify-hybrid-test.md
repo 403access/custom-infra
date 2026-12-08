@@ -107,14 +107,29 @@ Gitea verlinkt; die Seite zeigt Zeit, Ziel, Commit, Build- und Coolify-Status.
 - Offen (Admin/Netcup): alte `*.servicetest`-DNS-Einträge löschen und Vertrag
   kündigen.
 
+## PROD-Cutover (erledigt)
+
+Die PROD-App (8088) ist jetzt ein Coolify-Service
+(`fischer-portal-prod-coolify`, UUID `n8jzy5b4eewedw1vgoh9frpu`), der nur den
+app-Container verwaltet und dem bestehenden Netzwerk `fischer-portal-prod_default`
+beitritt. Die DB `fischer-portal-prod-db-1` bleibt unverändert.
+
+- App-only-Compose, `DB_HOST=db`, `/var/lib/bestellportal`, `TESTSYSTEM=false`.
+- Vor dem Wechsel: `:previous` = aktuelles `:prod`, DB-Dump
+  `/root/prod-pre-cutover-2026-12-08-1436.sql.gz` (78 Tabellen, gzip ok).
+- Alter App-Container `fischer-portal-prod-app-1` gestoppt; Coolify-App
+  `app-n8jzy5b4…` healthy auf 8088.
+- Nachweis: `8088` 200, `https://service.richard-fischer.de/` 200, 78 Tabellen,
+  Deploy-Historie `prod 222ea27e03c4 build=ok coolify=ok`.
+- Rollback: `:previous` → `:prod` + Redeploy, oder alter Compose-Stack
+  (`fischer-portal-prod`) mit unveränderter DB.
+
 ## Offen
 
-1. **PROD-Cutover (optional):** Coolify-Service mit `:prod` und einer
-   app-only-Compose (bestehende DB/Netzwerk anbinden), damit der PROD-Vertrag
-   (nur App-Container, DB unangetastet) erhalten bleibt. Bewusste Entscheidung,
-   weil der Custom-`:previous`-Rollback dabei entfällt.
-2. **Admin:** VPN/Split-DNS für `*.intern`, alte `*.servicetest`-DNS-Einträge
+1. **Admin:** VPN/Split-DNS für `*.intern`, alte `*.servicetest`-DNS-Einträge
    löschen, Netcup-Vertrag für den alten VPS kündigen.
+2. **Webhook-End-to-End:** echter Push auf `develop`/`main` (der manuelle
+   Coordinator-Pfad ist für TEST und PROD verifiziert).
 3. **Token-Rotation:** Die ersten Coolify-API-Tokens wurden durch Shell-Parsing
    (`|`) bzw. durch Terminalausgabe kompromittiert; das aktive Token wurde neu
    erstellt und in Single Quotes gespeichert.
