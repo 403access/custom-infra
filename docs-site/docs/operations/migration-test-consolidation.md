@@ -6,7 +6,7 @@ description: "Runbook: Plattform nach intern umziehen, TEST neben PROD betreiben
 
 # Migration – Testserver zusammenführen
 
-**Stand:** 08.12.2026 · **Status:** Phase 0 (Backup/Inventar) abgeschlossen; Phasen 1–8 ausstehend
+**Stand:** 08.12.2026 · **Status:** Phase 0–2 abgeschlossen; Phase 3 (Zugriff via VPN/SSH) in Arbeit; Phasen 4–8 ausstehend
 **Bezug:** [ADR 0006](../adr/consolidate-test-onto-prod-host)
 
 Ziel: Die Plattform inklusive aller Git-Repositories zieht nach `intern.richard-fischer.de`, das
@@ -21,11 +21,12 @@ Versionen vor jeder Ausführung prüfen. Keine Secrets in dieses Repository schr
 
 ```mermaid
 flowchart TB
-  Dev[Entwickler] -->|git push| Internet((Internet))
-  Internet -->|80/443| Intern
+  Dev[Entwickler] -->|git push via SSH-Jump| Internet((Internet))
+  Internet -->|22| Intern
+  VPN[VPN-Client] -->|80 HTTP| Intern
 
   subgraph Intern["intern.richard-fischer.de · Proxmox-VM · 2 vCPU / 8 GiB"]
-    NginxI[nginx + certbot]
+    NginxI[nginx (intern, kein öffentliches TLS)]
     Gitea[Gitea]
     Coolify[Coolify Control Plane]
     Kuma[Uptime Kuma]
@@ -79,7 +80,9 @@ flowchart TB
 |---|---|---|
 | Root-/sudo-Zugang auf `intern` (derzeit nur `devuser`, kein `sudo`) | Betreiber | offen |
 | Docker + Compose auf `intern` | Betreiber | offen |
-| Portweiterleitung `80/443` (optional `2222`) auf `192.168.16.10` | Netzwerk/Netcup/Proxmox | offen |
+| Portweiterleitung `80/443` (optional `2222`) auf `192.168.16.10` | Netzwerk/Admin | **entfällt** – nur SSH 22 öffentlich |
+| VPN-Zugang für Weboberflächen | Netzwerk/Admin | offen |
+| SSH-Zugang für Entwickler (Jump-Host) | Betreiber | offen |
 | Wildcard-DNS `*.intern.richard-fischer.de` | Netcup-Zone | offen |
 | Swap auf dem PROD-Host (aktuell keiner) | Betreiber | offen |
 | Dedizierter Deploy-Key `intern → PROD` | Betreiber | offen |
@@ -91,9 +94,41 @@ flowchart TB
 | `servicetest.richard-fischer.de` | `159.195.210.155` | TEST-Portal (PROD-Host) |
 | `service.richard-fischer.de` | `159.195.210.155` | PROD (unverändert) |
 
-Ein einzelner Wildcard-Eintrag genügt. Das TLS-Zertifikat bleibt ein Multi-SAN-Zertifikat für
-`gitea`, `coolify`, `uptime` und `infra` (HTTP-01); ein Wildcard-Zertifikat würde DNS-01 und
-Netcup-API-Zugang erfordern.
+Ein einzelner Wildcard-Eintrag genügt. Für VPN-Clients sollte er auf `192.168.16.10` zeigen
+(Split-DNS); öffentlich wird nur SSH 22 genutzt. Es gibt kein öffentliches TLS-Zertifikat.
+
+**SSH-Konfiguration (Git über den Jump-Host)**
+
+```text
+Host intern
+  HostName intern.richard-fischer.de
+  User devuser
+  IdentityFile ~/.ssh/fischer-entwickler_ed25519
+  IdentitiesOnly yes
+
+Host gitea.intern.richard-fischer.de
+  HostName 127.0.0.1
+  Port 2222
+  User git
+  ProxyJump intern
+  HostKeyAlias gitea.intern.richard-fischer.de
+  IdentityFile ~/.ssh/<gitea-key>
+```
+
+`git clone ssh://git@gitea.intern.richard-fischer.de:2222/Richard-Fischer/fischer-portal.git`
+
+**Weboberflächen ohne VPN (SSH-Tunnel)**
+
+```bash
+ssh -N \
+  -L 3000:127.0.0.1:3000 \
+  -L 8000:127.0.0.1:8000 \
+  -L 3001:127.0.0.1:3001 \
+  -L 8090:127.0.0.1:8090 \
+  devuser@intern.richard-fischer.de
+```
+
+Danach: `http://localhost:3000` (Gitea), `:8000` (Coolify), `:3001` (Uptime), `:8090` (Doku).
 
 24 Stunden vor der Umstellung die TTL der betroffenen Einträge auf **300 s** senken.
 
@@ -144,18 +179,22 @@ Restore in einer Wegwerf-Umgebung testen.
 **Exit:** Backups vollständig, Restore nachweislich möglich.
 
 ### Phase 1 – `intern` vorbereiten
-Root-Zugang, Docker/Compose, nginx, certbot, ufw/fail2ban, `/data`, Portweiterleitung, DNS-TTL.
-**Exit:** Testseite über neue Subdomain mit gültigem Zertifikat erreichbar.
+Root-Zugang, Docker/Compose, nginx, ufw/fail2ban, `/data`; UFW: 22 öffentlich, 80 nur LAN/VPN,
+443/2222 nicht öffentlich.
+**Exit:** nginx lokal erreichbar; SSH-Zugang und Jump-Host funktionieren.
 
 ### Phase 2 – Plattform installieren und wiederherstellen
 Gitea, Coolify, Uptime Kuma, Doku und Receiver installieren; Daten einspielen; URLs/Secrets
 anpassen.
 **Exit:** Login, Clone/Push, Webhooks und Monitors funktionieren.
 
-### Phase 3 – Plattform-DNS umstellen
-`*.intern.richard-fischer.de` auf `185.46.129.177`; Zertifikate; extern prüfen.
-`servicetest` bleibt parallel erreichbar.
-**Exit:** alle Plattform-Dienste extern grün.
+### Phase 3 – Zugriff über VPN und SSH statt öffentlichem Web
+Wildcard `*.intern.richard-fischer.de` für VPN/Split-DNS auf `192.168.16.10` (oder direkt die
+private IP nutzen); HTTP-Vhosts für `gitea`, `coolify`, `uptime`, `infra` beibehalten; **kein**
+certbot und kein öffentliches 80/443. UFW: 22 öffentlich, 80 nur LAN/VPN, 2222 nicht öffentlich.
+Git über den SSH-Jump-Host (`ssh -W 127.0.0.1:2222 devuser@intern…`). `servicetest` bleibt
+parallel erreichbar.
+**Exit:** Web-UI über VPN/Tunnel erreichbar; `git clone` über den Jump-Host funktioniert.
 
 ### Phase 4 – Deploy-Pfad umziehen
 Neuen Deploy-Key auf `intern` erzeugen und auf dem PROD-Host hinterlegen; Receiver auf `intern`
@@ -191,7 +230,9 @@ Migration im Änderungslog dokumentieren.
 - [ ] TEST erreicht weder PROD-DB noch PROD-Volumes
 - [ ] PROD-Deploy: Build, Container-Restart, Healthcheck, Rollback
 - [ ] PROD-DB, `/var/lib/bestellportal` und `live.env` unverändert
-- [ ] TLS für alle öffentlichen Namen gültig und automatisch erneuerbar
+- [ ] Web-UI über VPN oder SSH-Tunnel erreichbar (kein öffentliches 80/443)
+- [ ] `git clone` über den SSH-Jump-Host auf Gitea:2222
+- [ ] UFW: 22 öffentlich, 80 nur LAN/VPN, 2222 nicht öffentlich
 - [ ] Backups laufen; ein Restore wurde getestet
 - [ ] Keine Secrets in Git, Logs oder Chat
 - [ ] `servicetest` offline und aus DNS entfernt
@@ -210,6 +251,9 @@ Migration im Änderungslog dokumentieren.
 ## Offene Punkte
 
 - Sentry bleibt deaktiviert und wird nicht migriert.
+- VPN-Subnetz und Split-DNS für `*.intern.richard-fischer.de` mit dem Admin abstimmen.
+- Pro Entwickler einen eigenen SSH-Zugang zu `intern` (Jump-Host) bereitstellen; kein gemeinsames
+  `devuser`.
 - Ein vollständiger Offsite-Restore wurde noch nicht in einer leeren Umgebung getestet.
 - Die Build-Isolation auf dem PROD-Host ist ein Kompromiss; ggf. später eigener Builder.
 - Ein dedizierter Deploy-Benutzer mit eingeschränktem sudo/Forced-Command ist empfehlenswert.

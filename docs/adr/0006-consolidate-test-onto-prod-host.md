@@ -13,7 +13,8 @@ TEST-Portal-Stack. Der Host ist damit überlastet; am 07.12.2026 haben OOM-Kills
 Gefordert ist:
 - Testbetrieb direkt **neben** PROD statt auf einem eigenen Server,
 - Umzug der Plattform inklusive aller Git-Repositories auf `intern`,
-- Stilllegung von `servicetest`.
+- Stilllegung von `servicetest`,
+- öffentlich erreichbar bleibt nur SSH (22); Weboberflächen laufen über VPN oder SSH-Tunnel.
 
 ## Entscheidung
 
@@ -28,12 +29,15 @@ Gefordert ist:
 4. **`servicetest` wird stillgelegt**, sobald DNS, Zertifikate, Webhooks, Backups und der
    Deploy-Pfad nicht mehr von ihm abhängen.
 5. **Sentry bleibt deaktiviert** und ist nicht Teil der Migration.
-6. Die Plattform wird öffentlich über Portweiterleitung (80/443) und Let's Encrypt erreichbar
-   gemacht.
+6. **Öffentlich nur SSH.** Port 22 bleibt der einzige öffentliche Zugang. Die Weboberflächen
+   (Gitea, Coolify, Uptime Kuma, Doku) sind über VPN oder SSH-Portweiterleitung erreichbar. Git
+   läuft über SSH; Giteas SSH-Port 2222 wird über den vorhandenen SSH-Zugang als Jump-Host
+   erreicht. Es gibt kein öffentliches 80/443 und kein öffentliches Let's Encrypt.
 
 ## Konsequenzen
 
 **Positiv**
+- Kein öffentliches Web; die Angriffsfläche bleibt auf SSH beschränkt.
 - Ein Host weniger; keine 4-GiB-Maschine mehr, die die gesamte Plattform und Builds tragen muss.
 - TEST und PROD liegen räumlich und netzwerktechnisch nah beieinander; Builds und Deploys werden
   kürzer.
@@ -44,8 +48,9 @@ Gefordert ist:
   Kompromittierung im TEST-Stack kann PROD theoretisch beeinflussen.
 - Builds sind „noisy neighbours“ und konkurrieren mit PROD um CPU und RAM.
 - Das bisherige Prinzip „PROD baut nie auf PROD“ wird bewusst abgeschwächt.
-- `intern` steht hinter NAT; öffentliche Erreichbarkeit erfordert Portweiterleitung und neue
-  DNS-Einträge.
+- `intern` bleibt hinter NAT; Weboberflächen sind ohne VPN oder SSH-Tunnel nicht erreichbar.
+- Entwickler benötigen SSH-Zugang zu `intern`; Gitea-SSH läuft über einen Jump-Host.
+- Es gibt kein öffentliches TLS; VPN-Clients nutzen HTTP oder eine interne PKI.
 
 **Mitigationen**
 - Strikt getrennte Compose-Projekte, Datenbanken, Volumes, Netze, Secrets, Ports und Zertifikate;
