@@ -1,7 +1,7 @@
 # Runbook – Testserver zusammenführen (`servicetest` → `intern` + PROD-Host)
 
 **Stand:** 08.12.2026
-**Status:** Phase 0–5 umgesetzt. Zusätzlich läuft der Coolify-Hybrid für TEST (Build auf PROD, lokale Registry, Coolify-Tracking); TEST-Cutover erledigt; `servicetest` mit DNS/TLS live. Offen: PROD-Cutover in Coolify, Webhook-End-to-End, Stilllegung (Phase 6–7) und VPN/Split-DNS (Admin).
+**Status:** Phase 0–5 umgesetzt. Zusätzlich läuft der Coolify-Hybrid für TEST (Build auf PROD, lokale Registry, Coolify-Tracking); TEST-Cutover erledigt; `servicetest` mit DNS/TLS live und der alte VPS stillgelegt. Offen: PROD-Cutover in Coolify, Webhook-End-to-End (echter Push) und VPN/Split-DNS/Netcup-Aufräumen (Admin).
 **Evidenz:** [Phase-0-Bericht](../reports/2026-12-08-phase0-backup.md) ·
 [Phase-4/5-Bericht](../reports/2026-12-08-phase4-5-deploy-test.md)
 **Bezug:** [ADR 0006](../adr/0006-consolidate-test-onto-prod-host.md)

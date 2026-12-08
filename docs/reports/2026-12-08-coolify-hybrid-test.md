@@ -81,15 +81,41 @@ Der Coolify-Service nutzt jetzt die echten Testdaten und Port 8089:
 - Das Build-Skript baut für TEST nur noch und pusht; der Coordinator triggert Coolify.
 - Nachweis: App healthy, Image `sha256:7f2156…`, 78 Tabellen, `8089` 200, `8088` 200.
 
+## Deploy-Historie
+
+Coolify 4.5.2 speichert für User-defined Services keine Deployment-Historie
+(`application_deployment_queues` betrifft nur Applications; eine
+`service_deployment_queues`-Tabelle gibt es nicht). Deshalb schreibt der
+Coordinator nach jedem Build eine Zeile nach
+`/var/lib/fischer-deploy/history.jsonl`:
+
+```json
+{"ts":"…","target":"test","commit":"23086d868e41","build":"ok","coolify":"ok"}
+```
+
+Ein kleiner Bun-Dienst (`fischer-deploy-history.service`, `127.0.0.1:8095`)
+rendert die Seite; nginx liefert sie unter
+`http://deploys.intern.richard-fischer.de/` (intern/VPN). Der Commit ist mit
+Gitea verlinkt; die Seite zeigt Zeit, Ziel, Commit, Build- und Coolify-Status.
+
+## Stilllegung `servicetest`
+
+- Finales Backup off-host archiviert und per Checksummen geprüft.
+- Timer und Container auf `servicetest` gestoppt, Docker deaktiviert.
+- Alter Deploy-Key `fischer-prod-deploy@servicetest` auf PROD entfernt.
+- Host `62.83.133.82` per `shutdown -h now` abgeschaltet (Port 22 closed).
+- Offen (Admin/Netcup): alte `*.servicetest`-DNS-Einträge löschen und Vertrag
+  kündigen.
+
 ## Offen
 
-1. **PROD:** Coolify-Service mit `:prod` und einer app-only-Compose (bestehende
-   DB/netzwerkseitig anbinden), damit der PROD-Vertrag (nur App-Container,
-   DB unangetastet) erhalten bleibt.
-2. **Aufräumen:** Die alten Named Volumes des Proof-Stacks, PR #10
-   (`deploy/coolify/test.yml`) und der Deploy-Key `coolify-fischer-portal`
-   werden nicht mehr benötigt (PR/Key bereits entfernt).
-4. **Token-Rotation:** Die ersten Coolify-API-Tokens wurden durch Shell-Parsing
+1. **PROD-Cutover (optional):** Coolify-Service mit `:prod` und einer
+   app-only-Compose (bestehende DB/Netzwerk anbinden), damit der PROD-Vertrag
+   (nur App-Container, DB unangetastet) erhalten bleibt. Bewusste Entscheidung,
+   weil der Custom-`:previous`-Rollback dabei entfällt.
+2. **Admin:** VPN/Split-DNS für `*.intern`, alte `*.servicetest`-DNS-Einträge
+   löschen, Netcup-Vertrag für den alten VPS kündigen.
+3. **Token-Rotation:** Die ersten Coolify-API-Tokens wurden durch Shell-Parsing
    (`|`) bzw. durch Terminalausgabe kompromittiert; das aktive Token wurde neu
    erstellt und in Single Quotes gespeichert.
 

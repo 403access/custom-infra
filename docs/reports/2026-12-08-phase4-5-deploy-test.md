@@ -80,8 +80,9 @@ PROD selbst bleibt unverändert: eigener Compose-Stack, eigene DB, eigene Volume
    ausgestellt (gültig bis 2027-03-08), HTTP→HTTPS-Redirect aktiv.
 3. **End-to-End-Webhook:** erster echter Push auf `develop`/`main`; der manuelle
    Coordinator-Pfad ist bereits erfolgreich getestet.
-4. **Stilllegung `servicetest`:** finales Backup, Container stoppen, Deploy-Key
-   `fischer-prod-deploy@servicetest` auf PROD entfernen, Host abschalten, DNS/Netcup aufräumen.
+4. **Stilllegung `servicetest` (erledigt):** finales Backup off-host archiviert,
+   Container/Timer gestoppt, Docker deaktiviert, alter PROD-Key entfernt, Host
+   `62.83.133.82` abgeschaltet. Offen nur noch Netcup-Vertrag/DNS (Admin).
 
 ## Aufgabe für den Admin (DNS)
 
