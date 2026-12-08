@@ -6,7 +6,7 @@ description: "Runbook: Plattform nach intern umziehen, TEST neben PROD betreiben
 
 # Migration – Testserver zusammenführen
 
-**Stand:** 08.12.2026 · **Status:** Phase 0–2 abgeschlossen; Phase 3 (Zugriff via VPN/SSH) in Arbeit; Phasen 4–8 ausstehend
+**Stand:** 08.12.2026 · **Status:** Phase 0–3 (SSH/VPN-Zugriff und PR-Pfad) umgesetzt; VPN/Split-DNS wartet auf den Admin; Phasen 4–8 ausstehend
 **Bezug:** [ADR 0006](../adr/consolidate-test-onto-prod-host)
 
 Ziel: Die Plattform inklusive aller Git-Repositories zieht nach `intern.richard-fischer.de`, das
@@ -129,6 +129,23 @@ ssh -N \
 ```
 
 Danach: `http://localhost:3000` (Gitea), `:8000` (Coolify), `:3001` (Uptime), `:8090` (Doku).
+
+**PR-Erstellung ohne VPN**
+
+Der Git-Push läuft über SSH; ein Pull Request ist ein API-Aufruf über den Tunnel:
+
+```bash
+ssh -N -L 127.0.0.1:13000:127.0.0.1:3000 devuser@intern.richard-fischer.de
+curl -s http://127.0.0.1:13000/api/v1/version
+curl -sS -X POST \
+  -H "Authorization: token $GITEA_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"...","head":"feature/x","base":"develop","body":"..."}' \
+  http://127.0.0.1:13000/api/v1/repos/Richard-Fischer/fischer-portal/pulls
+```
+
+Token mit Scope `write:repository`; Datei `~/.config/gitea/intern-token` (0600), niemals
+committen. Alternativ die Gitea-CLI `tea` gegen `http://127.0.0.1:13000`.
 
 24 Stunden vor der Umstellung die TTL der betroffenen Einträge auf **300 s** senken.
 

@@ -1,7 +1,8 @@
 # ADR 0006 – Testbetrieb neben PROD, Plattform nach intern
 
 ## Status
-Akzeptiert am 08.12.2026; Phase 0 (Backup und Inventar) abgeschlossen, Phasen 1–8 ausstehend.
+Akzeptiert am 08.12.2026; Phase 0–3 (SSH/VPN-Zugriff und PR-Pfad) umgesetzt, VPN/Split-DNS
+ausstehend, Phasen 4–8 ausstehend.
 
 ## Kontext
 Aktuell betreibt `servicetest` (netcup VPS 500, 2 vCPU / 4 GiB) die gesamte Plattform **und** das

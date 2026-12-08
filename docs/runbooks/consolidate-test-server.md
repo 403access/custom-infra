@@ -1,7 +1,7 @@
 # Runbook – Testserver zusammenführen (`servicetest` → `intern` + PROD-Host)
 
 **Stand:** 08.12.2026
-**Status:** Phase 0–2 abgeschlossen; Phase 3 (Zugriff via VPN/SSH) in Arbeit; Phasen 4–8 ausstehend.
+**Status:** Phase 0–3 (SSH/VPN-Zugriff und PR-Pfad) umgesetzt; VPN/Split-DNS wartet auf den Admin; Phasen 4–8 ausstehend.
 **Evidenz:** [Phase-0-Bericht](../reports/2026-12-08-phase0-backup.md)
 **Bezug:** [ADR 0006](../adr/0006-consolidate-test-onto-prod-host.md)
 **Ziel:** Plattform inklusive Git-Repositories nach `intern.richard-fischer.de` umziehen, das
@@ -153,6 +153,31 @@ ssh -N \
 ```
 
 Danach: `http://localhost:3000` (Gitea), `:8000` (Coolify), `:3001` (Uptime), `:8090` (Doku).
+
+**PR-Erstellung ohne VPN (Agent oder Mensch)**
+
+Der Git-Push läuft über SSH; ein Pull Request ist ein API-Aufruf. Dafür den Gitea-HTTP-Port
+über den vorhandenen SSH-Zugang tunneln:
+
+```bash
+ssh -N -L 127.0.0.1:13000:127.0.0.1:3000 devuser@intern.richard-fischer.de
+curl -s http://127.0.0.1:13000/api/v1/version
+```
+
+Token: Gitea → Settings → Applications, Scope `write:repository` (oder der serverseitig erzeugte
+Agent-Token, Datei `~/.config/gitea/intern-token`, Modus `0600`). Beispiel:
+
+```bash
+curl -sS -X POST \
+  -H "Authorization: token $GITEA_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"...","head":"feature/x","base":"develop","body":"..."}' \
+  http://127.0.0.1:13000/api/v1/repos/Richard-Fischer/fischer-portal/pulls
+```
+
+Lokales Hilfsskript (nicht im Repository): `host-report/gitea-pr.sh` mit
+`version`, `whoami`, `repos`, `pr-list`, `pr-create`. Alternativ die Gitea-CLI `tea` gegen
+`http://127.0.0.1:13000`. Der Token wird nie committet und nach der Migration rotiert.
 
 ---
 
