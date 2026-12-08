@@ -6,7 +6,7 @@ description: "Runbook: Plattform nach intern umziehen, TEST neben PROD betreiben
 
 # Migration – Testserver zusammenführen
 
-**Stand:** 08.12.2026 · **Status:** Phase 0–3 (SSH/VPN-Zugriff und PR-Pfad) umgesetzt; VPN/Split-DNS wartet auf den Admin; Phasen 4–8 ausstehend
+**Stand:** 08.12.2026 · **Status:** Phase 0–5 umgesetzt; offen: DNS `servicetest`, TLS, Webhook-End-to-End, Stilllegung (Phase 6–7) und VPN/Split-DNS (Admin)
 **Bezug:** [ADR 0006](../adr/consolidate-test-onto-prod-host)
 
 Ziel: Die Plattform inklusive aller Git-Repositories zieht nach `intern.richard-fischer.de`, das
@@ -213,24 +213,28 @@ Git über den SSH-Jump-Host (`ssh -W 127.0.0.1:2222 devuser@intern…`). `servic
 parallel erreichbar.
 **Exit:** Web-UI über VPN/Tunnel erreichbar; `git clone` über den Jump-Host funktioniert.
 
-### Phase 4 – Deploy-Pfad umziehen
-Neuen Deploy-Key auf `intern` erzeugen und auf dem PROD-Host hinterlegen; Receiver auf `intern`
-aktivieren; Gitea-Webhook/HMAC aktualisieren; Build-/Deploy-Skript mit Limits auf dem PROD-Host;
-Deploy und Rollback üben.
-**Exit:** `main`-Deploy und Rollback erfolgreich; alter Key noch vorhanden.
+### Phase 4 – Deploy-Pfad umziehen (erledigt)
+Receiver und Koordinator auf `intern`; Gitea-Hooks 4 (push → Receiver) und 5 (Coolify nur PRs);
+eigener `fischerdeploy`-User auf PROD mit sudo nur für `/usr/local/sbin/fischer-build-deploy`;
+Builds auf PROD im `systemd-run`-Scope (`MemoryMax=4G`, `CPUQuota=200%`). Test- und Prod-Deploy
+erfolgreich, Rollback-Tags `:previous`/`:previous-test`.
+**Evidenz:** Phase-4/5-Bericht im Repository.
 
-### Phase 5 – TEST-Stack auf dem PROD-Host
-Verzeichnisse, `test.env`, Compose, Netz, Swap und Limits; Stack starten; synthetische Daten; nginx
-`servicetest.` → `127.0.0.1:8089`; Zertifikat; DNS auf `159.195.210.155`.
-**Exit:** E2E grün; PROD unverändert; TEST erreicht die PROD-DB nicht.
+### Phase 5 – TEST-Stack auf dem PROD-Host (erledigt, TLS offen)
+Vorbereiteten Staging-Stack zu `fischer-portal-test` migriert; 4 GB Swap, Limits, Port
+`127.0.0.1:8089`, nginx-HTTP-Vhost. Test-Deploy aus `develop` und HTTP 200 nachgewiesen.
+**Offen:** DNS und TLS.
 
-### Phase 6 – Beobachten
-24–48 h: Speicher, OOM, Build-Dauer, PROD-Latenz, Backups.
-**Exit:** stabil, keine OOM-Kills, PROD unbeeinträchtigt.
+### Phase 6 – DNS, TLS und Webhook verifizieren
+Admin ändert `servicetest.richard-fischer.de` von `62.83.133.82` auf `159.195.210.155` (TTL 300);
+auf PROD `certbot --nginx -d servicetest.richard-fischer.de --redirect`; ersten echten Push auf
+`develop`/`main` prüfen; 24–48 h beobachten.
+**Exit:** HTTPS extern grün, Webhook-End-to-End bestätigt, PROD unbeeinträchtigt.
 
 ### Phase 7 – `servicetest` stilllegen
-Letztes Backup, Container/Timer stoppen, alten Deploy-Key auf PROD entfernen, Tokens/HMAC/Passwörter
-rotieren, Host poweroff, DNS entfernen, Vertrag kündigen.
+Finales Backup der Test-App (DB + `/data`) off-host archivieren; Container/Timer stoppen; alten
+Deploy-Key `fischer-prod-deploy@servicetest` auf PROD entfernen; alte `*.servicetest`-DNS-Einträge
+löschen; Tokens/HMAC/Passwörter rotieren; Host poweroff und Vertrag kündigen.
 **Exit:** keine Abhängigkeit mehr; Host offline.
 
 ### Phase 8 – Nacharbeiten
@@ -247,6 +251,10 @@ Migration im Änderungslog dokumentieren.
 - [ ] TEST erreicht weder PROD-DB noch PROD-Volumes
 - [ ] PROD-Deploy: Build, Container-Restart, Healthcheck, Rollback
 - [ ] PROD-DB, `/var/lib/bestellportal` und `live.env` unverändert
+- [ ] DNS `servicetest.richard-fischer.de` → `159.195.210.155`
+- [ ] TLS-Zertifikat für `servicetest.richard-fischer.de` gültig
+- [ ] Echter Push über Webhook → Receiver → Build
+- [ ] Finales Backup von `servicetest` off-host archiviert
 - [ ] Web-UI über VPN oder SSH-Tunnel erreichbar (kein öffentliches 80/443)
 - [ ] `git clone` über den SSH-Jump-Host auf Gitea:2222
 - [ ] UFW: 22 öffentlich, 80 nur LAN/VPN, 2222 nicht öffentlich
