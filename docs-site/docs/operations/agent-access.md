@@ -1,6 +1,6 @@
 ---
 sidebar_position: 17
-title: Agent-Zugang: Git, PRs und Skills
+title: "Agent-Zugang: Git, PRs und Skills"
 description: "Wie Agenten (und Menschen) auf Gitea zugreifen, Branches pushen, Pull Requests öffnen und ihre Anweisungen/Skills aktuell halten."
 ---
 
