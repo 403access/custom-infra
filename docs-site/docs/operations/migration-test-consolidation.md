@@ -6,7 +6,7 @@ description: "Runbook: Plattform nach intern umziehen, TEST neben PROD betreiben
 
 # Migration – Testserver zusammenführen
 
-**Stand:** 08.12.2026 · **Status:** geplant, nicht ausgeführt
+**Stand:** 08.12.2026 · **Status:** Phase 0 (Backup/Inventar) abgeschlossen; Phasen 1–8 ausstehend
 **Bezug:** [ADR 0006](../adr/consolidate-test-onto-prod-host)
 
 Ziel: Die Plattform inklusive aller Git-Repositories zieht nach `intern.richard-fischer.de`, das

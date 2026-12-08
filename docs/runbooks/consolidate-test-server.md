@@ -1,7 +1,8 @@
 # Runbook – Testserver zusammenführen (`servicetest` → `intern` + PROD-Host)
 
 **Stand:** 08.12.2026
-**Status:** geplant, **nicht ausgeführt**
+**Status:** Phase 0 (Backup und Inventar) abgeschlossen; Phasen 1–8 ausstehend.
+**Evidenz:** [Phase-0-Bericht](../reports/2026-12-08-phase0-backup.md)
 **Bezug:** [ADR 0006](../adr/0006-consolidate-test-onto-prod-host.md)
 **Ziel:** Plattform inklusive Git-Repositories nach `intern.richard-fischer.de` umziehen, das
 Testsystem neben PROD auf dem PROD-Host betreiben und `servicetest` stilllegen.
