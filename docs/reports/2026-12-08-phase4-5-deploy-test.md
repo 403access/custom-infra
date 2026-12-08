@@ -94,3 +94,17 @@ Nach dem Cutover können `gitea.servicetest…`, `coolify.servicetest…`, `upti
 `infra.servicetest…` und die Preview-Wildcard `*.servicetest…` gelöscht werden; die Plattform
 läuft unter `*.intern.richard-fischer.de`. Der alte Testserver `62.83.133.82` wird danach
 stillgelegt.
+
+## Finales Test-Backup
+
+Vor der Stilllegung wurde der Test-Stack gesichert:
+
+| Artefakt | Größe |
+|---|---|
+| `bestellportal-test-db.sql.gz` | 25 KB |
+| `bestellportal-test-data.tgz` (`/var/lib/bestellportal`) | 84 MB |
+| `bestellportal-legacy-srv.tgz` (`/srv/bestellportal`) | 3.2 MB |
+| `SHA256SUMS` | — |
+
+Off-Host-Kopie: `credentials/collected-2026-12-08/final-test/` (97 MB), Checksummen geprüft.
+
