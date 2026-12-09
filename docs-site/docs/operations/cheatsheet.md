@@ -59,10 +59,26 @@ Auf intern werden Root-Kommandos über `su -` ausgeführt (devuser hat kein sudo
 
 ## Lokaler Zugriff
 
-Web-UIs auf intern (Gitea, Coolify, Uptime, Doku) über VPN oder SSH-Tunnel auf
-`devuser@intern.richard-fischer.de`; die Ports sind dieselben wie früher (Gitea 3000, Coolify 8000,
-Uptime 3001, Doku 8090). Die Portal-Ports `8088`/`8089` liegen nur auf dem PROD-Host und sind dort
-per `curl`/`docker` zu prüfen; PROD erlaubt keine TCP-Forwards.
+VPN auf macOS (natives OpenVPN, nicht der WatchGuard-/OpenVPN-Connect-Client):
+
+```bash
+sudo /opt/homebrew/opt/openvpn/sbin/openvpn \
+  --config ~/Downloads/wg-vpn/fischer-intern.ovpn
+# macOS-Passwort, Auth-Username `omolnar`, VPN-Passwort, AuthPoint bestätigen
+
+ifconfig utun7 | grep "inet 10.111"                    # 10.111.1.2
+netstat -rn -f inet | grep 192.168.16                  # 10.111.1.1, utun7
+dscacheutil -q host -a name intern.richard-fischer.de  # 192.168.16.10
+```
+
+Im VPN sind `intern.richard-fischer.de` und `*.intern.richard-fischer.de` direkt erreichbar; die
+Web-UIs (Gitea, Coolify, Uptime, Doku, Deploys) laufen über HTTPS, ein Tunnel ist nicht nötig.
+Der SSH-Zugang zu intern steht oben unter „Zugänge und Inventar“; Root-Kommandos dort über `su -`.
+
+Außerhalb des VPN die Web-UIs über einen SSH-Tunnel auf `devuser@intern.richard-fischer.de`
+verwenden; die Ports sind Gitea 3000, Coolify 8000, Uptime 3001, Doku 8090. Die Portal-Ports
+`8088`/`8089` liegen nur auf dem PROD-Host und sind dort per `curl`/`docker` zu prüfen; PROD
+erlaubt keine TCP-Forwards.
 
 ## Deploy und Webhook
 

@@ -36,6 +36,7 @@ const sidebars: SidebarsConfig = {
         "operations/upgrade",
         "operations/security",
         "operations/host-changes",
+        "operations/vpn-macos",
         "operations/cheatsheet",
         "operations/verification",
         "operations/troubleshooting",

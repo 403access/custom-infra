@@ -19,6 +19,30 @@ Gitea-HTTP-API gehen über einen SSH-Tunnel oder VPN.
 - PR-Helfer: `deploy/ops/gitea-pr.sh` (im Repo) bzw. `host-report/gitea-pr.sh`.
 - Token/Keys niemals committen; nach Weitergabe rotieren.
 
+## VPN (macOS)
+
+```bash
+sudo /opt/homebrew/opt/openvpn/sbin/openvpn \
+  --config ~/Downloads/wg-vpn/fischer-intern.ovpn
+# macOS-Passwort, Auth-Username `omolnar`, VPN-Passwort, AuthPoint bestätigen
+```
+
+Im VPN lösen `intern.richard-fischer.de` und `*.intern.richard-fischer.de` auf `192.168.16.10`
+auf; SSH auf intern:
+
+```bash
+cd ~/Developer/fischer
+ssh -i host-report/keys/intern_ed25519 \
+  -o IdentitiesOnly=yes \
+  -o UserKnownHostsFile=host-report/keys/intern_known_hosts \
+  devuser@intern.richard-fischer.de
+```
+
+Root-Kommandos auf intern laufen über `su -` (devuser hat kein sudo). Außerhalb des VPN den
+SSH-Tunnel auf `127.0.0.1:13000` verwenden (Abschnitt A). Ist der öffentliche SSH-Port 22 am Edge
+gesperrt, PROD (`root-service`) als Ausweich-Hop nutzen: dort Befehle ausführen, denn PROD erlaubt
+kein TCP-Forwarding.
+
 ## Git-Zugriff
 
 ### A) HTTP mit Token über den Tunnel (empfohlen für Agenten)
