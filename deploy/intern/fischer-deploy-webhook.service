@@ -1,0 +1,15 @@
+[Unit]
+Description=Fischer deploy webhook (Gitea push + pull_request)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+EnvironmentFile=/etc/fischer-deploy.env
+ExecStart=/root/.bun/bin/bun run /opt/fischer-deploy/webhook-server.ts
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

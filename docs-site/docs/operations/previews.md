@@ -58,7 +58,21 @@ nginx-Vhost und Zertifikat werden entfernt.
 | Registry | `127.0.0.1:5000/fischer-portal-app:pr-<ID>` |
 | TLS | certbot HTTP-01 pro Preview |
 | nginx | `/etc/nginx/sites-available/preview-<ID>` (443, direkter Proxy) |
-| Historie | `/var/lib/fischer-deploy/history.jsonl` → `deploys.intern…` |
+| Historie | `/var/lib/fischer-deploy/history.jsonl` → `deploys.intern…` (Preview-Ziele verlinkt) |
+| Gitea-Kommentar | `GITEA_TOKEN`/`GITEA_REPO` aus `/etc/fischer-deploy.env`, ID-Cache unter `/var/lib/fischer-deploy/preview-comment-pr-<ID>.id` |
+
+## Anzeige und Verlinkung
+
+Nach einem erfolgreichen Deploy schreibt `fischer-preview` die URL in einen
+einzelnen Kommentar am Gitea-PR (`<!-- fischer-preview -->`-Marker). Ein weiterer
+Push (`synchronized`) überschreibt denselben Kommentar statt einen neuen
+anzulegen; beim Schließen wird er auf „Preview entfernt“ gesetzt. Der
+Kommentar enthält bewusst **kein** Admin-Passwort.
+
+In der Deploy-Historie unter `https://deploys.intern.richard-fischer.de/` ist
+jeder Eintrag `preview-<ID>` direkt auf
+`https://pr-<ID>.servicetest.richard-fischer.de/` verlinkt. Der Hostname lässt
+sich über `PREVIEW_DOMAIN` überschreiben.
 
 ## Datenisolation
 
@@ -111,7 +125,9 @@ journalctl -u fischer-deploy-webhook -f       # auf intern
 ```
 
 Die Build-/Deploy-Historie steht unter `http://deploys.intern.richard-fischer.de/`
-(Einträge `preview-<ID>`).
+(Einträge `preview-<ID>`, direkt zur Preview verlinkt). Den PR-Kommentar setzt
+`fischer-preview`; die zugehörige ID liegt unter
+`/var/lib/fischer-deploy/preview-comment-pr-<ID>.id`.
 
 ## Verwandte Seiten
 
