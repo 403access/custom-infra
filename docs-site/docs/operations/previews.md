@@ -90,6 +90,10 @@ Die PR- und Preview-Abfragen laufen serverseitig im History-Service; der
 Preview-Deploy selbst bleibt davon unabhängig. Fehlt der Token oder ist die
 Gitea-API nicht erreichbar, steht dort `unknown`, die Seite bleibt aber nutzbar.
 
+Die Seite hat eine Suche (`/` fokussiert sie), Filter für Target, Preview, PR und
+Status, eine wählbare Seitengröße sowie Pagination. Der Filterzustand steht in
+der URL (`?q=…&preview=live&pr=open…`), Links sind also teilbar.
+
 ## Datenisolation
 
 | Ressource | Pfad / Wert |

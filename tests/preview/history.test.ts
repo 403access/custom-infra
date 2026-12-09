@@ -52,8 +52,8 @@ test("preview availability and PR state are rendered", () => {
   expect(html).toContain('<span class="badge live">live</span>');
   expect(html).toContain("#11 merged");
   expect(html).toContain("<details>");
-  expect(html).toContain("Build:");
-  expect(html).toContain("Coolify:");
+  expect(html).toContain('<span class="muted">Build</span>');
+  expect(html).toContain('<span class="muted">Coolify</span>');
 });
 
 test("removed previews are shown as removed", () => {
