@@ -50,6 +50,9 @@ flowchart TD
 Der Deploy-Key `fischerdeploy@intern` liegt nur auf intern (`/root/.ssh/fischer-deploy`) und wird
 nie an Entwickler ausgegeben. Der alte `servicetest`-VPS ist stillgelegt.
 
+Auf macOS ist der WatchGuard-Client derzeit nicht nutzbar; Einrichtung und Workaround stehen in
+[VPN und interner Zugriff unter macOS](../operations/vpn-macos).
+
 ## Checks
 
 ```bash
