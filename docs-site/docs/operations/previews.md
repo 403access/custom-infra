@@ -59,7 +59,7 @@ nginx-Vhost und Zertifikat werden entfernt.
 | TLS | certbot HTTP-01 pro Preview |
 | nginx | `/etc/nginx/sites-available/preview-<ID>` (443, direkter Proxy) |
 | Historie | `/var/lib/fischer-deploy/history.jsonl` → `deploys.intern…` (Preview-Ziele verlinkt) |
-| Gitea-Kommentar | `GITEA_TOKEN`/`GITEA_REPO` aus `/etc/fischer-deploy.env`, ID-Cache unter `/var/lib/fischer-deploy/preview-comment-pr-<ID>.id` |
+| Gitea-Kommentar | `GITEA_TOKEN`/`GITEA_REPO` aus `/etc/fischer-deploy.env`, Token-Scopes `write:repository,read:issue,write:issue`, ID-Cache unter `/var/lib/fischer-deploy/preview-comment-pr-<ID>.id` |
 
 ## Anzeige und Verlinkung
 
@@ -68,6 +68,10 @@ einzelnen Kommentar am Gitea-PR (`<!-- fischer-preview -->`-Marker). Ein weitere
 Push (`synchronized`) überschreibt denselben Kommentar statt einen neuen
 anzulegen; beim Schließen wird er auf „Preview entfernt“ gesetzt. Der
 Kommentar enthält bewusst **kein** Admin-Passwort.
+
+Der Token in `/etc/fischer-deploy.env` braucht `write:repository,read:issue,write:issue`.
+Mit reinem `write:repository` lehnt Gitea den Kommentar mit `403` ab
+(`required=[write:issue]`); der Preview-Deploy selbst läuft dann trotzdem weiter.
 
 In der Deploy-Historie unter `https://deploys.intern.richard-fischer.de/` ist
 jeder Eintrag `preview-<ID>` direkt auf
