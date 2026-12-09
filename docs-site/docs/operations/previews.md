@@ -58,7 +58,7 @@ nginx-Vhost und Zertifikat werden entfernt.
 | Registry | `127.0.0.1:5000/fischer-portal-app:pr-<ID>` |
 | TLS | certbot HTTP-01 pro Preview |
 | nginx | `/etc/nginx/sites-available/preview-<ID>` (443, direkter Proxy) |
-| Historie | `/var/lib/fischer-deploy/history.jsonl` → `deploys.intern…` (Preview-Ziele verlinkt) |
+| Historie | `/var/lib/fischer-deploy/history.jsonl` → `deploys.intern…` (Preview-Ziele verlinkt, Live-/PR-Status) |
 | Gitea-Kommentar | `GITEA_TOKEN`/`GITEA_REPO` aus `/etc/fischer-deploy.env`, Token-Scopes `write:repository,read:issue,write:issue`, ID-Cache unter `/var/lib/fischer-deploy/preview-comment-pr-<ID>.id` |
 
 ## Anzeige und Verlinkung
@@ -77,6 +77,18 @@ In der Deploy-Historie unter `https://deploys.intern.richard-fischer.de/` ist
 jeder Eintrag `preview-<ID>` direkt auf
 `https://pr-<ID>.servicetest.richard-fischer.de/` verlinkt. Der Hostname lässt
 sich über `PREVIEW_DOMAIN` überschreiben.
+
+Die Historie zeigt zusätzlich je Preview:
+
+| Spalte | Bedeutung |
+|---|---|
+| **Preview** | `live` / `removed` / `unreachable` – Live-Check der Preview-URL (30 s gecacht) |
+| **PR** | `open` / `merged` / `closed` – aus der Gitea-API (`GITEA_TOKEN`/`GITEA_REPO`) |
+| **Status** | aufklappbar (`<details>`) mit Build, Coolify, Preview, PR und Commit |
+
+Die PR- und Preview-Abfragen laufen serverseitig im History-Service; der
+Preview-Deploy selbst bleibt davon unabhängig. Fehlt der Token oder ist die
+Gitea-API nicht erreichbar, steht dort `unknown`, die Seite bleibt aber nutzbar.
 
 ## Datenisolation
 

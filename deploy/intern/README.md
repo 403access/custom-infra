@@ -29,4 +29,7 @@ The PROD-side preview scripts and the Compose file live in `deploy/prod/`:
 Gitea PR using `GITEA_TOKEN`/`GITEA_REPO` from `/etc/fischer-deploy.env`. The
 comment id is cached in `/var/lib/fischer-deploy/preview-comment-pr-<ID>.id`, so
 later force-pushes edit the same comment. The history page links every
-`preview-<ID>` entry to `https://pr-<ID>.<PREVIEW_DOMAIN>/`.
+`preview-<ID>` entry, shows whether the preview is still live and whether the
+Gitea PR is open/merged/closed, and keeps build/coolify details in a collapsible
+block. It reads `GITEA_TOKEN`/`GITEA_REPO` from `/etc/fischer-deploy.env` (the
+service sets `EnvironmentFile`, with a file-read fallback in the code).

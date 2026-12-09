@@ -4,6 +4,9 @@ After=network.target
 
 [Service]
 Type=simple
+# Provides GITEA_TOKEN/GITEA_REPO for the PR status column. Optional because
+# history-server.ts falls back to reading the file itself.
+EnvironmentFile=-/etc/fischer-deploy.env
 ExecStart=/root/.bun/bin/bun /opt/fischer-deploy/history-server.ts
 Restart=always
 RestartSec=2
